@@ -42,8 +42,8 @@ function mauLoiChuc(h, lang, i) {
   if (lang !== 'zh' && typeof ctxTin === 'function') {
     const L = (typeof lopCuaHv === 'function' ? lopCuaHv(h.id) : [])[0] || null, c = ctxTin(L, h);
     const ds = [tinTheoId('5.2').f(c),
-      `Hôm nay là ngày đặc biệt của ${c.G} 🎉\n${c.Xh} chúc ${c.g} một tuổi mới bình an, mọi dự định đều suôn sẻ${h.muc_tieu ? `, và sớm đạt được mục tiêu "${h.muc_tieu}"` : ''}.\n祝你生日快乐，心想事成！\n${KY}`,
-      `生日快乐！🌸\nChúc ${c.G} có một ngày sinh nhật thật ấm áp bên người thân. Cảm ơn ${c.g} đã luôn chăm chỉ học cùng ${c.X}, chúc ${c.g} tuổi mới học đâu nhớ đó, nói tiếng Trung ngày càng tự tin!\n${KY}`];
+      `Hôm nay là ngày đặc biệt của ${c.HS} 🎉\n${c.Xh} chúc ${c.hs} một tuổi mới bình an, mọi dự định đều suôn sẻ${h.muc_tieu ? `, và sớm đạt được mục tiêu "${h.muc_tieu}"` : ''}.\n祝你生日快乐，心想事成！\n${KY}`,
+      `生日快乐！🌸\nChúc ${c.HS} có một ngày sinh nhật thật ấm áp bên người thân. Cảm ơn ${c.hs} đã luôn chăm chỉ học cùng ${c.X}, chúc ${c.hs} tuổi mới học đâu nhớ đó, nói tiếng Trung ngày càng tự tin!\n${KY}`];
     return ds[i % 3];
   }
   const vi = [
