@@ -231,6 +231,7 @@ function vTinMau() {
   </div>`;
 }
 const HD_TM = {
+  'tm-lop-mo': el => { TM.lop = Number(el.dataset.lop); TM.hv = null; location.hash = '#/tin-mau'; },
   'tm-mo': el => moTin(el.dataset.id, Number(el.dataset.lop) || null, Number(el.dataset.hv) || null, el.dataset.key),
   'tm-bo': async el => { await danhDauGui(el.dataset.key); ve(); },
   'tm-chon': el => { TM.chon = el.dataset.id; ve(); },

@@ -452,7 +452,7 @@ function vChiTietLop(id) {
     <div><p class="mat-tren">${L.ma} · ${L.loai === 'nhom' ? 'Lớp nhóm' : 'Lớp 1-1'}${bg ? ' · ' + esc(bg.nhom + ' – ' + bg.ten) : ''}</p>
       <h1>${chamMau(L)}${esc(L.ten)} ${the(tt.chu, 'tt-' + tt.ma)}</h1>
       <p class="phu">${esc(L.trinh_do || '')}${L.ghi_chu ? ' · ' + esc(L.ghi_chu) : ''} · Báo cáo bằng ${L.ngon_ngu === 'zh' ? 'tiếng Trung' : 'tiếng Việt'}</p></div>
-    <div class="nhom-nut"><button class="nut" data-act="sua-lop" data-lop="${L.id}">Sửa lớp</button>
+    <div class="nhom-nut">${typeof xhLop === 'function' ? (() => { const x = xhLop(L); return `<button class="nut" data-act="tm-lop-mo" data-lop="${L.id}" title="Tin nhắn mẫu cho lớp này · xưng ${esc(x.tu)}">💬 Tin nhắn · xưng ${esc(x.tu)}</button>`; })() : ''}<button class="nut" data-act="sua-lop" data-lop="${L.id}">Sửa lớp</button>
       <button class="nut" data-act="xuat-png" data-lop="${L.id}" data-mau="01">PNG Thông tin lớp</button>
       <button class="nut chinh" data-act="xuat-png" data-lop="${L.id}" data-mau="02">PNG Buổi học & học phí</button></div>
   </header>
@@ -530,6 +530,10 @@ function moFormLop(id) {
       <label>Trình độ in trên PNG<input name="trinh_do" value="${esc(L ? L.trinh_do || '' : '')}" placeholder="VD: HSK 2"></label>
       <label>Báo cáo bằng<select name="ngon_ngu"><option value="vi">Tiếng Việt</option><option value="zh" ${L && L.ngon_ngu === 'zh' ? 'selected' : ''}>中文 (tiếng Trung)</option></select></label>
       <label>Màu trên lịch<input type="color" name="mau" value="${esc(mau)}"></label>
+      ${typeof xhLop === 'function' ? (() => { const x = xhLop(L); return `<fieldset class="ca-dong"><legend>Xưng hô trong tin nhắn gửi lớp này</legend><div class="luoi-form ba">
+        <label>Thầy tự xưng<select name="_xh_tu">${TU_CHON.map(([v, t]) => `<option value="${v}" ${x.tu === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label class="hai-cot">Gọi học viên<select name="_xh_goi">${GOI_CHON.map(([v, t]) => `<option value="${v}" ${x.goi === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+        </div><small class="mo">Mọi tin nhắn mẫu của lớp (nhắc học phí, ghi chú buổi học, chúc sinh nhật…) sẽ tự dùng cách xưng hô này.</small></fieldset>`; })() : ''}
       ${L ? `<label class="hop-chon-dong"><input type="checkbox" name="dang_hoat_dong" ${L.dang_hoat_dong ? 'checked' : ''}> Đang học (bỏ chọn nếu tạm dừng / bảo lưu)</label>` : '<span></span>'}
       <label class="ca-dong">Ghi chú<input name="ghi_chu" value="${esc(L ? L.ghi_chu || '' : '')}"></label>
       <fieldset class="ca-dong"><legend>Học viên trong lớp</legend>
@@ -557,6 +561,7 @@ function moFormLop(id) {
         const row = { ten: f.ten, loai: f.loai, bang_gia_id: f.bang_gia_id ? Number(f.bang_gia_id) : null, trinh_do: f.trinh_do || (bgTheoId(Number(f.bang_gia_id)) || {}).ten || null, ngon_ngu: f.ngon_ngu, mau: f.mau, ghi_chu: f.ghi_chu };
         if (L) row.dang_hoat_dong = f.dang_hoat_dong; else row.dang_hoat_dong = true;
         const lop = await luu('lop', row, L && L.id);
+        if (f._xh_tu && typeof xhLop === 'function') { const all = { ...(caiDat('xung_ho', {}) || {}) }; all[lop.id] = { tu: f._xh_tu, goi: f._xh_goi || 'ten' }; await luuCaiDat('xung_ho', all); }
         // học viên
         const muon = Object.keys(f).filter(k => k.startsWith('hv_') && k !== 'hv_moi' && f[k]).map(k => Number(k.slice(3)));
         for (const dong of (f.hv_moi || '').split('\n').map(x => x.trim()).filter(Boolean)) {
