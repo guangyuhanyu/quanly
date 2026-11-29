@@ -126,9 +126,8 @@ function theCongLop(L) {
 }
 async function luuCong(id, patch) { const cd = { ...congCD() }; cd[id] = { ...(cd[id] || {}), ...patch }; await luuCaiDat('cong_lop', cd); henDongBo(true); }
 function tinGuiHV(L) {
-  const c = congCD()[L.id], hv = hvCuaLop(L.id), nhom = L.loai === 'nhom' || hv.length > 1;
-  const g = nhom ? 'cả nhóm' : (typeof cachGoi === 'function' && hv[0] ? cachGoi(hv[0]).ngoi : 'anh/chị/bạn');
-  return `Thầy gửi ${g} trang theo dõi lớp học ${L.ten} 🌿\n${congUrl()}?ma=${c.ma}\nMã lớp: ${maDep(c.ma)}\nTrên trang có số buổi còn lại, lịch học, bài tập về nhà, bài giảng, kho tài liệu và tình trạng học phí. ${hoaDau(g)} vào điền giúp Thầy số điện thoại, Gmail và ngày sinh ở mục "Hồ sơ học viên" nhé!`;
+  const c = congCD()[L.id], x = typeof ctxTin === 'function' ? ctxTin(L, null) : { G: 'Anh/chị/bạn', g: 'Anh/chị/bạn', gh: 'Anh/chị/bạn', X: 'mình', Xh: 'Mình' };
+  return `Chào ${x.G} 🌿\n${x.Xh} gửi ${x.g} trang theo dõi lớp học ${L.ten}:\n🔗 ${congUrl()}?ma=${c.ma}\n🔑 Mã lớp: ${maDep(c.ma)}\n\nTrên trang có số buổi còn lại, lịch học, bài tập về nhà, bài giảng, kho tài liệu và tình trạng học phí. ${x.gh} vào mục "Hồ sơ học viên" điền giúp ${x.X} số điện thoại, Gmail và ngày sinh nhé!\n— Guangyu Laoshi`;
 }
 const HD_CONG = {
   'cong-tao': async el => { await luuCong(el.dataset.lop, { ma: taoMaLop(), bat: true, zoom: '' }); toast('Đã tạo mã tra cứu ✓'); ve(); },

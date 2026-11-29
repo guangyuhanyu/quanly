@@ -118,7 +118,7 @@ function khoaHienTai(lopId) {
   const mo = ks.filter(k => !k.ket_thuc);
   return mo.find(k => tk(k).conLai > 0) || mo[mo.length - 1] || ks[ks.length - 1];
 }
-const nguongGiaHan = () => Number(caiDat('nguong_gia_han', 2));
+const nguongGiaHan = () => Number(caiDat('nguong_gia_han', 1));
 function tinhTrangLop(L) {
   const k = khoaHienTai(L.id); const t = tk(k);
   if (!L.dang_hoat_dong) return { ma: 'tam_dung', chu: t && t.conLai > 0 && !k.ket_thuc ? `Bảo lưu ${luongChu(t, t.conLai)}` : 'Tạm dừng' };

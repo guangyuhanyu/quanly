@@ -1,0 +1,244 @@
+/* =========================================================
+   TIN NHẮN MẪU GỬI HỌC VIÊN (bản 7.1)
+   - 30 tin theo "Bộ tin nhắn mẫu gửi học viên – Guangyu Hanyu" (doc của Thầy).
+   - Xưng hô chọn riêng từng lớp: cai_dat 'xung_ho' = { lopId: { tu: 'mình'|'Thầy'|'em', goi: 'ten'|'acb'|'em'|'anhchi'|'ban' } }
+   - Web tự điền tên, lớp, lịch, link, mã lớp, học phí… chỗ chưa có dữ liệu để […] cho Thầy điền.
+   - Trang "Tin nhắn mẫu" + thẻ "Tin nên gửi hôm nay" trên trang Hôm nay.
+   - Tin đã gửi đánh dấu ở cai_dat 'tin_da_gui' = { khoá: 'YYYY-MM-DD' } (đồng bộ Mac ↔ iPhone).
+   ========================================================= */
+const ZOOM_MD = 'https://us06web.zoom.us/j/2511335577?pwd=ekxZcFd5NUl0cktKamRrVjUvQXJoZz09';
+const KY = '— Guangyu Laoshi';
+const TU_CHON = [['mình', 'mình'], ['Thầy', 'Thầy'], ['em', 'em']];
+const GOI_CHON = [['ten', 'Theo tên gọi từng học viên (chị Nhung, anh Minh…)'], ['acb', 'Anh/chị/bạn'], ['anhchi', 'anh/chị'], ['ban', 'bạn'], ['em', 'em']];
+const hoa = s => s ? s[0].toUpperCase() + s.slice(1) : s;
+const tm = s => s == null || s === '' ? '[…]' : s;
+const xhLop = L => { const r = ((caiDat('xung_ho', {}) || {})[L && L.id]) || {}; return { tu: r.tu || 'mình', goi: r.goi || 'ten' }; };
+const THU_DAI_TM = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+const ngayDep = n => n ? `${THU_DAI_TM[s2d(n).getDay()]}, ngày ${ngayNgan(n)}` : '[Thứ…, ngày …/…]';
+const gioKetTM = b => b && b.gio_bat_dau ? `${b.gio_bat_dau.slice(0, 5)} – ${(() => { const m = gio2phut(b.gio_bat_dau) + (b.thoi_luong_phut || 90); return `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`; })()}` : '[… – …]';
+
+/* ---------- ngữ cảnh: ai gửi, gửi cho ai, dữ liệu lớp ---------- */
+function ctxTin(L, hv) {
+  const x = xhLop(L), ds = L ? hvCuaLop(L.id) : [], h = hv || (ds.length === 1 ? ds[0] : null);
+  const nhom = !hv && L && (L.loai === 'nhom' || ds.length > 1);
+  const cg = h && typeof cachGoi === 'function' ? cachGoi(h) : null, ten = cg ? cg.ten : '';
+  const DAI = { acb: 'Anh/chị/bạn', anhchi: 'anh/chị', ban: 'bạn', em: 'em' };
+  let G, g;
+  if (nhom) { G = { em: 'các em', anhchi: 'anh chị', }[x.goi] || 'cả nhóm'; g = { em: 'các em', anhchi: 'anh chị' }[x.goi] || 'các bạn'; }
+  else if (x.goi === 'ten') { G = cg ? cg.goi : 'Anh/chị/bạn'; g = cg ? cg.ngoi : 'Anh/chị/bạn'; }
+  else { g = DAI[x.goi] || 'Anh/chị/bạn'; G = ten ? `${g} ${ten}` : g; }
+  const c = { L, h, nhom, X: x.tu, Xh: hoa(x.tu), G, Gh: hoa(G), g, gh: hoa(g), ten_lop: L ? L.ten : '[Tên lớp]' };
+  if (!L) return c;
+  const k = khoaHienTai(L.id), t = k ? tk(k) : null, hn = homNay();
+  const bs = S.buoi_hoc.filter(b => b.lop_id === L.id && b.trang_thai !== 'huy').sort(soBuoi);
+  const cong = (typeof congCD === 'function' ? congCD() : {})[L.id] || {};
+  Object.assign(c, {
+    k, t, sdt: (ds.find(z => z.sdt) || {}).sdt || '',
+    trinh_do: (k && trinhDoCua(L, k)) || L.ten,
+    zoom: cong.zoom || ZOOM_MD,
+    link_lop: cong.ma ? `${congUrl()}?ma=${cong.ma}` : '', ma_lop: cong.ma ? maDep(cong.ma) : '',
+    lich: (k && k.lich) || '',
+    drive: ((typeof tlCuaLop === 'function' ? tlCuaLop(L.id) : []).find(z => z.loai === 'gt') || {}).url || '',
+    toi: bs.find(b => b.trang_thai === 'du_kien' && b.ngay >= hn),
+    vua: bs.filter(b => b.trang_thai === 'da_day').pop(),
+    dau: bs.filter(b => b.trang_thai !== 'nghi')[0],
+  });
+  c.hp_moi = k ? k.hoc_phi : 0;
+  c.luong_moi = t ? (t.theoGio ? gioChu(k.so_buoi * t.tl) : `${k.so_buoi} buổi`) : '[8 / …] buổi';
+  c.han = c.toi ? (() => { const cuoi = bs.filter(b => b.trang_thai === 'du_kien' && (!k || b.khoa_id === k.id)).pop(); return cuoi ? ngayNgan(cuoi.ngay) : ''; })() : '';
+  return c;
+}
+const buoiChu = b => b ? `${ngayDep(b.ngay)}${b.gio_bat_dau ? `, ${b.gio_bat_dau.slice(0, 5)}` : ''}` : '[Thứ…, … giờ]';
+const ckChu = () => typeof TK_NGAN_HANG !== 'undefined' ? TK_NGAN_HANG : '[…]';
+
+/* ---------- 30 tin (đúng thứ tự trong doc) ---------- */
+const TIN = [
+  { id: '1.1', nhom: 'Trước khi học', ten: 'Trả lời tin hỏi khoá lần đầu', lop: false, f: c => `Dạ chào ${c.g}, cảm ơn ${c.g} đã quan tâm đến lớp tiếng Trung của ${c.X} 🌸\n\n${c.Xh} là Guangyu, hiện dạy online qua Zoom các lớp:\n📚 Giao tiếp (Giáo trình luyện nói tiếng Trung cấp tốc)\n📚 HSK 2.0 và HSK 3.0 (cấp 1–5)\n\nHình thức học: kèm 1-1 hoặc nhóm 2–4 người (${c.g} tự rủ bạn bè, người quen cùng học).\n\n${c.gh} điền giúp ${c.X} thông tin đăng ký tại đây để ${c.X} tư vấn lộ trình và khung giờ phù hợp nhé:\n🔗 https://guangyuhanyu.github.io/dangky/\n\nĐiền xong, ${c.X} sẽ liên hệ lại qua Zalo sớm nhất ạ.\n${KY}` },
+  { id: '1.2', nhom: 'Trước khi học', ten: 'Từ chối học thử – bản đầy đủ', lop: false, f: c => `Dạ cảm ơn ${c.g} đã quan tâm đến lớp của ${c.X} 🌸\n\nHiện ${c.X} chưa mở buổi học thử ạ. Lớp học theo hình thức kèm 1-1 hoặc nhóm nhỏ, mỗi buổi ${c.X} đều soạn riêng theo lộ trình của từng học viên, nên một buổi lẻ khó thể hiện được cách học thật của cả khóa.\n\nThay vào đó, ${c.X} rất sẵn lòng trao đổi trước qua Zalo để hiểu mục tiêu của ${c.g} và gợi ý lộ trình phù hợp nhất. Nếu có câu hỏi gì về lịch học hay học phí, ${c.g} cứ hỏi ${c.X} nhé.\n${KY}` },
+  { id: '1.3', nhom: 'Trước khi học', ten: 'Từ chối học thử – bản ngắn', lop: false, f: c => `Dạ hiện ${c.X} không mở buổi học thử ạ. Tuy vậy ${c.X} rất sẵn lòng tư vấn trước để gợi ý lộ trình phù hợp nhất.\n\n${c.gh} cho ${c.X} biết đã từng học tiếng Trung chưa và học để làm gì (giao tiếp, công việc, thi HSK…) nhé 🌿\n${KY}` },
+  { id: '1.4', nhom: 'Trước khi học', ten: 'Xác nhận đăng ký và học phí', f: c => `Dạ ${c.X} đã nhận được thông tin đăng ký của ${c.G} rồi ạ 🌸\n\n${c.Xh} gửi ${c.g} thông tin lớp học, lịch học và học phí trong ảnh bên dưới nhé.\n\n${c.nhom ? `Với lớp nhóm, ${c.g} chia học phí với nhau rồi gửi tổng cho ${c.X} giúp nhé. ` : ''}Chuyển khoản xong, ${c.g} gửi ${c.X} ảnh xác nhận để ${c.X} giữ chỗ và gửi giáo trình ạ. Có chỗ nào chưa rõ, ${c.g} cứ hỏi ${c.X} nha.\n${KY}` },
+  { id: '1.5', nhom: 'Trước khi học', ten: 'Chào mừng học viên mới', f: c => `Chào mừng ${c.G} đến với Guangyu Hanyu (光余汉语) 🎋\n\n${c.Xh} đã nhận học phí, cảm ơn ${c.g} đã tin tưởng chọn học cùng ${c.X}! Một vài thông tin để bắt đầu:\n\n📖 Giáo trình: ${tm(c.drive)}\n🔑 Trang "Lớp của tôi": ${tm(c.link_lop)} – mã đăng nhập: ${tm(c.ma_lop)}\n💻 Phòng Zoom: ${c.X} sẽ gửi lại link vào đầu mỗi buổi học\n📝 Sau mỗi buổi, ${c.X} gửi bản ghi chú bài giảng để ${c.g} ôn lại\n\nNếu cần đổi lịch, ${c.g} cứ báo sớm để ${c.X} sắp xếp nhé. Hẹn gặp ${c.g} ở buổi đầu tiên!\n${KY}` },
+  { id: '1.6', nhom: 'Trước khi học', ten: 'Tin ghim nhóm Zalo lớp', f: c => `🌸 Chào mừng ${c.nhom ? c.g : c.G} đến với lớp ${c.ten_lop} – Guangyu Hanyu (光余汉语)\n\n🔑 Lớp của tôi: ${tm(c.link_lop)} – mã lớp: ${tm(c.ma_lop)}\n📖 Mã đăng nhập giáo trình: […]\n📁 Google Drive tài liệu: ${tm(c.drive)}\n💻 Phòng Zoom: ${c.zoom}\n📅 Lịch học: ${c.lich || '[Thứ…, … giờ]'}\n\nCó gì thắc mắc, ${c.g} cứ nhắn trong nhóm hoặc nhắn riêng cho ${c.X} nhé!\n${KY}` },
+  { id: '2.1', nhom: 'Khai giảng', ten: 'Nhắc khai giảng trước 2–3 ngày', f: c => `Chào ${c.G} 🌸\n\n${c.Xh} là Guangyu, xin nhắc lịch khai giảng lớp ${c.ten_lop} nhé:\n\n📅 Ngày: ${ngayDep(c.dau && c.dau.ngay)}\n⏰ Giờ: ${gioKetTM(c.dau)}\n💻 Hình thức: Học online qua Zoom\n\n${c.Xh} sẽ gửi link phòng học vào đầu buổi học. ${c.gh} nhớ cài sẵn Zoom và chuẩn bị tai nghe, sổ bút để buổi đầu học thuận lợi hơn nhé.\n\nNếu có thay đổi về lịch, ${c.g} cứ nhắn ${c.X} qua Zalo 0358 840 411 để ${c.X} sắp xếp lại nha.\n\nRất mong được gặp ${c.g} tại lớp! 🎋\n${KY} | Guangyu Hanyu (光余汉语)` },
+  { id: '2.2', nhom: 'Khai giảng', ten: 'Nhắc khai giảng trước 1 ngày', f: c => `Chào ${c.G} 🌿\n\nNgày mai ${ngayDep(c.dau && c.dau.ngay)} lúc ${c.dau && c.dau.gio_bat_dau ? c.dau.gio_bat_dau.slice(0, 5) : '[… giờ]'} là buổi khai giảng lớp ${c.ten_lop} rồi ạ.\n\n${c.Xh} sẽ gửi link Zoom vào đầu buổi học. ${c.gh} chuẩn bị giúp ${c.X}:\n✅ Zoom đã cài và đăng nhập sẵn\n✅ Tai nghe có mic\n✅ Sổ, bút để ghi chú\n\n${c.gh} nhắn lại "OK" để ${c.X} biết là đã nhận lịch nhé. Hẹn gặp ngày mai! 😊\n${KY}` },
+  { id: '2.3', nhom: 'Khai giảng', ten: 'Sáng ngày khai giảng', f: c => `Chào buổi sáng ${c.G} ☀️\n\nHôm nay lúc ${c.dau && c.dau.gio_bat_dau ? c.dau.gio_bat_dau.slice(0, 5) : '[… giờ]'} lớp ${c.ten_lop} chính thức bắt đầu rồi ạ. ${c.Xh} sẽ gửi link Zoom vào đầu buổi học ngay tại đây.\n\nChúc ${c.g} một ngày tốt lành, hẹn gặp nhau ở buổi học nhé! 加油！🎉\n${KY}` },
+  { id: '3.1', nhom: 'Trong khoá học', ten: 'Gửi link Zoom đầu buổi', f: c => `Chào ${c.g} 🌿 Hôm nay mình học ${c.toi && c.toi.noi_dung ? c.toi.noi_dung : '[Bài… – Chủ đề…]'}. Link phòng học đây ạ:\n\n🔗 ${c.zoom}\n\nVào lớp thôi nào! 加油！\n${KY}` },
+  { id: '3.2', nhom: 'Trong khoá học', ten: 'Gửi bản ghi chú sau buổi học', f: c => `Cảm ơn ${c.g} đã học rất chăm hôm nay 🌸\n\n${c.Xh} gửi bản ghi chú ${c.vua && c.vua.noi_dung ? (/^bài/i.test(c.vua.noi_dung) ? c.vua.noi_dung : 'bài ' + c.vua.noi_dung) : 'bài […]'} ngay bên dưới ạ (${c.X} cũng đã đăng tải lên mục "Lớp của tôi" để ${c.g} tiện xem lại).\n${c.vua && c.vua.link_bai ? `🔗 ${c.vua.link_bai}\n` : ''}\n📝 Bài tập về nhà: ${c.vua && c.vua.bai_tap ? c.vua.bai_tap : '[…]'}\n📅 Buổi sau: ${buoiChu(c.toi)}${c.toi && c.toi.noi_dung ? ` – học ${c.toi.noi_dung}` : ''}\n\nChỗ nào chưa rõ, ${c.g} cứ nhắn hỏi ${c.X} nhé.\n${KY}` },
+  { id: '3.3', nhom: 'Trong khoá học', ten: 'Nhắc làm bài tập', f: c => `Chào ${c.g} 🌿 ${c.Xh} nhắc nhẹ bài tập ${c.vua && c.vua.bai_tap ? `"${c.vua.bai_tap}"` : '[…]'} của buổi trước nha. ${c.gh} làm xong thì chụp ảnh gửi ${c.X} trước buổi học ${c.toi ? THU_DAI_TM[s2d(c.toi.ngay).getDay()] : '[Thứ…]'} để ${c.X} chữa kỹ hơn trong lớp ạ.\n${KY}` },
+  { id: '3.4', nhom: 'Trong khoá học', ten: 'Trả lời khi học viên xin đổi lịch / nghỉ', f: c => `Dạ ${c.X} đã nhận được tin rồi ạ. ${c.gh} cứ sắp xếp công việc nhé.\n\n${c.Xh} có thể dời buổi học sang một trong các khung giờ sau:\n${khungGoiY(c)}\n\n${c.gh} chọn giờ phù hợp rồi báo ${c.X} nha.\n${KY}` },
+  { id: '3.5', nhom: 'Trong khoá học', ten: 'Thầy báo đổi lịch', f: c => `Chào ${c.G} 🌿\n\n${c.Xh} xin phép dời buổi học ${ngayDep(c.toi && c.toi.ngay)} vì có việc đột xuất ạ. ${c.Xh} đề xuất học bù vào:\n${khungGoiY(c)}\n\n${c.gh} thấy giờ nào tiện thì báo ${c.X} nhé. Mong ${c.g} thông cảm!\n${KY}` },
+  { id: '3.6', nhom: 'Trong khoá học', ten: 'Hỏi thăm học viên vắng nhiều buổi', f: c => `Chào ${c.G} 🌸\n\nMấy buổi gần đây không thấy ${c.g} vào lớp, ${c.X} hỏi thăm chút ạ. Dạo này ${c.g} bận việc hay lịch học hiện tại chưa tiện?\n\nNếu cần, ${c.X} có thể đổi sang khung giờ khác hoặc tạm hoãn khóa một thời gian. ${c.Xh} cũng đã gửi bản ghi chú các buổi vừa rồi để ${c.g} theo kịp bài nhé.\n${KY}` },
+  { id: '4.1', nhom: 'Cuối khoá', ten: 'Nhắc học phí khoá tiếp – lớp 1-1', f: c => tinHocPhi(c, false) },
+  { id: '4.2', nhom: 'Cuối khoá', ten: 'Nhắc học phí khoá tiếp – lớp nhóm', f: c => tinHocPhi(c, true) },
+  { id: '4.3', nhom: 'Cuối khoá', ten: 'Nhắc học phí lần 2 – sắp đến hạn', f: c => `Chào ${c.G} 🌸\n\n${c.Xh} nhắc lại học phí khóa tiếp theo ${c.trinh_do || '[…]'} có hạn đóng vào ngày ${tm(c.han)} ạ. Nếu đã chuyển rồi, ${c.g} gửi ${c.X} ảnh xác nhận để ${c.X} ghi nhận giúp nhé.\n\nCảm ơn ${c.g} nhiều!\n${KY}` },
+  { id: '4.4', nhom: 'Cuối khoá', ten: 'Xác nhận đã nhận học phí', f: c => `${c.Xh} đã nhận được học phí khóa ${c.k ? c.k.ma + (c.trinh_do ? ' – ' + c.trinh_do : '') : '[…]'} rồi ạ. Cảm ơn ${c.g} đã tiếp tục học cùng ${c.X}! Khóa mới sẽ bắt đầu từ ngày ${c.toi ? ngayNgan(c.toi.ngay) : '[…/…]'} nhé 🎉\n${KY}` },
+  { id: '4.5', nhom: 'Cuối khoá', ten: 'Chúc mừng hoàn thành khoá, mời học tiếp', f: c => `Chúc mừng ${c.G} đã hoàn thành khóa ${c.ten_lop} 🎉\n\nSau ${c.t ? (c.t.theoGio ? gioChu(c.t.daPhut) : `${c.t.daHoc} buổi`) : '[…] buổi'}, ${c.g} đã [nêu tiến bộ cụ thể: nắm được … từ vựng, tự giới thiệu bản thân, đọc được …]. ${c.Xh} thấy rất vui vì sự chăm chỉ của ${c.g} trong suốt khóa!\n\nNếu muốn học tiếp, cấp phù hợp tiếp theo là […]. ${c.gh} nhắn ${c.X} để ${c.X} giữ lịch học hiện tại nhé.\n${KY}` },
+  { id: '4.6', nhom: 'Cuối khoá', ten: 'Xin cảm nhận của học viên', f: c => `Chào ${c.G} 🌸\n\nCảm ơn ${c.g} đã học cùng ${c.X} thời gian qua. ${c.Xh} rất mong được nghe vài dòng cảm nhận của ${c.g} về lớp học ạ.\n\n${c.gh} chỉ cần điền form ngắn tại đây, mất khoảng 2–3 phút thôi:\n🔗 https://guangyuhanyu.github.io/camnhan/\n\nMỗi chia sẻ đều giúp ${c.X} dạy tốt hơn. Cảm ơn ${c.g} nhiều!\n${KY}` },
+  { id: '4.7', nhom: 'Cuối khoá', ten: 'Chúc mừng thi đỗ HSK', f: c => `Chúc mừng ${c.G} đã thi đỗ HSK […] với […] điểm 🎉恭喜！\n\nKết quả này là cả một quá trình cố gắng của ${c.g}. ${c.Xh} rất vui và tự hào khi được đồng hành cùng ${c.g} trên chặng đường này.\n\nNếu ${c.g} muốn chinh phục cấp tiếp theo, ${c.X} luôn sẵn sàng nhé! 加油！\n${KY}` },
+  { id: '4.8', nhom: 'Cuối khoá', ten: 'Cảm ơn và gửi lời chúc khi học viên dừng học', f: c => `Chào ${c.G} 🌸\n\nCảm ơn ${c.g} đã đồng hành cùng ${c.X} trong khóa ${c.ten_lop} vừa qua. ${c.Xh} rất trân trọng thời gian và sự cố gắng của ${c.g} trong từng buổi học.\n\nDù tạm dừng ở đây, ${c.X} mong ${c.g} vẫn giữ thói quen nghe, đọc tiếng Trung mỗi ngày một chút để không quên những gì đã học nhé.\n\nKhi nào muốn học tiếp, ${c.g} cứ nhắn ${c.X} qua Zalo 0358 840 411, ${c.X} luôn sẵn sàng sắp xếp lịch ạ.\n\nChúc ${c.g} thật nhiều sức khỏe và mọi việc thuận lợi! 祝你一切顺利！🎋\n${KY}` },
+  { id: '5.1', nhom: 'Dịp đặc biệt', ten: 'Chúc Tết', f: c => `新年快乐！万事如意！🧧\n\nNhân dịp Tết Nguyên đán ${namAmMoi()}, ${c.X} chúc ${c.g} và gia đình một năm mới an khang, mọi việc hanh thông.\n\nCảm ơn ${c.g} đã đồng hành cùng Guangyu Hanyu trong năm qua. Năm mới ${c.X} mong tiếp tục được cùng ${c.g} chinh phục tiếng Trung nhé! 🎋\n${KY}` },
+  { id: '5.2', nhom: 'Dịp đặc biệt', ten: 'Chúc mừng sinh nhật', f: c => `生日快乐！🎂\n\nChúc mừng sinh nhật ${c.G}! Chúc ${c.g} tuổi mới thật nhiều sức khỏe, niềm vui và tiếng Trung ngày càng tiến bộ.\n\nHôm nay đố ${c.g} đọc được câu này: 祝你天天开心！(Zhù nǐ tiāntiān kāixīn!) 😊\n${KY}` },
+  { id: '5.3', nhom: 'Dịp đặc biệt', ten: 'Thông báo nghỉ Tết', f: c => tinNghi(c, true) },
+  { id: '5.4', nhom: 'Dịp đặc biệt', ten: 'Thông báo nghỉ lễ', f: c => tinNghi(c, false) },
+  { id: '5.5', nhom: 'Dịp đặc biệt', ten: 'Thông báo ưu đãi giảm học phí', f: c => `Chào ${c.G} 🌸\n\nĐể cảm ơn ${c.g} đã luôn đồng hành cùng Guangyu Hanyu, ${c.X} xin gửi một ưu đãi nhỏ cho khóa học tiếp theo ạ:\n\n🎁 Ưu đãi: [giảm …% / tặng thêm … buổi]\n📚 Áp dụng: [khóa nào, lớp 1-1 hay nhóm]\n📅 Thời hạn: đăng ký trước ngày […/…]\n\nNếu ${c.g} đang dự định học tiếp, đây là dịp rất hợp để bắt đầu. ${c.gh} nhắn ${c.X} để ${c.X} giữ lịch học nhé.\n${KY}` },
+  { id: '5.6', nhom: 'Dịp đặc biệt', ten: 'Mời bốc lì xì Tết – học viên đang học', f: c => `新春快乐！🧧\n\nTết này Guangyu Hanyu có chuẩn bị một "hộp may mắn" nhỏ để cảm ơn ${c.g} đã học cùng ${c.X} suốt thời gian qua ạ.\n\n${c.gh} chỉ cần vào trang dưới đây, nhập số Zalo và khui 1 hộp. Hộp nào cũng có quà: lì xì may mắn hoặc ưu đãi cho khóa học tiếp theo, kèm thêm một mã tặng người thân.\n\n🔗 https://guangyuhanyu.github.io/lixi/\n\nMỗi số Zalo được khui 1 lần. Khui xong, ${c.g} chụp màn hình gửi ${c.X} để ${c.X} ghi nhận quà nhé. Chúc ${c.g} năm mới thật nhiều may mắn! 🎋\n${KY}` },
+  { id: '5.7', nhom: 'Dịp đặc biệt', ten: 'Mời bốc lì xì Tết – người mới, bạn bè', lop: false, f: c => `新春快乐！🧧\n\nChào ${c.g}, Tết này Guangyu Hanyu mở "hộp may mắn" dành cho tất cả mọi người, kể cả những ai chưa từng học cùng ${c.X} ạ.\n\nHộp nào cũng có quà: lì xì may mắn hoặc ưu đãi học phí khi đăng ký khóa học. ${c.gh} chỉ cần nhập số Zalo và khui 1 hộp tại đây:\n\n🔗 https://guangyuhanyu.github.io/lixi/\n\nƯu đãi dùng khi đăng ký trong vòng 3 tháng kể từ ngày nhận. Chúc ${c.g} năm mới an khang, vạn sự như ý! 🎋\n${KY}` },
+];
+const tinTheoId = id => TIN.find(x => x.id === id);
+/* tin cho người chưa học: giữ cách xưng của lớp đang chọn, gọi chung Anh/chị/bạn */
+const ctxNguoiMoi = (T, c) => T.lop === false ? { X: c.X, Xh: c.Xh, G: 'Anh/chị/bạn', Gh: 'Anh/chị/bạn', g: 'Anh/chị/bạn', gh: 'Anh/chị/bạn', ten_lop: '' } : c;
+
+function tinHocPhi(c, nhom, them = '') {
+  const t = c.t, conChu = t ? (t.conLai > 0 ? `chỉ còn ${luongChu(t, t.conLai)} nữa là hoàn thành rồi ạ` : 'đã hoàn thành rồi ạ') : 'chỉ còn 1 buổi nữa là hoàn thành rồi ạ';
+  const ck = `${ckChu()}\n   Nội dung: ${c.nhom || nhom ? c.ten_lop : (c.h && typeof cachGoi === 'function' ? cachGoi(c.h).ten : c.ten_lop)} ${c.trinh_do && c.trinh_do !== c.ten_lop ? c.trinh_do : ''}`.trimEnd();
+  return `Chào ${nhom ? (c.nhom ? c.G : 'cả nhóm') : c.G} 🌿\n\nKhóa ${nhom ? 'hiện tại của lớp' : 'học hiện tại'} ${conChu}. ${c.Xh} ${nhom ? 'gửi thông tin khóa tiếp theo để' : 'nhắn trước để'} ${nhom ? c.g : c.g} tiện sắp xếp${nhom ? '' : ' cho khóa tiếp theo'}:\n\n📚 Khóa: ${c.trinh_do || '[…]'} – ${c.luong_moi}${them}\n💰 Học phí${nhom ? ' cả lớp' : ''}: ${c.hp_moi ? tien(c.hp_moi) : '[…]'}\n📅 Hạn đóng: trước ngày ${tm(c.han)}\n🏦 Thông tin chuyển khoản: ${ck}\n\n${nhom ? `${hoa(c.g)} chia học phí với nhau rồi nhờ một bạn đại diện chuyển tổng cho ${c.X} giúp nhé. Cảm ơn ${c.nhom ? c.G : 'cả nhóm'} đã đồng hành cùng ${c.X}! 🎋` : `Nếu muốn đổi lịch học hay có gì cần trao đổi thêm, ${c.g} cứ nhắn ${c.X} nhé. Cảm ơn ${c.g} đã đồng hành cùng ${c.X}! 🎋`}\n${KY}`;
+}
+function offSap(ten) {
+  const hn = homNay();
+  return (caiDat('ngay_off', []) || []).filter(o => o.den >= hn && (ten == null || /tết/i.test(o.ten || '') === ten)).sort((a, b) => a.tu.localeCompare(b.tu))[0];
+}
+function tinNghi(c, tet) {
+  const o = offSap(tet ? true : null) || offSap(null);
+  const sau = o && c.L ? S.buoi_hoc.filter(b => b.lop_id === c.L.id && b.trang_thai === 'du_kien' && b.ngay > o.den).sort(soBuoi)[0] : null;
+  if (tet) return `Chào ${c.g} 🌸\n\n${c.Xh} xin thông báo lịch nghỉ Tết của lớp:\n🧧 Nghỉ từ: ngày ${o ? ngayNgan(o.tu) : '[…/…]'} đến hết ngày ${o ? ngayNgan(o.den) : '[…/…]'}\n📚 Học lại: ${sau ? ngayDep(sau.ngay) : '[Thứ…, ngày …/…]'}, giờ học như cũ\n\nCác buổi nghỉ không tính vào khóa học. Nếu ${c.g} muốn học tiếp trong thời gian này, cứ nhắn ${c.X} để sắp xếp nhé.\n${KY}`;
+  return `Chào ${c.g} 🌿\n\nNhân dịp ${o ? o.ten : '[lễ …]'}, lớp mình nghỉ ${o ? (o.tu === o.den ? `buổi ${ngayDep(o.tu)}` : `từ ngày ${ngayNgan(o.tu)} đến hết ngày ${ngayNgan(o.den)}`) : 'buổi [Thứ…, ngày …/…]'} ạ. Buổi học này sẽ được [dời sang … / giữ nguyên, không tính vào khóa].\n\nChúc ${c.g} kỳ nghỉ vui vẻ, hẹn gặp lại vào ${sau ? THU_DAI_TM[s2d(sau.ngay).getDay()] + ' (' + ngayNgan(sau.ngay) + ')' : '[Thứ…]'} nhé!\n${KY}`;
+}
+function khungGoiY(c) {
+  if (typeof khungTrongNgay !== 'function') return '🕐 [Thứ…, … giờ]\n🕐 [Thứ…, … giờ]';
+  const tl = (c.k && c.k.thoi_luong_phut) || 90, ds = [], hn = homNay();
+  for (let i = 1; i <= 10 && ds.length < 3; i++) {
+    const n = congNgay(hn, i), k = khungTrongNgay(n);
+    const kh = k.trong.find(([a, b]) => b - a >= tl);
+    if (kh) ds.push(`🕐 ${THU_DAI_TM[s2d(n).getDay()]} (${ngayNgan(n)}), ${pad(Math.floor(kh[0] / 60))}:${pad(kh[0] % 60)}`);
+  }
+  return ds.length ? ds.join('\n') : '🕐 [Thứ…, … giờ]\n🕐 [Thứ…, … giờ]';
+}
+function namAmMoi() {
+  try { const hn = homNay(); for (let i = 0; i < 400; i++) { const n = congNgay(hn, i), a = AL.cua(n); if (a.ngay === 1 && a.thang === 1) { const cc = AL.canChi ? AL.canChi(n) : ''; return typeof cc === 'string' && cc ? cc.split(' ').slice(-2).join(' ') : String(s2d(n).getFullYear()); } } } catch (e) { }
+  return '';
+}
+
+/* ---------- đánh dấu đã gửi ---------- */
+const daGui = () => caiDat('tin_da_gui', {}) || {};
+async function danhDauGui(key) {
+  if (!key) return; const d = { ...daGui(), [key]: homNay() };
+  const han = congNgay(homNay(), -120); Object.keys(d).forEach(k => { if (d[k] < han) delete d[k]; });
+  await luuCaiDat('tin_da_gui', d);
+}
+
+/* ---------- hộp soạn tin ---------- */
+function moTin(id, lopId, hvId, key) {
+  const T = tinTheoId(id); if (!T) return;
+  const L = lopId ? lopTheoId(lopId) : null, hv = hvId ? hvTheoId(hvId) : null;
+  const c = ctxNguoiMoi(T, ctxTin(L, hv)), txt = T.f(c), sdt = (hv && hv.sdt) || c.sdt || '';
+  moHop({
+    tieuDe: `💬 ${T.id} ${T.ten}${L ? ' · ' + esc(L.ten) : ''}`, rong: true,
+    noiDung: `<p class="mo nho">Đã điền sẵn từ dữ liệu lớp${L ? ` · xưng "${esc(c.X)}", gọi "${esc(c.G)}"` : ''}. Chỗ […] Thầy điền thêm; sửa thẳng trong ô được.</p>
+      <textarea class="o-tin tm-o" rows="16">${esc(txt)}</textarea>`,
+    nut: [
+      ...(sdt ? [{ chu: 'Mở Zalo', trai: true, bam: () => { window.open('https://zalo.me/' + sdt.replace(/\D/g, ''), '_blank'); return false; } }] : []),
+      ...(key ? [{ chu: '✓ Đã gửi', bam: async () => { await danhDauGui(key); toast('Đã đánh dấu đã gửi'); ve(); } }] : []),
+      { chu: '⧉ Chép tin nhắn', kieu: 'chinh', bam: async n => { await navigator.clipboard.writeText($('.tm-o', n).value); if (key) await danhDauGui(key); toast('Đã chép – dán vào Zalo nhé ✓'); ve(); } }],
+  });
+}
+
+/* ---------- gợi ý tin nên gửi hôm nay ---------- */
+function goiYTin() {
+  const hn = homNay(), mai = congNgay(hn, 1), gui = daGui(), ds = [], now = new Date(), phut = now.getHours() * 60 + now.getMinutes();
+  const them = (key, id, L, hv, ly) => { if (!gui[key]) ds.push({ key, id, L, hv, ly }); };
+  const lops = S.lop.filter(L => L.dang_hoat_dong !== false);
+  lops.forEach(L => {
+    const bs = S.buoi_hoc.filter(b => b.lop_id === L.id && b.trang_thai !== 'huy').sort(soBuoi);
+    const day = bs.filter(b => b.trang_thai === 'da_day');
+    const dau = bs.filter(b => b.trang_thai !== 'nghi')[0];
+    if (dau && !day.length && dau.trang_thai === 'du_kien') {          // khai giảng
+      const d = Math.round((s2d(dau.ngay) - s2d(hn)) / 864e5);
+      if (d >= 2 && d <= 3) them(`2.1:L${L.id}`, '2.1', L, null, `Khai giảng ${ngayNgan(dau.ngay)}`);
+      if (d === 1) them(`2.2:L${L.id}`, '2.2', L, null, 'Khai giảng ngày mai');
+      if (d === 0) them(`2.3:L${L.id}`, '2.3', L, null, 'Khai giảng hôm nay');
+    }
+    bs.filter(b => b.ngay === hn).forEach(b => {
+      const bd = b.gio_bat_dau ? gio2phut(b.gio_bat_dau) : null;
+      if (b.trang_thai === 'du_kien' && bd != null && phut >= bd - 60 && phut <= bd + 20 && day.length) them(`3.1:b${b.id}`, '3.1', L, null, `Học lúc ${b.gio_bat_dau.slice(0, 5)}`);
+      if (b.trang_thai === 'da_day') them(`3.2:b${b.id}`, '3.2', L, null, 'Vừa dạy xong buổi hôm nay');
+    });
+    const toiMai = bs.find(b => b.ngay === mai && b.trang_thai === 'du_kien'), vua = day[day.length - 1];
+    if (toiMai && vua && vua.bai_tap) them(`3.3:b${toiMai.id}`, '3.3', L, null, `Mai học, bài tập: ${vua.bai_tap.slice(0, 40)}`);
+    const qua = bs.filter(b => b.ngay <= hn && b.trang_thai !== 'du_kien').slice(-2);
+    if (qua.length === 2 && qua.every(b => b.trang_thai === 'nghi') && qua[1].ngay >= congNgay(hn, -14)) them(`3.6:b${qua[1].id}`, '3.6', L, null, 'Vắng 2 buổi liền');
+    const k = khoaHienTai(L.id), t = k ? tk(k) : null;
+    if (k && !k.ket_thuc && t && t.conLai > 0 && t.conLai <= nguongGiaHan() && t.daHoc > 0) {
+      const nhom = L.loai === 'nhom' || hvCuaLop(L.id).length > 1;
+      them(`${nhom ? '4.2' : '4.1'}:k${k.id}`, nhom ? '4.2' : '4.1', L, null, `Còn ${luongChu(t, t.conLai)}`);
+    }
+    const tts = (S.thanh_toan || []).filter(x => x.lop_id === L.id && x.ngay === hn);
+    tts.forEach(x => { const dau1 = khoaCuaLop(L.id).length <= 1 && !day.length; them(`${dau1 ? '1.5' : '4.4'}:tt${x.id}`, dau1 ? '1.5' : '4.4', L, null, `Vừa nhận ${tien(x.so_tien)}`); });
+  });
+  // khoá vừa kết thúc mà không học tiếp → 4.8 (trong 30 ngày)
+  S.lop.forEach(L => {
+    const ks = khoaCuaLop(L.id); if (!ks.length) return; const k = ks[ks.length - 1];
+    if (!k.ket_thuc || ks.some(x => !x.ket_thuc)) return;
+    const cuoi = S.buoi_hoc.filter(b => b.khoa_id === k.id && b.trang_thai === 'da_day').sort(soBuoi).pop();
+    if (cuoi && cuoi.ngay >= congNgay(hn, -30)) them(`4.8:k${k.id}`, '4.8', L, null, 'Khoá đã đóng, không học tiếp');
+  });
+  // sinh nhật hôm nay
+  S.hoc_vien.forEach(h => { if (h.ngay_sinh && typeof sinhNhatSap === 'function' && sinhNhatSap(h) === 0) { const L = (typeof lopCuaHv === 'function' ? lopCuaHv(h.id) : [])[0]; them(`5.2:h${h.id}:${hn.slice(0, 4)}`, '5.2', L || null, h, `Sinh nhật ${h.ten_goi || h.ho_ten}`); } });
+  // ngày off sắp tới (trong 7 ngày) → thông báo nghỉ cho các lớp có buổi bị ảnh hưởng
+  (caiDat('ngay_off', []) || []).filter(o => o.tu >= hn && o.tu <= congNgay(hn, 7)).forEach(o => {
+    const tet = /tết/i.test(o.ten || '');
+    lops.filter(L => S.buoi_hoc.some(b => b.lop_id === L.id && b.ngay >= o.tu && b.ngay <= o.den)).forEach(L => them(`${tet ? '5.3' : '5.4'}:o${o.tu}:L${L.id}`, tet ? '5.3' : '5.4', L, null, `Nghỉ ${o.ten || ''} ${ngayNgan(o.tu)}`));
+  });
+  // Tết âm lịch trong 3 ngày tới → chúc Tết
+  try { for (let i = 0; i <= 3; i++) { const n = congNgay(hn, i), a = AL.cua(n); if (a.ngay === 1 && a.thang === 1) { lops.forEach(L => them(`5.1:${n}:L${L.id}`, '5.1', L, null, `Mùng 1 Tết ${ngayNgan(n)}`)); break; } } } catch (e) { }
+  return ds;
+}
+function tinHomNay() {
+  const ds = goiYTin(); if (!ds.length) return '';
+  return `<section class="the-giay tm-hn"><div class="dau-muc"><h2 class="co-icon">${ICON['tin-mau'] || ''}Tin nên gửi hôm nay <span class="dem-nho">${ds.length}</span></h2><a href="#/tin-mau">Tất cả →</a></div>
+    <ul class="tm-ds">${ds.slice(0, 12).map(x => `<li><button class="tm-mo" data-act="tm-mo" data-id="${x.id}" data-lop="${x.L ? x.L.id : ''}" data-hv="${x.hv ? x.hv.id : ''}" data-key="${esc(x.key)}">
+      <b>${esc(x.L ? x.L.ten : (x.hv ? x.hv.ten_goi || x.hv.ho_ten : ''))}</b><span>${x.id} ${esc(tinTheoId(x.id).ten)}</span><small>${esc(x.ly)}</small></button>
+      <button class="nut-tron nho" title="Bỏ qua" data-act="tm-bo" data-key="${esc(x.key)}">×</button></li>`).join('')}</ul></section>`;
+}
+
+/* ---------- trang Tin nhắn mẫu ---------- */
+const TM = { lop: null, hv: null, chon: '4.1' };
+function vTinMau() {
+  const lops = S.lop.filter(L => L.dang_hoat_dong !== false).sort((a, b) => a.ten.localeCompare(b.ten));
+  if (TM.lop && !lopTheoId(TM.lop)) TM.lop = null;
+  const L = TM.lop ? lopTheoId(TM.lop) : null, hvs = L ? hvCuaLop(L.id) : [];
+  if (TM.hv && !hvs.some(h => h.id === TM.hv)) TM.hv = null;
+  const T = tinTheoId(TM.chon) || TIN[0], x = xhLop(L);
+  const c = ctxNguoiMoi(T, ctxTin(L, TM.hv ? hvTheoId(TM.hv) : null));
+  const nhoms = [...new Set(TIN.map(t => t.nhom))];
+  return `<header class="dau-trang gon"><div><p class="mat-tren">Copy – dán Zalo</p><h1>${ICON['tin-mau'] || ''} Tin nhắn mẫu</h1></div></header>
+  <div class="tm-luoi">
+    <aside class="the-giay tm-trai">
+      ${nhoms.map(n => `<h4>${n}</h4>${TIN.filter(t => t.nhom === n).map(t => `<button class="tm-muc ${t.id === T.id ? 'on' : ''}" data-act="tm-chon" data-id="${t.id}"><i>${t.id}</i>${esc(t.ten)}</button>`).join('')}`).join('')}
+    </aside>
+    <section class="the-giay tm-phai">
+      <div class="tm-cd">
+        <label>Lớp<select data-act-change="tm-lop"><option value="">— Không chọn lớp (gửi người mới) —</option>${lops.map(l => `<option value="${l.id}" ${L && l.id === L.id ? 'selected' : ''}>${esc(l.ten)}</option>`).join('')}</select></label>
+        ${hvs.length > 1 ? `<label>Gửi riêng cho<select data-act-change="tm-hv"><option value="">Cả lớp</option>${hvs.map(h => `<option value="${h.id}" ${TM.hv === h.id ? 'selected' : ''}>${esc(h.ten_goi || h.ho_ten)}</option>`).join('')}</select></label>` : ''}
+        ${L ? `<label>Thầy tự xưng<select data-act-change="tm-xh" data-k="tu">${TU_CHON.map(([v, t]) => `<option value="${v}" ${x.tu === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label>Gọi học viên<select data-act-change="tm-xh" data-k="goi">${GOI_CHON.map(([v, t]) => `<option value="${v}" ${x.goi === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>` : ''}
+      </div>
+      ${T.lop === false && L ? '<p class="mo nho">Tin này dành cho người chưa học, nên chỉ lấy cách xưng của lớp, không điền dữ liệu lớp.</p>' : ''}
+      ${!L && T.lop !== false ? '<p class="mo nho">Chọn lớp để web tự điền tên, lịch, link, học phí…</p>' : ''}
+      <h3 class="tm-tieu">${T.id} ${esc(T.ten)}</h3>
+      <textarea class="o-tin tm-o" id="tm-o" rows="18">${esc(T.f(c))}</textarea>
+      <div class="nhom-nut"><button class="nut chinh" data-act="tm-chep">⧉ Chép tin nhắn</button>${c.sdt ? `<a class="nut" href="https://zalo.me/${esc(c.sdt.replace(/\D/g, ''))}" target="_blank" rel="noopener">Mở Zalo</a>` : ''}</div>
+    </section>
+  </div>`;
+}
+const HD_TM = {
+  'tm-mo': el => moTin(el.dataset.id, Number(el.dataset.lop) || null, Number(el.dataset.hv) || null, el.dataset.key),
+  'tm-bo': async el => { await danhDauGui(el.dataset.key); ve(); },
+  'tm-chon': el => { TM.chon = el.dataset.id; ve(); },
+  'tm-chep': async () => { await navigator.clipboard.writeText($('#tm-o').value); toast('Đã chép – dán vào Zalo nhé ✓'); },
+};
+const HD_TM_DOI = {
+  'tm-lop': el => { TM.lop = Number(el.value) || null; TM.hv = null; ve(); },
+  'tm-hv': el => { TM.hv = Number(el.value) || null; ve(); },
+  'tm-xh': async el => { const L = lopTheoId(TM.lop); if (!L) return; const all = { ...(caiDat('xung_ho', {}) || {}) }; all[L.id] = { ...xhLop(L), [el.dataset.k]: el.value }; await luuCaiDat('xung_ho', all); toast('Đã lưu xưng hô cho lớp ✓'); ve(); },
+};
+if (typeof ICON !== 'undefined' && !ICON['tin-mau']) ICON['tin-mau'] = ICON['den-long'] || ICON['cong-viec'] || '';

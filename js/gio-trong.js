@@ -57,7 +57,7 @@ function tinKhungTrong() {
     ds.push(`• ${['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'][s2d(n).getDay()]} (${ngayNgan(n)}): ${k.trong.map(([x, y]) => `${p2g(x)}–${p2g(y)}`).join(', ')}`);
   }
   if (!ds.length) return '';
-  return `Thầy gửi các khung giờ Thầy còn trống tuần ${ngayNgan(a)} – ${ngayVN(congNgay(a, 6))} 🌿\n${ds.join('\n')}\nAnh/chị/bạn chọn giúp Thầy buổi học phù hợp (ngày + giờ bắt đầu) rồi nhắn lại nhé, Thầy xếp lịch ngay!`;
+  return `Mình gửi Anh/chị/bạn các khung giờ mình còn trống tuần ${ngayNgan(a)} – ${ngayVN(congNgay(a, 6))} 🌿\n${ds.join('\n')}\n\nAnh/chị/bạn chọn giúp mình buổi học phù hợp (ngày + giờ bắt đầu) rồi nhắn lại nhé, mình xếp lịch ngay ạ!\n— Guangyu Laoshi`;
 }
 const HD_KT = {
   'kt-nghi': async el => { const cd = ktCD(), t = Number(el.dataset.v), ds = (cd.nghi || []).filter(x => x !== t); if (!(cd.nghi || []).includes(t)) ds.push(t); await luuCaiDat('khung_trong', { ...cd, nghi: ds }); ve(); },

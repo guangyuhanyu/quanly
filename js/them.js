@@ -39,6 +39,13 @@ function cachGoi(h) {   // → { goi: 'chị Thuỳ', dai: 'Chị Thuỳ', ngoi:
 const hoaDau = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 function mauLoiChuc(h, lang, i) {
   const g = cachGoi(h); const ten = g.ten;
+  if (lang !== 'zh' && typeof ctxTin === 'function') {
+    const L = (typeof lopCuaHv === 'function' ? lopCuaHv(h.id) : [])[0] || null, c = ctxTin(L, h);
+    const ds = [tinTheoId('5.2').f(c),
+      `Hôm nay là ngày đặc biệt của ${c.G} 🎉\n${c.Xh} chúc ${c.g} một tuổi mới bình an, mọi dự định đều suôn sẻ${h.muc_tieu ? `, và sớm đạt được mục tiêu "${h.muc_tieu}"` : ''}.\n祝你生日快乐，心想事成！\n${KY}`,
+      `生日快乐！🌸\nChúc ${c.G} có một ngày sinh nhật thật ấm áp bên người thân. Cảm ơn ${c.g} đã luôn chăm chỉ học cùng ${c.X}, chúc ${c.g} tuổi mới học đâu nhớ đó, nói tiếng Trung ngày càng tự tin!\n${KY}`];
+    return ds[i % 3];
+  }
   const vi = [
     `Chúc mừng sinh nhật ${g.goi}! 🎂\nThầy chúc ${g.ngoi} tuổi mới thật nhiều sức khoẻ, luôn vui vẻ và học tiếng Trung ngày càng tiến bộ.\n生日快乐！`,
     `Hôm nay là ngày đặc biệt của ${g.goi} 🎉\nThầy chúc ${g.ngoi} một tuổi mới bình an, mọi dự định đều suôn sẻ${h.muc_tieu ? `, và sớm đạt được mục tiêu "${h.muc_tieu}"` : ''}.\n祝你生日快乐，万事如意！`,
@@ -81,7 +88,11 @@ function soanTinGiaHan(L, k, o) {
     const tienZ = n => new Intl.NumberFormat('en-US').format(n) + ' 越南盾';
     return `${nhom ? '各位同学好！' : '您好！'}我是光余老师。\n${nhom ? '我们' : '您'}目前的课程${t.conLai > 0 ? `还剩 ${luongChu(t, t.conLai, true)}` : '已经全部完成'}（已上 ${t.theoGio ? `${gioChu(t.daPhut, true)}／${gioChu(t.tong * t.tl, true)}` : `${t.daHoc}/${t.tong} 次`}）。为了不中断学习，下期课程信息如下：\n· ${t.theoGio ? `课时：共 ${gioChu(o.so * o.tl, true)}` : `课时：${o.so} 次 × ${o.tl} 分钟`}${carry > 0 ? `（另加本期剩余的 ${luongChu(t, carry, true)}）` : carry < 0 ? `（扣除本期多上的 ${luongChu(t, -carry, true)}）` : ''}\n· 学费：${tienZ(o.hp)}${nhom ? '（全组合计）' : ''}\n请在新课程第一次上课前完成转账，转账备注请写：学员姓名＋班级。\n· 账户：${TK_NGAN_HANG}\n感谢${nhom ? '大家' : '您'}一直以来的支持！`;
   }
-  return `Chào ${g.goi}, Thầy Guangyu đây ạ 🌿\nKhoá học hiện tại của ${g.ngoi} ${t.conLai > 0 ? `còn ${luongChu(t, t.conLai)} nữa là hoàn thành` : 'đã hoàn thành'} (đã học ${t.theoGio ? `${gioChu(t.daPhut)}/${gioChu(t.tong * t.tl)}` : `${t.daHoc}/${t.tong} buổi`}). Để việc học không bị gián đoạn, Thầy gửi ${g.ngoi} thông tin khoá tiếp theo:\n• ${t.theoGio ? `Thời lượng: ${gioChu(o.so * o.tl)}` : `Số buổi: ${o.so} buổi × ${o.tl} phút`}${carry > 0 ? ` (cộng thêm ${luongChu(t, carry)} còn lại của khoá này)` : carry < 0 ? ` (trừ ${luongChu(t, -carry)} đã học vượt ở khoá này)` : ''}\n• Học phí: ${tien(o.hp)}${nhom ? ' (cả nhóm)' : ''}\n${hoaDau(g.ngoi)} vui lòng chuyển khoản trước buổi học đầu tiên của khoá mới giúp Thầy nhé.\n• Nội dung chuyển khoản: ${noiDungCK}\n• Tài khoản: ${TK_NGAN_HANG}\nCảm ơn ${g.ngoi} đã luôn đồng hành cùng Thầy!`;
+  /* tiếng Việt: theo bộ tin mẫu 4.1 / 4.2, xưng hô theo cài đặt của lớp */
+  const c = ctxTin(L, null);
+  c.luong_moi = t.theoGio ? gioChu(o.so * o.tl) : `${o.so} buổi × ${o.tl} phút`; c.hp_moi = o.hp;
+  const them = carry > 0 ? ` (cộng thêm ${luongChu(t, carry)} còn lại của khóa này)` : carry < 0 ? ` (trừ ${luongChu(t, -carry)} đã học vượt ở khóa này)` : '';
+  return tinHocPhi(c, nhom, them);
 }
 function moTinGiaHan(lopId) {
   const L = lopTheoId(lopId); const k = khoaHienTai(lopId);
@@ -191,7 +202,7 @@ function moTongKet(th) {
   nen.querySelector('.hop').classList.add('hop-bc');
 }
 async function luuAnhBaoCao() {
-  if (!window.modernScreenshot) await new Promise((ok, loi) => { const s = document.createElement('script'); s.src = 'vendor/modern-screenshot.js?v=7.0'; s.onload = ok; s.onerror = loi; document.head.appendChild(s); });
+  if (!window.modernScreenshot) await new Promise((ok, loi) => { const s = document.createElement('script'); s.src = 'vendor/modern-screenshot.js?v=7.1'; s.onload = ok; s.onerror = loi; document.head.appendChild(s); });
   const el = $('#bao-cao'); await document.fonts.ready;
   const opt = { scale: 2.5, backgroundColor: '#FBF6EA' };
   if (/^((?!chrome|android).)*safari/i.test(navigator.userAgent)) await modernScreenshot.domToBlob(el, opt);
