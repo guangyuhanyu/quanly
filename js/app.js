@@ -104,7 +104,8 @@ const HD = {
   'lich-lui': () => { LICH.moc = LICH.kieu !== 'thang' ? congNgay(LICH.moc, -7) : dichKy('thang', LICH.moc, -1); ve(); },
   'lich-toi': () => { LICH.moc = LICH.kieu !== 'thang' ? congNgay(LICH.moc, 7) : dichKy('thang', LICH.moc, 1); ve(); },
   'lich-nay': () => { LICH.moc = homNay(); ve(); },
-  'lich-den': el => { LICH.moc = el.dataset.ngay; LICH.kieu = 'tuan'; ve(); },
+  'lich-den': el => { LICH.moc = el.dataset.ngay; LICH.kieu = LICH.kieu === 'thang' ? 'so' : LICH.kieu; ve(); },
+  'lhn-xem-lai': el => { const u = el.closest('.lich-hom-nay').querySelector('.lhn-cu'); if (u) { u.hidden = !u.hidden; el.textContent = u.hidden ? 'Xem lại' : 'Thu gọn'; } },
   'lich-apple': () => { location.hash = '#/cai-dat'; },
   'mo-ngay': el => moNgay(el.dataset.ngay),
   'tin-gia-han': el => moTinGiaHan(Number(el.dataset.lop)),
@@ -189,7 +190,7 @@ const HD = {
 };
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
-  const f = HD[el.dataset.act] || HD_L79[el.dataset.act] || HD_MT[el.dataset.act] || HD_ST[el.dataset.act] || HD_QY[el.dataset.act] || HD_TK[el.dataset.act] || HD_KN[el.dataset.act] || HD_DN[el.dataset.act] || HD_FC[el.dataset.act] || HD_MF[el.dataset.act] || HD_LH[el.dataset.act] || (typeof HD_MUA !== 'undefined' && HD_MUA[el.dataset.act]) || (typeof HD_CONG !== 'undefined' && HD_CONG[el.dataset.act]) || (typeof HD_KT !== 'undefined' && HD_KT[el.dataset.act]) || (typeof HD_NT !== 'undefined' && HD_NT[el.dataset.act]) || (typeof HD_TM !== 'undefined' && HD_TM[el.dataset.act]); if (!f) return;
+  const f = HD[el.dataset.act] || HD_L79[el.dataset.act] || HD_MT[el.dataset.act] || HD_ST[el.dataset.act] || HD_QY[el.dataset.act] || HD_TK[el.dataset.act] || HD_KN[el.dataset.act] || HD_DN[el.dataset.act] || HD_FC[el.dataset.act] || HD_MF[el.dataset.act] || HD_LH[el.dataset.act] || (typeof HD_MUA !== 'undefined' && HD_MUA[el.dataset.act]) || (typeof HD_CONG !== 'undefined' && HD_CONG[el.dataset.act]) || (typeof HD_KT !== 'undefined' && HD_KT[el.dataset.act]) || (typeof HD_NT !== 'undefined' && HD_NT[el.dataset.act]) || (typeof HD_TM !== 'undefined' && HD_TM[el.dataset.act]) || (typeof HD_VT !== 'undefined' && HD_VT[el.dataset.act]) || (typeof HD_BC !== 'undefined' && HD_BC[el.dataset.act]) || (typeof HD_SO !== 'undefined' && HD_SO[el.dataset.act]) || (typeof HD_NH !== 'undefined' && HD_NH[el.dataset.act]); if (!f) return;
   const chay = async () => {
     try {
       if (CHI_DOC && !/^(mo-|st-tab|l79-xem|tk-|mt-tuan|mt-nam|mt-chon|kn-mo|kn-loc|st-loc|mp-loc|st-dip|sk-buoi|chi-tiet|giao-dien)/.test(el.dataset.act)) { toast('Đang mất mạng, chỉ xem được. Có mạng lại Thầy thao tác tiếp nhé.', 'canh'); return; }
@@ -211,13 +212,16 @@ document.addEventListener('change', e => {
   if (el.dataset.actChange === 'l79-start') l79DoiNgayBatDau(el.value);
   if (el.dataset.actChange === 'kn-nam') { KN.nam = el.value; ve(); }
   if (el.dataset.actChange === 'st-thu-mau') { ST.mauThu = el.value; ve(); }
+  if (el.dataset.actChange === 'tu-sao-luu') { localStorage.setItem('gyq_tu_sao_luu', el.checked ? 'bat' : 'tat'); toast(el.checked ? 'Đã bật tự sao lưu hằng tuần ✓' : 'Đã tắt tự sao lưu'); }
   if (el.dataset.actChange === 'st-size-loai') { ST.sizeLoai = el.value; ST.kqSize = null; ST.sizeVal = null; ve(); }
 });
 document.addEventListener('submit', async e => {
   const f = e.target;
   if (f.dataset.form === 'chi-tieu') {
     e.preventDefault(); const d = docForm(f); if (!d.so_tien) { toast('Thầy nhập số tiền giúp em', 'loi'); return; }
-    await luu('chi_tieu', { ngay: d.ngay || homNay(), so_tien: d.so_tien, loai: CT.loai, danh_muc: d.danh_muc, ghi_chu: d.ghi_chu });
+    const row = { ngay: d.ngay || homNay(), so_tien: d.so_tien, loai: CT.loai, danh_muc: d.danh_muc, ghi_chu: d.ghi_chu };
+    if (d.vi) { row.vi = d.vi; await luuCT(row); } else await luu('chi_tieu', row);
+    if (CT.loai === 'chi') canhGiuHo();
     toast(`Đã ghi ${CT.loai === 'chi' ? 'chi' : 'thu'} ${tien(d.so_tien)} ✓`); ve(); const o = $('[data-form=chi-tieu] [name=so_tien]'); o && o.focus(); return;
   }
   if (f.dataset.form === 'tk-luu') { e.preventDefault(); await luuTongKet(f); return; }
@@ -363,6 +367,14 @@ function taoICS() {
 }
 
 /* ================= SAO LƯU ================= */
+/* tự sao lưu hằng tuần: mở web trên máy tính, quá 7 ngày chưa sao lưu → tự tải file .json (tắt được trong Cài đặt) */
+function tuSaoLuu() {
+  try {
+    if (DBX.mode !== 'supabase' || window.innerWidth <= 760 || localStorage.getItem('gyq_tu_sao_luu') === 'tat' || CHI_DOC) return;
+    const lan = caiDat('lan_sao_luu', null); if (lan && Date.now() - new Date(lan).getTime() < 7 * 864e5) return;
+    setTimeout(async () => { await saoLuu(); toast('Đã tự tải bản sao lưu tuần này vào thư mục Tải về ✓'); }, 2500);
+  } catch (e) { }
+}
 async function saoLuu() {
   const du = { phien_ban: 1, ung_dung: 'guangyu-quanly', xuat_luc: new Date().toISOString() };
   BANG.forEach(t => du[t] = S[t]);
@@ -400,8 +412,8 @@ async function napExcel() {
 /* ================= KHỞI ĐỘNG ================= */
 let LAN_TAI = 0, CHI_DOC = false;
 async function taiLai(ngam) {
-  let d;
-  try { d = await DBX.loadAll(); }
+  let d; const ghiTruoc = SO_GHI;
+  try { d = await DBX.loadAll(); if (SO_GHI !== ghiTruoc) d = await DBX.loadAll(); }   // có sửa trong lúc đang tải → tải lại cho chắc
   catch (e) {   // mất mạng → dùng bản lưu gần nhất trên máy (chỉ xem)
     const bs = (() => { try { return JSON.parse(localStorage.getItem('gyq_ban_sao') || 'null'); } catch (x) { return null; } })();
     if (DBX.mode === 'supabase' && bs && /fetch|network|Failed|Load failed|NetworkError/i.test(e.message || '')) {
@@ -462,9 +474,18 @@ async function vaoApp() {
   veMenu();
   $('#nut-giao-dien').innerHTML = `${ICON['giao-dien']}<span>Giao diện</span>`;
   $('#che-do').innerHTML = DBX.mode === 'supabase' ? '<i class="cham" style="--mau:#4F8A5B"></i>Đang lưu online' : '<i class="cham" style="--mau:#B08A3E"></i>Bản dùng thử (lưu trên máy)';
-  $('#man-cho').classList.add('hien');
-  try {
+  /* mở nhanh: hiện ngay bản lưu trên máy (≤ 7 ngày), rồi lấy bản mới ở phía sau */
+  const banSao = DBX.mode === 'supabase' ? (() => { try { const b = JSON.parse(localStorage.getItem('gyq_ban_sao') || 'null'); return b && Date.now() - b.luc < 7 * 864e5 ? b : null; } catch (e) { return null; } })() : null;
+  if (banSao) {
+    Object.assign(S, banSao.S); lamMoi(); ve(); $('#che-do').innerHTML = '<i class="cham" style="--mau:#B08A3E"></i>Đang cập nhật…';
+    taiLai().then(() => {
+      $('#che-do').innerHTML = CHI_DOC ? '<i class="cham" style="--mau:#B08A3E"></i>Đang xem bản lưu (mất mạng)' : '<i class="cham" style="--mau:#4F8A5B"></i>Đang lưu online';
+      tuSaoLuu();
+    }).catch(e => manHinhDau('Không tải được dữ liệu mới: ' + e.message));
+  } else $('#man-cho').classList.add('hien');
+  if (!banSao) try {
     await taiLai();
+    tuSaoLuu();
     if (!caiDat('ngay_dung_web', null)) await luuCaiDat('ngay_dung_web', homNay());
     if (!S.lop.length && !location.hash) location.hash = '#/cai-dat';
     if (DBX.thieuBang && DBX.thieuBang.length) toast('Có mục mới (Thói quen, Chi tiêu): Thầy chạy file SQL số 3 trên Supabase để dùng nhé', 'canh');

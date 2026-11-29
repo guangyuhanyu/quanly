@@ -5,7 +5,7 @@ const TRANG_THAI = {
   du_kien: { chu: 'Dự kiến', zh: '待上' }, da_day: { chu: 'Đã dạy', zh: '已上' },
   nghi: { chu: 'Nghỉ', zh: '请假' }, huy: { chu: 'Huỷ', zh: '取消' },
 };
-const LICH = { kieu: 'thang', moc: homNay(), loai: 'tat_ca', tab: 'lop', loc: null, moRong: {} };
+const LICH = { kieu: 'so', moc: homNay(), loai: 'tat_ca', tab: 'lop', loc: null, moRong: {} };
 const LOC_LOP = { tim: '', trang: 'dang_hoc' };
 const LOC_HV = { tim: '' };
 const TC = { ky: 'thang', moc: homNay() };
@@ -71,49 +71,51 @@ function dongViec(c) {
 function vHomNay() {
   const hn = homNay(); const d = new Date();
   const buoiNay = S.buoi_hoc.filter(b => b.ngay === hn && b.trang_thai !== 'huy').sort(soBuoi);
-  const tuan = dauTuan(hn);
-  const soTuan = S.buoi_hoc.filter(b => b.ngay >= tuan && b.ngay <= congNgay(tuan, 6) && b.trang_thai !== 'huy' && b.trang_thai !== 'nghi').length;
-  const thang = tongKy(hn.slice(0, 8) + '01', hn.slice(0, 8) + '31');
-  const ht = tongHienTai();
   const tuNhac = viecTuNhac();
-  const viec = S.cong_viec.filter(c => !c.xong).sort((a, b) => (a.han || '9999') < (b.han || '9999') ? -1 : 1);
-  const toi = [];
-  for (let i = 1; i <= 7; i++) { const n = congNgay(hn, i); const bs = S.buoi_hoc.filter(b => b.ngay === n && b.trang_thai === 'du_kien').sort(soBuoi); if (bs.length) toi.push([n, bs]); }
+  const viec = S.cong_viec.filter(c => !c.xong);
   return `
-  <header class="dau-trang">
+  <header class="dau-trang hn-dau">
     <div><p class="mat-tren">${THU[d.getDay()]}, ${ngayVN(hn)}</p>${(() => { try { const nh = AL.nhac(hn); return `<p class="am-lich">☾ Âm lịch ${AL.chu(hn)}${nh ? ` <span class="al-nhac ${nh.hom}">${nh.hom === 'nay' ? '🪷' : '🕯'} ${nh.chu}</span>` : ''}</p>`; } catch (e) { return ''; } })()}<h1>${loiChao().chu} <span class="chao-zh">${loiChao().zh}</span></h1><p class="phu">${ngayOff(hn) ? `🏮 Hôm nay Thầy off: <b>${esc(ngayOff(hn).ten)}</b>. ` : ''}Hôm nay có ${buoiNay.filter(b => b.trang_thai !== 'nghi').length} buổi dạy và ${tuNhac.length + viec.length} việc cần để ý.</p></div>
 
-    <div class="nhom-nut">${typeof nutMuaNhanh === 'function' ? nutMuaNhanh() : ''}<button class="nut" data-act="them-viec">＋ Việc</button><button class="nut chinh" data-act="them-buoi" data-ngay="${hn}">＋ Đặt buổi học</button></div>
+    <div class="nhom-nut">${typeof nutMuaNhanh === 'function' ? nutMuaNhanh() : ''}<button class="nut" data-act="bc-sap-xep" title="Sắp xếp, ẩn/hiện các khối">⚙ Sắp xếp</button><button class="nut" data-act="them-viec">＋ Việc</button><button class="nut chinh" data-act="them-buoi" data-ngay="${hn}">＋ Đặt buổi học</button></div>
   </header>
-  ${typeof nhacToiHomNay === 'function' ? nhacToiHomNay() : ''}
-  ${typeof tinHomNay === 'function' ? tinHomNay() : ''}
-  ${theDemNguoc()}
-    <section class="the-giay lich-hom-nay">
+  ${veBoCucHN()}`;
+}
+function khoiLichHomNay() {
+  const hn = homNay(), buoiNay = S.buoi_hoc.filter(b => b.ngay === hn && b.trang_thai !== 'huy').sort(soBuoi), toi = [];
+  for (let i = 1; i <= 7; i++) { const n = congNgay(hn, i); const bs = S.buoi_hoc.filter(b => b.ngay === n && b.trang_thai === 'du_kien').sort(soBuoi); if (bs.length) toi.push([n, bs]); }
+  const conDay = buoiNay.some(b => b.trang_thai === 'du_kien');
+  const tiep = conDay ? null : (() => { const ds = S.buoi_hoc.filter(b => b.ngay > hn && b.trang_thai === 'du_kien').sort(soBuoi); return ds.length ? [ds[0].ngay, ds.filter(b => b.ngay === ds[0].ngay)] : null; })();
+  return `<section class="the-giay lich-hom-nay">
       <div class="dau-muc"><h2 class="co-icon">${ICON.lich}Lịch dạy hôm nay</h2><a href="#/lich">Mở lịch →</a></div>
       <div class="lhn-luoi"><div>
-      ${buoiNay.length ? `<ul class="ds-buoi">${buoiNay.map(theBuoiHomNay).join('')}</ul>` : oTrong('Hôm nay chưa có buổi nào trên lịch.', `<button class="nut" data-act="them-buoi" data-ngay="${hn}">＋ Đặt buổi</button>`)}
+      ${conDay ? `<ul class="ds-buoi">${buoiNay.map(theBuoiHomNay).join('')}</ul>`
+        : `${buoiNay.length ? `<p class="lhn-xong">✓ Hôm nay Thầy đã dạy xong ${buoiNay.filter(b => b.trang_thai === 'da_day').length} buổi${buoiNay.some(b => b.trang_thai === 'nghi') ? ` (nghỉ ${buoiNay.filter(b => b.trang_thai === 'nghi').length})` : ''}. <button class="lien-ket" data-act="lhn-xem-lai">Xem lại</button></p><ul class="ds-buoi lhn-cu" hidden>${buoiNay.map(theBuoiHomNay).join('')}</ul>` : '<p class="lhn-xong mo">Hôm nay không có buổi dạy.</p>'}
+          ${tiep ? `<div class="dau-muc nho lhn-tiep"><h3>${tiep[0] === congNgay(hn, 1) ? 'Ngày mai' : 'Buổi dạy tiếp theo'} · ${THU[s2d(tiep[0]).getDay()]}, ${ngayNgan(tiep[0])}</h3></div><ul class="ds-buoi">${tiep[1].map(theBuoiHomNay).join('')}</ul>` : `<p class="mo nho">Chưa có buổi nào sắp tới.</p><button class="nut" data-act="them-buoi" data-ngay="${hn}">＋ Đặt buổi</button>`}`}
       </div><div class="lhn-toi">
       ${toi.length ? `<div class="dau-muc nho"><h3>7 ngày tới</h3></div><ul class="ds-toi">${toi.map(([n, bs]) => `<li><span class="ngay-toi">${THU_NGAN[s2d(n).getDay()]} ${ngayNgan(n)}</span><span>${bs.map(b => { const L = lopTheoId(b.lop_id); return `<button class="chip" data-act="mo-buoi" data-id="${b.id}">${b.gio_bat_dau || '—'} ${chamMau(L)}${esc(L ? L.ten : '')}</button>`; }).join('')}</span></li>`).join('')}</ul>` : '<p class="mo nho">7 ngày tới chưa có buổi nào.</p>'}
       </div></div>
-    </section>
-  ${theTongKetHomNay()}
-  ${typeof hsHomNay === 'function' ? hsHomNay() : ''}
-  ${theChiemTinhHomNay()}
-  <div class="o-so">
+    </section>`;
+}
+function khoiOSoHomNay() {
+  const hn = homNay(), d = new Date(), tuan = dauTuan(hn);
+  const soTuan = S.buoi_hoc.filter(b => b.ngay >= tuan && b.ngay <= congNgay(tuan, 6) && b.trang_thai !== 'huy' && b.trang_thai !== 'nghi').length;
+  const thang = tongKy(hn.slice(0, 8) + '01', hn.slice(0, 8) + '31'), ht = tongHienTai();
+  return `<div class="o-so">
     <div class="o-so-the bam" data-act="chi-tiet-so" data-loai="buoi_tuan" data-tu="${tuan}" data-den="${congNgay(tuan, 6)}"><i class="o-so-icon">${ICON['den-long']}</i><span>Buổi dạy tuần này</span><b>${soTuan}</b><small>${ngayNgan(tuan)} – ${ngayNgan(congNgay(tuan, 6))}</small></div>
     <div class="o-so-the bam" data-act="chi-tiet-so" data-loai="thuc_nhan" data-tu="${hn.slice(0, 8)}01" data-den="${hn.slice(0, 8)}31" data-ten="Tháng ${d.getMonth() + 1}"><i class="o-so-icon">${ICON['tai-chinh']}</i><span>Thực nhận tháng ${d.getMonth() + 1}</span><b>${tienGon(thang.thucNhan)}</b><small>${tien(thang.thucNhan)}</small></div>
     <div class="o-so-the bam" data-act="chi-tiet-so" data-loai="doanh_thu" data-tu="${hn.slice(0, 8)}01" data-den="${hn.slice(0, 8)}31" data-ten="Tháng ${d.getMonth() + 1}"><i class="o-so-icon">${ICON['ban-tinh']}</i><span>Doanh thu đã dạy tháng ${d.getMonth() + 1}</span><b>${tienGon(thang.doanhThu)}</b><small>${thang.buoi.length} buổi</small></div>
     <div class="o-so-the canh bam" data-act="chi-tiet-so" data-loai="chua_thu"><i class="o-so-icon">${ICON['tui-gam']}</i><span>Học phí chưa thu</span><b>${tienGon(ht.chuaThu)}</b><small>${tien(ht.chuaThu)}</small></div>
-  </div>
-  <div class="luoi-2">
-    <section class="the-giay">
+  </div>`;
+}
+function khoiViecHomNay() {
+  const hn = homNay(), tuNhac = viecTuNhac(), viec = S.cong_viec.filter(c => !c.xong).sort((a, b) => (a.han || '9999') < (b.han || '9999') ? -1 : 1);
+  return `<section class="the-giay">
       <div class="dau-muc"><h2 class="co-icon">${ICON['cong-viec']}Việc cần làm</h2><a href="#/cong-viec">Tất cả →</a></div>
       <form class="them-nhanh" data-form="viec-nhanh"><input name="tieu_de" placeholder="Thêm việc nhanh… (Enter)" autocomplete="off"><input type="date" name="han" value="${hn}"></form>
       <ul class="ds-viec">${tuNhac.slice(0, 12).map(dongViecTuNhac).join('')}${viec.slice(0, 10).map(dongViec).join('')}</ul>
       ${!tuNhac.length && !viec.length ? oTrong('Không còn việc nào. Thầy nghỉ ngơi nhé!') : ''}
-    </section>
-    ${khoiCaNhanHomNay(true)}
-  </div>`;
+    </section>`;
 }
 function theBuoiHomNay(b) {
   const L = lopTheoId(b.lop_id); const k = khoaTheoId(b.khoa_id);
@@ -146,14 +148,14 @@ function vLich() {
           <div class="phan-doan">${[['buoi', 'Buổi học'], ['viec', 'Công việc'], ['tat_ca', 'Tất cả']].map(([v, c]) => `<button data-act="lich-loai" data-v="${v}" class="${LICH.loai === v ? 'on' : ''}">${c}</button>`).join('')}</div>
           <div class="vien-thang"><button class="nut-tron" data-act="lich-lui" aria-label="Trước">${ICON.trai}</button><span>${LICH.kieu !== 'thang' ? 'Tuần ' + ngayNgan(dauTuan(LICH.moc)) : 'Tháng ' + thang}</span><button class="nut-tron" data-act="lich-toi" aria-label="Sau">${ICON.phai}</button></div>
           <button class="nut" data-act="lich-nay">Hôm nay</button>
-          <div class="phan-doan"><button data-act="lich-kieu" data-v="tuan" class="${LICH.kieu === 'tuan' ? 'on' : ''}">Tuần</button><button data-act="lich-kieu" data-v="thang" class="${LICH.kieu === 'thang' ? 'on' : ''}">Tháng</button><button data-act="lich-kieu" data-v="trong" class="${LICH.kieu === 'trong' ? 'on' : ''}">Giờ trống</button></div>
-          <button class="nut" data-act="ngay-off" data-ngay="${LICH.kieu === 'tuan' ? homNay() : LICH.moc}">🏮 Ngày off</button>
+          <div class="phan-doan"><button data-act="lich-kieu" data-v="so" class="${LICH.kieu === 'so' ? 'on' : ''}">Sổ tuần</button><button data-act="lich-kieu" data-v="tuan" class="${LICH.kieu === 'tuan' ? 'on' : ''}">Theo giờ</button><button data-act="lich-kieu" data-v="thang" class="${LICH.kieu === 'thang' ? 'on' : ''}">Tháng</button><button data-act="lich-kieu" data-v="trong" class="${LICH.kieu === 'trong' ? 'on' : ''}">Giờ trống</button></div>
+          <button class="nut" data-act="ngay-off" data-ngay="${LICH.kieu !== 'thang' ? homNay() : LICH.moc}">🏮 Ngày off</button>
           <button class="nut-tron vien" data-act="lich-apple" title="Lịch Apple & cài đặt">${ICON['cai-dat']}</button>
-          <button class="nut chinh" data-act="them-buoi" data-ngay="${LICH.kieu === 'tuan' ? homNay() : LICH.moc}" data-lop="${LICH.loc || ''}">${ICON.cong} Đặt buổi</button>
+          <button class="nut chinh" data-act="them-buoi" data-ngay="${LICH.kieu !== 'thang' ? homNay() : LICH.moc}" data-lop="${LICH.loc || ''}">${ICON.cong} Đặt buổi</button>
         </div>
       </div>
       ${Lloc ? `<div class="dang-loc">${ICON.loc} Đang xem riêng lớp ${chamMau(Lloc)}<b>${esc(Lloc.ten)}</b><button data-act="lich-bo-loc">Bỏ lọc ×</button></div>` : ''}
-      ${LICH.kieu === 'trong' && typeof lichTrong === 'function' ? lichTrong() : LICH.kieu === 'tuan' ? lichTuan() : lichThang()}
+      ${LICH.kieu === 'trong' && typeof lichTrong === 'function' ? lichTrong() : LICH.kieu === 'so' && typeof lichSoTuan === 'function' ? lichSoTuan() : LICH.kieu === 'tuan' ? lichTuan() : lichThang()}
     </div>
   </div>`;
 }
@@ -907,6 +909,7 @@ function vCaiDat() {
       <p class="mo nho">${lan ? `Lần sao lưu gần nhất: ${ngayVN(lan.slice(0, 10))}` : 'Chưa sao lưu lần nào.'} Nên tải bản sao lưu mỗi tháng và cất vào Google Drive.</p>
       <div class="nhom-nut trai"><button class="nut chinh" data-act="sao-luu">⤓ Tải bản sao lưu (.json)</button><button class="nut" data-act="sao-luu-csv">⤓ Xuất Excel (.csv)</button>
         <label class="nut">⤒ Khôi phục từ file<input type="file" accept=".json,application/json" hidden data-change="khoi-phuc"></label></div>
+      <label class="hop-chon-dong"><input type="checkbox" data-act-change="tu-sao-luu" ${localStorage.getItem('gyq_tu_sao_luu') === 'tat' ? '' : 'checked'}> Tự tải bản sao lưu mỗi tuần khi mở web trên máy tính</label>
       <p class="mo nho">Dữ liệu Excel 2026 đã chuyển sẵn: <button class="nut-chu" data-act="nap-excel">nạp vào web</button> (sẽ thay toàn bộ dữ liệu hiện có).</p>
     </section>
     <section class="the-giay"><div class="dau-muc"><h2>Kết nối</h2></div>

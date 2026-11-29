@@ -12,8 +12,21 @@ const CHU_DE = [
   { id: 'dem-trang', ten: 'Đêm trăng', nhan: '#B07F2A', phu: '#26344F', phuDo: .55, tron: 'multiply', menu: 'toi' },
 ];
 const MAU_NHAN = ['#7C2C20', '#A3445C', '#C0582E', '#9A5B1F', '#B08A3E', '#3F6B4F', '#2F7A73', '#2F5D86', '#6A4C93', '#2F3F46'];
-const GD_MAC_DINH = { chuDe: 'son-thuy', nhan: '#7C2C20', phu: '#FFF6E0', phuDo: 0, tron: 'color', kinh: .8, menu: 'sang', anMenu: true, anh: null };
+const GD_MAC_DINH = { style: 'co-phong', tranh: 0, chuDe: 'son-thuy', nhan: '#7C2C20', phu: '#FFF6E0', phuDo: 0, tron: 'color', kinh: .8, menu: 'sang', anMenu: true, anh: null };
 let GD = { ...GD_MAC_DINH };
+/* 4 phong cách (bản 7.7): tranh nền máy tính (pc) / điện thoại (dt), bộ icon, màu mặc định */
+const STYLE = {
+  'co-phong': { ten: 'Phong cảnh cổ phong', zh: '山水', icon: 'khoi', nhan: '#7C2C20', phu: '#FFF6E0', phuDo: 0, tron: 'color', menu: 'sang',
+    tranh: [{ ten: 'Sơn thuỷ', pc: 'co-phong-son-thuy', dt: 'co-phong-son-thuy', vtDt: '42% 50%' }, { ten: 'Hoa đào', pc: 'co-phong-hoa-dao', dt: 'co-phong-hoa-dao', vtDt: '78% 50%' }] },
+  'don-hoang': { ten: 'Đôn Hoàng', zh: '敦煌', icon: 'khoi', nhan: '#A8432F', phu: '#F4E3C3', phuDo: .42, tron: 'normal', menu: 'sang',
+    tranh: [{ ten: 'Mây vàng', pc: 'don-hoang-may', dt: 'don-hoang-phi-thien', vtDt: '50% 30%' }, { ten: 'Rồng mây', pc: 'don-hoang-rong', dt: 'don-hoang-phi-thien', vtDt: '50% 30%' }] },
+  'pastel': { ten: 'Pastel dễ thương', zh: '可爱', icon: 'goc', nhan: '#C0587A', phu: '#FFF6E0', phuDo: 0, tron: 'color', menu: 'sang',
+    tranh: [{ ten: 'Đồng hoa', pc: 'pastel-dong-hoa', dt: 'pastel-dong-hoa', coPc: 'auto 100%', vtPc: '50% 100%', vtDt: '50% 100%' }] },
+  'hien-dai': { ten: 'Đơn giản hiện đại', zh: '简约', icon: 'goc', nhan: '#2F5D86', phu: '#FFFFFF', phuDo: .25, tron: 'normal', menu: 'sang',
+    tranh: [{ ten: 'Mảng màu', pc: 'hien-dai', dt: 'hien-dai' }] },
+};
+const styleHien = () => STYLE[GD.style] || STYLE['co-phong'];
+const urlNen = t => new URL(`assets/nen/${t}.webp?v=7.7`, location.href).href;
 try { Object.assign(GD, JSON.parse(localStorage.getItem('gyq_giao_dien') || '{}')); } catch (e) { }
 
 function luuGD() { try { localStorage.setItem('gyq_giao_dien', JSON.stringify(GD)); } catch (e) { toast('Ảnh nền quá lớn, Thầy chọn ảnh nhỏ hơn giúp em', 'loi'); } }
@@ -24,7 +37,13 @@ function apDungGiaoDien() {
   r.setProperty('--phu-do', GD.phuDo);
   r.setProperty('--phu-tron', GD.tron || 'color');
   r.setProperty('--kinh-a', GD.kinh);
-  r.setProperty('--nen-anh', GD.anh ? `url("${GD.anh}")` : `url("${new URL('assets/nen-son-thuy.svg', location.href).href}")`);
+  const st = styleHien(), tr = st.tranh[GD.tranh] || st.tranh[0];
+  document.documentElement.dataset.style = GD.style in STYLE ? GD.style : 'co-phong';
+  if (typeof apDungBoIcon === 'function') apDungBoIcon(st.icon === 'khoi');
+  r.setProperty('--nen-anh', GD.anh ? `url("${GD.anh}")` : `url("${urlNen(tr.pc)}")`);
+  r.setProperty('--nen-anh-dt', GD.anh ? `url("${GD.anh}")` : `url("${urlNen(tr.dt || tr.pc)}")`);
+  r.setProperty('--nen-co', GD.anh ? 'cover' : tr.coPc || 'cover'); r.setProperty('--nen-vt', GD.anh ? 'center' : tr.vtPc || 'center');
+  r.setProperty('--nen-vt-dt', GD.anh ? 'center' : tr.vtDt || 'center');
   const b = document.body;
   b.classList.toggle('menu-toi', GD.menu === 'toi');
   b.classList.toggle('an-menu', !!GD.anMenu && window.innerWidth > 760);
@@ -62,7 +81,10 @@ function moGiaoDien() {
     tieuDe: `${ICON['giao-dien']} Giao diện của Thầy`, rong: true,
     noiDung: `<div class="gd">
       <p class="mo nho">Chỉnh tới đâu thấy ngay tới đó. Mỗi máy (MacBook, điện thoại) nhớ giao diện riêng.</p>
-      <h4>Chủ đề</h4>
+      <h4>Phong cách</h4>
+      <div class="gd-style">${Object.entries(STYLE).map(([id, st]) => `<button class="gd-st ${GD.style === id ? 'on' : ''}" data-gd-style="${id}"><span class="gd-st-xem" style="background-image:url('${urlNen(st.tranh[0].pc)}')"></span><b>${st.ten}</b><small>${st.zh} · icon ${st.icon === 'khoi' ? 'khối' : 'màu'}</small></button>`).join('')}</div>
+      ${styleHien().tranh.length > 1 ? `<div class="gd-dong gd-tranh"><span class="mo nho">Tranh nền:</span>${styleHien().tranh.map((t, i) => `<button class="nut nho ${(GD.tranh || 0) === i && !GD.anh ? 'chinh' : ''}" data-tranh="${i}">${t.ten}</button>`).join('')}</div>` : ''}
+      <h4>Màu chủ đề</h4>
       <div class="gd-chu-de">${CHU_DE.map(cd => `<button class="gd-the ${GD.chuDe === cd.id ? 'on' : ''}" data-cd="${cd.id}">
         <span class="gd-xem" style="${nenThu(cd)}"><i style="background:${cd.menu === 'toi' ? '#2F3F46' : 'rgba(255,252,244,.85)'}"></i><b style="background:${cd.nhan}"></b></span>${cd.ten}</button>`).join('')}</div>
       <div class="gd-luoi">
@@ -74,16 +96,18 @@ function moGiaoDien() {
           <div class="gd-dong"><span class="mo nho">trong</span><input type="range" min="0.5" max="0.97" step="0.01" data-gd="kinh" value="${GD.kinh}"><span class="mo nho">đặc</span></div></div>
         <div><h4>Ảnh nền</h4>
           <div class="gd-dong"><label class="nut nho">${ICON['tai-anh']} Chọn ảnh của Thầy<input type="file" accept="image/*" hidden data-gd-anh></label>
-          ${GD.anh ? '<button class="nut nho" data-gd-bo-anh>Về tranh sơn thuỷ</button>' : '<span class="mo nho">Đang dùng tranh sơn thuỷ</span>'}</div></div>
+          ${GD.anh ? '<button class="nut nho" data-gd-bo-anh>Về tranh của phong cách</button>' : `<span class="mo nho">Đang dùng tranh “${(styleHien().tranh[GD.tranh] || styleHien().tranh[0]).ten}”</span>`}</div></div>
         <div><h4>Thanh menu</h4>
           <div class="phan-doan"><button data-menu="sang" class="${GD.menu === 'sang' ? 'on' : ''}">Sáng</button><button data-menu="toi" class="${GD.menu === 'toi' ? 'on' : ''}">Tối</button></div>
           <label class="hop-chon-dong gd-an"><input type="checkbox" data-gd-an ${GD.anMenu ? 'checked' : ''}> Tự ẩn, chỉ hiện khi rê chuột sát mép trái</label></div>
       </div>
     </div>`,
-    nut: [{ chu: 'Về mặc định', trai: true, bam: () => { GD = { ...GD_MAC_DINH }; luuGD(); apDungGiaoDien(); moGiaoDien(); } }, { chu: 'Xong', kieu: 'chinh', bam: () => { } }],
+    nut: [{ chu: 'Về mặc định', trai: true, bam: () => { const st = GD.style; GD = { ...GD_MAC_DINH, style: st, nhan: STYLE[st].nhan, phu: STYLE[st].phu, phuDo: STYLE[st].phuDo, tron: STYLE[st].tron }; luuGD(); apDungGiaoDien(); moGiaoDien(); } }, { chu: 'Xong', kieu: 'chinh', bam: () => { } }],
     khiMo: n => {
       const capNhat = () => { luuGD(); apDungGiaoDien(); };
       n.addEventListener('click', e => {
+        const sb = e.target.closest('[data-gd-style]'); if (sb) { const st = STYLE[sb.dataset.gdStyle]; Object.assign(GD, { style: sb.dataset.gdStyle, tranh: 0, anh: null, nhan: st.nhan, phu: st.phu, phuDo: st.phuDo, tron: st.tron, menu: st.menu }); luuGD(); toast('Đang đổi phong cách…'); setTimeout(() => location.reload(), 350); return; }
+        const tb = e.target.closest('[data-tranh]'); if (tb) { GD.tranh = Number(tb.dataset.tranh); GD.anh = null; capNhat(); $$('[data-tranh]', n).forEach(x => x.classList.toggle('chinh', x === tb)); return; }
         const cd = e.target.closest('[data-cd]'); if (cd) { const c = CHU_DE.find(x => x.id === cd.dataset.cd); Object.assign(GD, { chuDe: c.id, nhan: c.nhan, phu: c.phu, phuDo: c.phuDo, tron: c.tron, menu: c.menu }); capNhat(); $$('[data-cd]', n).forEach(x => x.classList.toggle('on', x === cd)); $('[data-gd=phu]', n).value = c.phu; $('[data-gd=phuDo]', n).value = c.phuDo; $$('[data-menu]', n).forEach(x => x.classList.toggle('on', x.dataset.menu === c.menu)); $$('[data-nhan]', n).forEach(x => x.classList.toggle('on', x.dataset.nhan === c.nhan)); return; }
         const mn = e.target.closest('[data-nhan]'); if (mn) { GD.nhan = mn.dataset.nhan; capNhat(); $$('[data-nhan]', n).forEach(x => x.classList.toggle('on', x === mn)); return; }
         const me = e.target.closest('[data-menu]'); if (me) { GD.menu = me.dataset.menu; capNhat(); $$('[data-menu]', n).forEach(x => x.classList.toggle('on', x === me)); return; }

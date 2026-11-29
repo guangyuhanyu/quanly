@@ -44,16 +44,13 @@ function mocDangChon() {
 function theDemNguoc() {
   const m = mocDangChon(), t = thanhNguNgay();
   const n = m ? stSoNgay(homNay(), m.ngay) : 0;
-  return `<section class="dn">
-    <button class="dn-o the-giay" data-act="dn-chon" title="Bấm để chọn mốc khác">
-      ${m ? `${mocIcon(m.icon, 'dn-ic')}<span class="dn-so-ngay">${m.ngay === homNay() ? '🎉' : n}</span><span class="dn-chu"><small>${m.ngay === homNay() ? 'Chính là hôm nay' : 'ngày nữa'}</small><b>${esc(m.ten)}</b><em>${ngayVN(m.ngay)}</em></span>`
-        : `<span class="dn-so-ngay">＋</span><b>Chọn mốc đếm ngược</b>`}
+  return `<section class="dn2 the-giay">
+    <button class="dn2-moc" data-act="dn-chon" title="Bấm để chọn mốc khác">
+      ${m ? `${mocIcon(m.icon, 'dn-ic')}<span class="dn2-so">${m.ngay === homNay() ? '🎉' : n}</span><span class="dn2-chu"><small>${m.ngay === homNay() ? 'Chính là hôm nay' : 'ngày nữa'}</small><b>${esc(m.ten)}</b></span>`
+        : `<span class="dn2-so">＋</span><span class="dn2-chu"><b>Chọn mốc đếm ngược</b></span>`}
     </button>
-    <div class="tn the-giay">
-      <div class="tn-dau"><small>成语 · Thành ngữ hôm nay</small><button class="nut-chu" data-act="tn-doi" title="Câu khác">↻</button></div>
-      <div class="tn-than"><b class="tn-zh">${t.zh}</b><div><p class="tn-py">${t.py}</p><p class="tn-vi">${t.vi}</p></div></div>
-      <p class="tn-vd">${t.vd}<small>${t.dich}</small></p>
-    </div>
+    <i class="dn2-vach" aria-hidden="true"></i>
+    <div class="dn2-tn"><b class="tn-zh">${t.zh}</b><span><em>${t.py}</em><small>${t.vi}</small></span><button class="nut-chu" data-act="tn-doi" title="Thành ngữ khác" aria-label="Thành ngữ khác">↻</button></div>
   </section>`;
 }
 function moChonMoc() {

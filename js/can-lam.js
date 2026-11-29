@@ -1,0 +1,57 @@
+/* =========================================================
+   Ô "CẦN LÀM HÔM NAY" (bản 7.9)
+   Gộp mọi lời nhắc rải rác thành 1 danh sách: tin nên gửi, chi cố định đến hạn,
+   tiết kiệm đáo hạn, hồ sơ học viên mới, nhắc buổi tối, tổng kết tuần/tháng, sao lưu.
+   Việc nào xong (hoặc bấm ×) thì tự biến mất. Không còn gì → ô tự ẩn.
+   ========================================================= */
+function dsCanLam() {
+  const hn = homNay(), ra = [];
+  const dong = (icon, chu, phu, nut) => ra.push({ icon, chu, phu, nut });
+  /* nhắc buổi tối */
+  try {
+    if (typeof ntDenGio === 'function' && ntDenGio()) {
+      const x = ntTinh();
+      if (!x.r.an) {
+        if (x.chua.length) dong('thoi-quen', `Còn ${x.chua.length} thói quen chưa tick`, 'bấm để tick nhanh',
+          x.chua.slice(0, 4).map(h => `<button class="nut nho" data-act="${h.loai === 'tich' ? 'tq-tich' : 'tq-nhap'}" data-id="${h.id}" data-nhanh="1">${esc(h.ten)}</button>`).join(''));
+        if (!x.xongChi) dong('chi-tieu', 'Chưa ghi chi tiêu hôm nay', 'Cuối ngày rồi, ghi nhanh cho khỏi quên',
+          `<button class="nut nho chinh" data-act="nhanh-mo" data-loai="chi">＋ Ghi</button><button class="nut nho" data-act="nt-khong-chi">Không chi</button>`);
+      }
+    }
+  } catch (e) { console.error(e); }
+  /* tin nhắn nên gửi */
+  try {
+    (typeof goiYTin === 'function' ? goiYTin() : []).slice(0, 8).forEach(x => dong('tin-mau', `${esc(x.L ? x.L.ten : (x.hv ? x.hv.ten_goi || x.hv.ho_ten : ''))} · ${esc(tinTheoId(x.id).ten)}`, esc(x.ly),
+      `<button class="nut nho chinh" data-act="tm-mo" data-id="${x.id}" data-lop="${x.L ? x.L.id : ''}" data-hv="${x.hv ? x.hv.id : ''}" data-key="${esc(x.key)}">Soạn tin</button><button class="nut-tron nho" data-act="tm-bo" data-key="${esc(x.key)}" title="Bỏ qua" aria-label="Bỏ qua">×</button>`));
+  } catch (e) { console.error(e); }
+  /* hồ sơ học viên tự gửi */
+  try { if (typeof CONG !== 'undefined' && CONG.hs && CONG.hs.length) dong('hoc-vien', `${CONG.hs.length} hồ sơ học viên mới gửi`, 'Học viên vừa tự điền thông tin trên trang lớp', `<button class="nut nho chinh" data-act="hs-duyet">Xem</button>`); } catch (e) { }
+  /* tiền: chi cố định đến hạn, tiết kiệm đáo hạn */
+  try {
+    if (typeof cdDenHan === 'function') cdDenHan().forEach(c => dong('chi-tieu', `${esc(c.ten)} · ${tien(c.so_tien)}`, c.han < hn ? `quá hạn từ ${ngayNgan(c.han)}` : c.han === hn ? 'đến hạn hôm nay' : `đến hạn ${ngayNgan(c.han)}`,
+      `<button class="nut nho chinh" data-act="cd-ghi" data-id="${esc(c.id)}" data-th="${hn.slice(0, 7)}">Đã trả · Ghi</button><button class="nut nho" data-act="cd-bo" data-id="${esc(c.id)}" data-th="${hn.slice(0, 7)}">Bỏ qua</button>`));
+    if (typeof dsVi === 'function') dsVi().filter(v => v.loai === 'tk' && v.dao_han && v.dao_han >= hn && v.dao_han <= congNgay(hn, 7)).forEach(v => dong('tai-chinh', `${esc(v.ten)} đáo hạn ${ngayNgan(v.dao_han)}`, laiDuKien(v) ? `lãi dự kiến ${tien(laiDuKien(v))} · quyết định tái tục hay rút` : 'quyết định tái tục hay rút', `<a class="nut nho" href="#/chi-tieu">Mở ví</a>`));
+  } catch (e) { console.error(e); }
+  /* tổng kết tuần / tháng */
+  try {
+    const d = new Date().getDay(), tuan = d === 0 ? dauTuan(hn) : congNgay(dauTuan(hn), -7);
+    if ((d === 0 || d === 1) && tuan && !(((caiDat('tong_ket_tuan', {}) || {})[tuan] || {}).luc)) dong('tong-ket', d === 0 ? 'Nhìn lại tuần này' : 'Tuần trước chưa tổng kết', '5 phút: số buổi, thu chi, thói quen', `<button class="nut nho chinh" data-act="tuan-qua">Xem tuần</button><a class="nut nho" href="#/tong-ket">Ghi tổng kết</a>`);
+    const ng = new Date().getDate();
+    if (ng >= 26) dong('lich', `Tổng kết tháng ${new Date().getMonth() + 1} (tạm tính)`, 'Số buổi, học phí, lớp sắp hết khoá', `<button class="nut nho" data-act="tong-ket" data-thang="${hn.slice(0, 7)}">Xem</button>`);
+    if (ng <= 5) { const t = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1), th = `${t.getFullYear()}-${pad(t.getMonth() + 1)}`;
+      dong('lich', `Tổng kết tháng ${t.getMonth() + 1} đã sẵn sàng`, 'Lớp học & học phí', `<button class="nut nho" data-act="tong-ket" data-thang="${th}">Xem</button>`);
+      if (S.chi_tieu && S.chi_tieu.length && typeof soLieuThangCT === 'function') { const x = soLieuThangCT(th); dong('chi-tieu', `Chi tiêu tháng ${x.m}: ${x.du >= 0 ? 'dư ' + tienGon(x.du) : 'âm ' + tienGon(-x.du)}`, `tiền vào ${tienGon(x.thuNhap)} · chi ${tienGon(x.tongChi)}`, `<a class="nut nho" href="#/chi-tieu" data-act="ct-xem-thang" data-th="${th}">Xem</a>`); }
+    }
+  } catch (e) { console.error(e); }
+  /* sao lưu */
+  try {
+    if (DBX.mode === 'supabase') { const lan = caiDat('lan_sao_luu', null), bd = caiDat('ngay_dung_web', hn); const n = lan ? Math.floor((Date.now() - new Date(lan).getTime()) / 864e5) : stSoNgay(bd, hn);
+      if (n >= 7) dong('png', lan ? `${n} ngày chưa sao lưu` : 'Chưa có bản sao lưu nào', 'Một chạm là tải file .json về máy', `<button class="nut nho" data-act="sao-luu">⤓ Tải</button>`); }
+  } catch (e) { }
+  return ra;
+}
+function khoiCanLam() {
+  const ds = dsCanLam(); if (!ds.length) return '';
+  return `<section class="the-giay can-lam"><div class="dau-muc"><h2 class="co-icon">${ICON['chuong'] || ''}Cần làm hôm nay <span class="dem-nho">${ds.length}</span></h2></div>
+    <ul class="cl-ds">${ds.map(x => `<li><i class="cl-ic">${ICON[x.icon] || ''}</i><span class="cl-chu"><b>${x.chu}</b>${x.phu ? `<small>${x.phu}</small>` : ''}</span><span class="cl-nut">${x.nut || ''}</span></li>`).join('')}</ul></section>`;
+}

@@ -148,7 +148,9 @@ function tongHienTai() {
 
 /* ---------- lưu dữ liệu ---------- */
 function lamMoi() { CACHE = new Map(); }
+let SO_GHI = 0;
 async function luu(t, row, id) {
+  SO_GHI++;
   try {
     let r;
     if (id != null) { r = await DBX.update(t, id, row); const i = S[t].findIndex(x => x.id === id); S[t][i] = r; }
@@ -156,8 +158,9 @@ async function luu(t, row, id) {
     lamMoi(); return r;
   } catch (e) { baoLoi(e); throw e; }
 }
-async function xoa(t, id) { try { await DBX.remove(t, id); S[t] = S[t].filter(x => x.id !== id); lamMoi(); } catch (e) { baoLoi(e); throw e; } }
+async function xoa(t, id) { SO_GHI++; try { await DBX.remove(t, id); S[t] = S[t].filter(x => x.id !== id); lamMoi(); } catch (e) { baoLoi(e); throw e; } }
 async function luuCaiDat(k, v) {
+  SO_GHI++;
   await DBX.setCaiDat(k, v);
   const r = S.cai_dat.find(x => x.khoa === k); if (r) r.gia_tri = v; else S.cai_dat.push({ khoa: k, gia_tri: v });
 }
