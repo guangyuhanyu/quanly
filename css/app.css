@@ -1756,7 +1756,7 @@ html[data-style=co-phong] .o-so-icon .ic-khoi, html[data-style=co-phong] .co-ico
 html[data-style=co-phong] .so-tuan { --so-net: #5A4A3A; --so-hoa: #E9A9B4; --so-la: #8FA58A; }
 
 /* --- Đôn Hoàng: đất son, vàng đất, lam ngọc --- */
-html[data-style=don-hoang] { --ink: #3B2A1E; --vien: rgba(168, 112, 47, .38); --kinh-a: .86; --bong: 0 1px 0 rgba(255,240,210,.8) inset, 0 12px 28px -18px rgba(90,50,20,.55); }
+html[data-style=don-hoang] { --ink: #3B2A1E; --vien: rgba(168, 112, 47, .38); --bong: 0 1px 0 rgba(255,240,210,.8) inset, 0 12px 28px -18px rgba(90,50,20,.55); }
 html[data-style=don-hoang] body { background: #E9D6B0; }
 html[data-style=don-hoang] .ic-khoi { color: #A8432F; }
 html[data-style=don-hoang] .menu a.on .ic-khoi, html[data-style=don-hoang] #nav-duoi a.on .ic-khoi, html[data-style=don-hoang] .o-so-icon .ic-khoi { color: #2F7A73; }
@@ -1782,7 +1782,7 @@ html[data-style=pastel] .so-o.nay { border-style: solid; border-color: var(--nha
 html[data-style=pastel] .so-thu { font-family: var(--f-than); font-weight: 700; }
 
 /* --- Đơn giản hiện đại: phẳng, gọn, không hoạ tiết --- */
-html[data-style=hien-dai] { --bo: 14px; --ink: #1F2A33; --vien: rgba(31, 42, 51, .1); --kinh-a: .9; --bong: 0 1px 2px rgba(31,42,51,.06), 0 8px 24px -16px rgba(31,42,51,.25); }
+html[data-style=hien-dai] { --bo: 14px; --ink: #1F2A33; --vien: rgba(31, 42, 51, .1); --bong: 0 1px 2px rgba(31,42,51,.06), 0 8px 24px -16px rgba(31,42,51,.25); }
 html[data-style=hien-dai] body { background: #F7F3F2; }
 html[data-style=hien-dai] h1, html[data-style=hien-dai] h2, html[data-style=hien-dai] h3, html[data-style=hien-dai] .o-so-the b, html[data-style=hien-dai] .so-thu, html[data-style=hien-dai] .so-tong-so b { font-family: var(--f-than); font-weight: 700; letter-spacing: -.01em; }
 html[data-style=hien-dai] .so-tuan { --so-net: #8FA3B3; --so-hoa: #BFD6E6; --so-la: #C9D6CF; }
@@ -1845,3 +1845,15 @@ body.menu-mo #nut-noi, body:has(.hop-nen) #nut-noi { display: none; }
 .tq-can { background: color-mix(in srgb, var(--nhan) 8%, transparent); padding: 8px 12px; border-radius: 10px; font-size: 13.5px; }
 @media (max-width: 600px) { .tq-o4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .hn-dau [data-act=them-viec], .hn-dau [data-act=them-buoi] { display: none; } }
+
+/* ===== Ngắm tranh nền (8.0) ===== */
+#main, .thanh-ben, #nav-duoi, #nut-noi, #ds-toast { transition: opacity .35s ease; }
+body.ngam-tranh #main, body.ngam-tranh .thanh-ben, body.ngam-tranh #nav-duoi, body.ngam-tranh #nut-noi, body.ngam-tranh .nut-mo-menu { opacity: 0; pointer-events: none; }
+.ngam-goi { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 22px); transform: translateX(-50%); z-index: 90; background: rgba(37,50,56,.55); color: #fff; font-size: 13px; padding: 7px 14px; border-radius: 999px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: hien .3s ease; pointer-events: none; white-space: nowrap; }
+
+/* ===== Xuất PNG 5 mẫu (8.1) ===== */
+.xp-mau { display: flex; flex-direction: column; gap: 6px; }
+.xp-mau button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--vien); background: var(--giay); cursor: pointer; font: inherit; font-size: 13.5px; color: var(--ink); min-height: 40px; }
+.xp-mau button b { font-family: var(--f-tieu-de); color: var(--nhan); font-size: 15px; min-width: 22px; }
+.xp-mau button.on { border-color: var(--nhan); box-shadow: 0 0 0 2px var(--nhan) inset; background: color-mix(in srgb, var(--nhan) 7%, var(--giay)); }
+@media (max-width: 760px) { .xp-mau { flex-direction: row; flex-wrap: wrap; } .xp-mau button { flex: 1 1 45%; } }

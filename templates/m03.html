@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phiếu xác nhận học phí · Guangyu Hanyu 光余汉语</title>
+<link rel="icon" href="anh/19e940dca1.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Noto+Serif+SC:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="font/font.css">
+<style>
+  :root{
+    --xx:#425961; --xx2:#4F666E; --xx3:#60777C;
+    --kem:#F9F3E3; --kem2:#EBE6D0;
+    --chusa:#CF3D2F; --naudo:#5E1F0B;
+    --pinyin:#49717E; --phu:#5D6F73;
+    --dong:#CDC57A; --vtram:#AEA56B; --vnhat:#D6C997;
+    --muc:#0D0E05;
+  }
+  *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html,body{margin:0;padding:0}
+  body{font-family:'Be Vietnam Pro','Noto Serif SC',sans-serif;color:var(--muc);background:#2f3f45}
+  .zh{font-family:'Noto Serif SC',serif}
+  .lora{font-family:'Lora','Noto Serif SC',serif}
+  [contenteditable]{outline:none;border-radius:3px;transition:background .15s}
+  [contenteditable]:focus{background:rgba(207,61,47,.07)}
+  [contenteditable]:empty::before{content:attr(data-ph);color:#a9a48c;font-style:italic;font-weight:400}
+  /* thanh công cụ chỉ hiện trên màn hình */
+  .toolbar{position:relative;z-index:50;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;
+    padding:10px 12px;background:rgba(37,50,56,.96);color:#F9F3E3;font-size:13px}
+  .toolbar button{font-family:'Be Vietnam Pro',sans-serif;font-weight:600;font-size:13px;border:0;border-radius:999px;
+    padding:8px 16px;cursor:pointer;background:var(--chusa);color:#fff}
+  .toolbar button.ghost{background:transparent;border:1px solid var(--dong);color:var(--dong)}
+  .toolbar .hint{opacity:.75;font-size:12px}
+  @media print{
+    body{background:#fff}
+    .toolbar{display:none!important}
+    [contenteditable]:empty::before{content:''}
+  }
+  body.exporting [contenteditable]:empty::before{content:''}
+  body.exporting [contenteditable]:focus{background:none}
+  #gy-modal{position:fixed;inset:0;z-index:999;background:rgba(20,28,32,.82);display:none;align-items:center;justify-content:center;padding:16px}
+  #gy-modal .gy-box{background:var(--kem);border-radius:14px;padding:16px;max-width:min(560px,94vw);max-height:92vh;display:flex;flex-direction:column;gap:10px;text-align:center}
+  #gy-modal p{margin:0;font-size:13px;color:var(--phu)}
+  #gy-modal img{max-width:100%;max-height:64vh;object-fit:contain;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+  #gy-modal .gy-act{display:flex;gap:10px;justify-content:center}
+  #gy-modal a,#gy-modal button{font-family:'Be Vietnam Pro',sans-serif;font-weight:600;font-size:13px;border-radius:999px;padding:8px 18px;cursor:pointer;text-decoration:none}
+  #gy-modal a{background:var(--chusa);color:#fff}
+  #gy-modal button{background:transparent;border:1px solid var(--vtram);color:var(--phu)}
+  .toolbar .num-in{width:46px;font:inherit;padding:4px 6px;border-radius:6px;border:1px solid var(--dong);background:transparent;color:#fff;text-align:center}
+  @media print{#gy-modal{display:none!important}}
+
+  .stage{display:flex;justify-content:center;padding:18px 0 30px}
+  .wrap{position:relative}
+  .rc{width:148mm;min-height:210mm;position:relative;overflow:hidden;transform-origin:top left;background:var(--kem);
+    box-shadow:0 30px 60px -20px rgba(0,0,0,.6);display:flex;flex-direction:column}
+  /* đầu phiếu */
+  .head{position:relative;height:38mm;flex-shrink:0;background:url('anh/1c77dc780c.webp') right 35%/cover;color:#fff;overflow:hidden}
+  .head::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(66,89,97,.97) 35%,rgba(66,89,97,.62))}
+  .head>*{position:relative;z-index:2}
+  .brand{position:absolute;top:6.5mm;left:9mm;display:flex;align-items:center;gap:2.6mm}
+  .brand img{width:11mm;filter:drop-shadow(0 1px 3px rgba(0,0,0,.35))}
+  .brand .t1{font-family:'Lora',serif;font-weight:700;font-size:10.5pt;letter-spacing:.08em;display:block;line-height:1.1}
+  .brand .t2{font-family:'Lora',serif;font-style:italic;font-size:7pt;color:var(--kem);opacity:.85}
+  .ttl{position:absolute;left:9mm;bottom:6mm}
+  .ttl .zh{font-family:'Noto Serif SC',serif;font-weight:900;font-size:19pt;letter-spacing:.28em;color:var(--dong);display:block;line-height:1.1}
+  .ttl .vi{font-family:'Lora',serif;font-weight:600;font-size:8pt;letter-spacing:.26em;text-transform:uppercase;color:#fff}
+  .metaHead{position:absolute;right:9mm;bottom:6mm;text-align:right;font-size:7.5pt;line-height:1.75;color:var(--kem)}
+  .metaHead [contenteditable]{color:#fff;font-weight:600;display:inline-block;min-width:16mm;text-align:left}
+  .metaHead [contenteditable]:empty::before{color:rgba(249,243,227,.55)}
+  .goldline{height:.8mm;background:var(--dong)}
+
+  .main{flex:1;padding:5mm 9mm 0;position:relative}
+  .water{position:absolute;right:-12mm;top:30mm;width:70mm;opacity:.05;pointer-events:none}
+  .sec{display:flex;align-items:center;gap:2.4mm;margin:0 0 2.6mm}
+  .sec i{width:2mm;height:2mm;background:var(--chusa);transform:rotate(45deg)}
+  .sec b{font-family:'Lora',serif;font-weight:700;font-size:10pt;color:var(--naudo)}
+  .sec .zh{font-size:8pt;color:var(--pinyin);letter-spacing:.1em}
+  .sec span.line{flex:1;height:.6px;background:var(--vnhat)}
+  .row{display:flex;align-items:baseline;gap:3mm;padding:1.1mm 0 .9mm;border-bottom:.6px dashed var(--vnhat);font-size:8.8pt}
+  .lbl{width:30mm;flex-shrink:0;color:var(--pinyin);font-weight:600;font-size:8.3pt}
+  .val{flex:1;min-height:4.5mm;color:var(--muc)}
+  .chips{display:flex;gap:2mm;flex-wrap:wrap;align-items:center}
+  .chip{display:inline-flex;align-items:center;gap:1.4mm;font-size:8.5pt;cursor:pointer;user-select:none;color:var(--phu)}
+  .chip::before{content:"";width:3mm;height:3mm;border:.8px solid var(--vtram);border-radius:.6mm;background:#fff;flex-shrink:0}
+  .chip.on{color:var(--muc);font-weight:600}
+  .chip::before{display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:7pt;font-weight:700;line-height:1}
+  .chip.on::before{content:"✓";background:var(--chusa);border-color:var(--chusa)}
+  .chip-extra{font-size:8.5pt;color:var(--phu)}
+  .chip-extra [contenteditable]{display:inline-block;min-width:6mm;color:var(--muc);font-weight:600}
+
+  .amount{margin:3mm 0 0;background:var(--kem2);border:.6px solid var(--vnhat);border-radius:2.5mm;padding:3.2mm 4.5mm 3mm;position:relative}
+  .amount .l{font-size:7.5pt;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--pinyin)}
+  .amount .l .zh{letter-spacing:.06em;margin-left:1mm;font-weight:500}
+  .amount .num{display:flex;align-items:baseline;gap:2mm;margin-top:.6mm}
+  .amount input{font-family:'Lora',serif;font-weight:700;font-size:20pt;color:var(--naudo);background:transparent;border:0;outline:none;width:1.4em;padding:0}
+  .amount input::placeholder{color:#c2b993;font-weight:600}
+  .amount .amt-s{display:none;font-family:'Lora',serif;font-weight:700;font-size:20pt;color:var(--naudo);line-height:1.2}
+  body.exporting .amount input{display:none}
+  body.exporting .amount .amt-s{display:inline}
+  .amount .unit{font-family:'Lora',serif;font-weight:600;font-size:11pt;color:var(--naudo)}
+  .amount .words{font-family:'Lora',serif;font-style:italic;font-size:8.8pt;color:var(--phu);margin-top:.6mm;min-height:4mm}
+  .paid{position:absolute;right:4mm;top:50%;transform:translateY(-50%) rotate(-9deg);border:1.3px solid var(--chusa);color:var(--chusa);
+    border-radius:1.6mm;padding:1.2mm 2.6mm;text-align:center;opacity:.88;line-height:1.25;outline:.5px solid var(--chusa);outline-offset:.8mm}
+  .paid b{display:block;font-size:8.5pt;letter-spacing:.14em;font-weight:700}
+  .paid .zh{font-size:9.5pt;font-weight:900;letter-spacing:.3em;padding-left:.3em}
+  .paid.off{display:none}
+
+  .note{font-size:7.4pt;line-height:1.5;color:var(--phu);margin:3mm 0 0;padding-left:3mm;border-left:.8mm solid var(--vnhat)}
+
+  .sign{display:flex;justify-content:space-between;align-items:flex-end;margin-top:2mm}
+  .thanks{font-family:'Lora',serif;font-style:italic;font-size:9pt;color:var(--naudo);max-width:62mm;line-height:1.5}
+  .thanks .zh{font-style:normal;font-weight:700;font-size:10.5pt;display:block;letter-spacing:.1em;margin-bottom:.4mm}
+  .who{text-align:center;width:44mm}
+  .who .role{font-size:7.2pt;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--pinyin)}
+  .who img{width:13.5mm;display:block;margin:1.2mm auto .6mm;transform:rotate(-5deg)}
+  .who .sig{font-family:'Lora',serif;font-style:italic;font-weight:600;font-size:11.5pt;color:var(--naudo);display:block}
+  .who .real{font-size:7pt;letter-spacing:.16em;color:var(--phu)}
+
+  .foot{flex-shrink:0;background:var(--xx);color:var(--kem);display:flex;gap:3.5mm;align-items:center;padding:3.2mm 9mm;margin-top:3mm}
+  .tqr{width:17mm;height:17mm;flex-shrink:0;background:#fff;border-radius:1.6mm;padding:1.2mm}
+  .ttx{flex:1;min-width:0}
+  .tcap{font-family:'Lora',serif;font-weight:700;font-size:7.2pt;letter-spacing:.14em;color:var(--dong);text-transform:uppercase;margin:0 0 .6mm}
+  .tdes{font-size:6.8pt;line-height:1.45;color:var(--kem);opacity:.9;margin:0 0 1.4mm}
+  .pills{display:flex;gap:1.6mm;flex-wrap:wrap}
+  .pill{font-size:6.8pt;color:var(--dong);border:.6px solid rgba(205,197,122,.55);border-radius:999px;padding:.5mm 2.4mm}
+  .pill b{color:#fff;font-weight:600;margin-left:.8mm}
+  .tcon{font-size:6.5pt;letter-spacing:.05em;color:var(--kem);opacity:.7;margin:1.4mm 0 0}
+
+  @media print{
+    @page{size:A5;margin:0}
+    .stage{padding:0;display:block}
+    .wrap{width:auto!important;height:auto!important}
+    .rc{transform:none!important;box-shadow:none;height:210mm;min-height:0}
+    .chip:not(.on){opacity:.55}
+  }
+  .toolbar{display:none!important}
+  html,body{background:transparent!important}
+  body{padding:0!important}
+</style>
+</head>
+<body>
+<div class="toolbar" hidden>
+  <span class="hint">Điền các dòng, bấm ô vuông để chọn. Gõ số tiền, phần bằng chữ tự hiện.</span>
+  <button class="ghost" onclick="document.getElementById('paid').classList.toggle('off')">Bật/tắt dấu "Đã nhận đủ"</button>
+  <button class="ghost" onclick="window.print()">Lưu PDF / In</button>
+  <button onclick="gyExportPNG('#rc','xac-nhan-hoc-phi','#f-hv')">Xuất ảnh PNG</button>
+</div>
+
+<div class="stage"><div class="wrap" id="wrap">
+<div class="rc" id="rc">
+  <div class="head">
+    <div class="brand">
+      <img src="anh/19e940dca1.webp" alt="Con dấu Guangyu Laoshi">
+      <div><span class="t1">GUANGYU HANYU</span><span class="t2">Tiếng Trung cùng Guangyu Laoshi</span></div>
+    </div>
+    <div class="ttl"><span class="zh">学费收据</span><span class="vi">Phiếu xác nhận học phí</span></div>
+    <div class="metaHead">
+      Số phiếu: <span data-k="so" contenteditable data-ph="GY-HP-001"></span><br>
+      Ngày: <span data-k="ngay" contenteditable data-ph="__/__/____"></span>
+    </div>
+  </div>
+  <div class="goldline"></div>
+
+  <div class="main">
+    <img class="water" src="anh/08e32365ef.webp" alt="">
+    <div class="sec"><i></i><b>Thông tin học phí</b><span class="zh">学费信息</span><span class="line"></span></div>
+    <div class="row"><span class="lbl">Học viên / Đại diện</span><span class="val" id="f-hv" data-k="hv" contenteditable data-ph="Họ tên người đóng học phí"></span></div>
+    <div class="row"><span class="lbl">Hình thức lớp</span>
+      <span class="val chips" data-group="lop">
+        <span class="chip on">Kèm 1-1</span><span class="chip">Lớp nhóm</span>
+        <span class="chip-extra">· Số học viên: <span data-k="shv" contenteditable data-ph="__"></span></span>
+      </span></div>
+    <div class="row"><span class="lbl">Thành viên nhóm</span><span class="val" data-k="nhom" contenteditable data-ph="Tên các bạn trong nhóm (lớp 1-1 để trống)"></span></div>
+
+    <div class="row"><span class="lbl">Lớp / Khóa học</span><span class="val" data-k="lop" contenteditable data-ph="VD: HSK2 - Nhung"></span></div>
+    <div class="row"><span class="lbl">Số buổi</span><span class="val" data-k="sb" contenteditable data-ph="VD: 8 buổi"></span></div>
+    <div class="row"><span class="lbl">Thời gian khóa</span><span class="val" data-k="tg" contenteditable data-ph="Từ __/__/____ đến __/__/____"></span></div>
+
+    <div class="amount">
+      <div class="l">Số tiền đã nhận<span class="zh">金额</span></div>
+      <div class="num"><input id="amt" inputmode="numeric" placeholder="0" autocomplete="off"><span class="amt-s" id="amt-s"></span><span class="unit">đồng</span></div>
+      <div class="words" id="words"></div>
+      <div class="paid" id="paid"><b>ĐÃ NHẬN ĐỦ</b><span class="zh">已收讫</span></div>
+    </div>
+    <div class="row" style="margin-top:2mm"><span class="lbl">Hình thức</span>
+      <span class="val chips" data-group="tt"><span class="chip on">Chuyển khoản</span><span class="chip">Tiền mặt</span></span></div>
+    <div class="row"><span class="lbl">Ghi chú</span><span class="val" data-k="gc" contenteditable data-ph="Nội dung chuyển khoản, ưu đãi... (nếu có)"></span></div>
+
+    <p class="note" contenteditable>Phiếu này xác nhận Guangyu Hanyu đã nhận học phí nêu trên. Học phí đã đóng không hoàn lại; trường hợp cần dừng học giữa khóa, anh/chị/bạn được bảo lưu từ 6 đến 12 tháng.</p>
+
+    <div class="sign">
+      <div class="thanks"><span class="zh">谢谢！</span>Cảm ơn anh/chị/bạn đã tin tưởng đồng hành cùng Thầy.</div>
+      <div class="who">
+        <div class="role">Người nhận</div>
+        <img src="anh/19e940dca1.webp" alt="">
+        <span class="sig">Guangyu Laoshi</span>
+        <span class="real">CHÍ QUANG VY</span>
+      </div>
+    </div>
+  </div>
+  <div class="foot">
+    <div class="tqr" data-qr-from="#f-url"></div>
+    <div class="ttx">
+      <p class="tcap">Trang theo dõi lớp học</p>
+      <p class="tdes">Quét mã QR để xem lịch học, số buổi còn lại, bài tập và tài liệu của lớp.</p>
+      <div class="pills"><span class="pill">Địa chỉ <b id="f-url" data-k="url" data-qr-src contenteditable>guangyuhanyu.github.io/lop</b></span><span class="pill">Mã lớp <b data-k="ma" contenteditable data-ph="ABCD-2345"></b></span></div>
+      <p class="tcon">Zalo 0358 840 411 · guangyuhanyu@gmail.com</p>
+    </div>
+  </div>
+</div>
+</div></div>
+<script src="vendor/qrcode-gen.js"></script>
+<script src="vendor/html2canvas.min.js"></script>
+<script>/* ===== Guangyu Hanyu · công cụ chung: điền sẵn từ đường link, mã QR theo dõi lớp, xuất ảnh PNG ===== */
+(function(){
+  // 1) Điền sẵn thông tin từ đường link: ...html?lop=HSK2-Nhung&ma=ABCD-2345
+  try{
+    var q=new URLSearchParams(location.search);
+    document.querySelectorAll('[data-k]').forEach(function(el){
+      var v=q.get(el.getAttribute('data-k')); if(v===null) return;
+      if(el.tagName==='INPUT'){el.value=v;el.dispatchEvent(new Event('input'))} else el.textContent=v;
+    });
+  }catch(e){}
+
+  // 2) Mã QR theo dõi lớp: tự tạo từ ô địa chỉ
+  window.gyQR=function(){
+    document.querySelectorAll('[data-qr-from]').forEach(function(box){
+      var src=document.querySelector(box.getAttribute('data-qr-from'));
+      var url=(src&&src.textContent.trim())||'guangyuhanyu.github.io/lop';
+      if(!/^https?:\/\//.test(url)) url='https://'+url;
+      var qr=qrcode(0,'M');qr.addData(url);qr.make();
+      box.innerHTML=qr.createSvgTag({cellSize:4,margin:0,scalable:true});
+      var svg=box.querySelector('svg');svg.setAttribute('width','100%');svg.setAttribute('height','100%');
+      svg.querySelectorAll('path').forEach(function(p){p.setAttribute('fill','#253238')});
+      svg.querySelectorAll('rect').forEach(function(r){r.setAttribute('fill','#FFFFFF')});
+    });
+  };
+  document.addEventListener('input',function(e){ if(e.target.closest&&e.target.closest('[data-qr-src]')) gyQR(); });
+  gyQR();
+
+  // 3) Xuất ảnh PNG
+  function slug(s){return (s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D')
+    .replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()}
+  window.gyExportPNG=function(selector,baseName,nameField){
+    var el=document.querySelector(selector);
+    var extra=nameField?slug((document.querySelector(nameField)||{}).textContent):'';
+    var fname=baseName+(extra?'-'+extra:'')+'.png';
+    document.body.classList.add('exporting');
+    var t=el.style.transform;el.style.transform='none';
+    (document.fonts?document.fonts.ready:Promise.resolve()).then(function(){
+      return html2canvas(el,{scale:2,useCORS:true,backgroundColor:null,logging:false});
+    }).then(function(cv){
+      el.style.transform=t;document.body.classList.remove('exporting');
+      var url=cv.toDataURL('image/png');
+      var m=document.getElementById('gy-modal');
+      if(!m){m=document.createElement('div');m.id='gy-modal';document.body.appendChild(m);}
+      m.innerHTML='<div class="gy-box"><p>Ảnh đã sẵn sàng. Bấm <b>Tải ảnh</b> (hoặc nhấn giữ / chuột phải vào ảnh để lưu).</p>'+
+        '<img src="'+url+'" alt=""><div class="gy-act"><a download="'+fname+'" href="'+url+'">Tải ảnh</a><button type="button">Đóng</button></div></div>';
+      m.querySelector('button').onclick=function(){m.remove()};
+      m.style.display='flex';
+    }).catch(function(err){
+      el.style.transform=t;document.body.classList.remove('exporting');
+      alert('Chưa xuất được ảnh, Thầy thử lại giúp em nhé.\n'+err);
+    });
+  };
+})();
+</script>
+<script>
+  // chọn ô vuông (mỗi nhóm chọn 1)
+  document.querySelectorAll('.chips').forEach(function(g){
+    g.querySelectorAll('.chip').forEach(function(c){
+      c.addEventListener('click',function(){g.querySelectorAll('.chip').forEach(function(x){x.classList.remove('on')});c.classList.add('on')});
+    });
+  });
+  // đọc số thành chữ tiếng Việt
+  var D=['không','một','hai','ba','bốn','năm','sáu','bảy','tám','chín'];
+  function ba(n,full){
+    var t=Math.floor(n/100),c=Math.floor(n%100/10),u=n%10,s=[];
+    if(t>0||full){s.push(D[t]+' trăm')}
+    if(c===0){ if(u>0&&(t>0||full)) s.push('lẻ'); }
+    else if(c===1){s.push('mười')} else {s.push(D[c]+' mươi')}
+    if(u>0){
+      if(u===1&&c>1) s.push('mốt');
+      else if(u===5&&c>0) s.push('lăm');
+      else s.push(D[u]);
+    }
+    return s.join(' ');
+  }
+  function chu(n){
+    if(n===0) return 'Không đồng';
+    var units=['','nghìn','triệu','tỷ','nghìn tỷ'],parts=[],i=0,groups=[];
+    while(n>0){groups.push(n%1000);n=Math.floor(n/1000)}
+    for(i=groups.length-1;i>=0;i--){
+      var g=groups[i];if(g===0)continue;
+      parts.push(ba(g,i<groups.length-1)+(units[i]?' '+units[i]:''));
+    }
+    var s=parts.join(' ').replace(/\s+/g,' ').trim();
+    return s.charAt(0).toUpperCase()+s.slice(1)+' đồng';
+  }
+  var amt=document.getElementById('amt'),words=document.getElementById('words');
+  amt.addEventListener('input',function(){
+    var d=amt.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'').slice(0,13);
+    amt.value=d?d.replace(/\B(?=(\d{3})+(?!\d))/g,'.'):'';
+    amt.style.width=Math.max(1.4,(amt.value.length+.4)*0.56)+'em';
+    document.getElementById('amt-s').textContent=amt.value||'0';
+    words.textContent=d?'Bằng chữ: '+chu(parseInt(d,10))+'.':'';
+  });
+  // co giãn cho vừa màn hình
+  function fit(){
+    var c=document.getElementById('rc'),w=document.getElementById('wrap');
+    var W=c.offsetWidth,H=c.offsetHeight,s=Math.min(1.25,(window.innerWidth-24)/W);
+    c.style.transform='scale('+s+')';w.style.width=W*s+'px';w.style.height=H*s+'px';
+  }
+  window.addEventListener('resize',fit);window.addEventListener('load',fit);fit();
+  window.addEventListener('beforeprint',function(){document.getElementById('rc').style.transform='none'});
+  window.addEventListener('afterprint',fit);
+</script>
+<script>window.GY_KHUNG='#rc';
+/* ===== cầu nối với web quản lý: dien(d) điền dữ liệu, chupAnh() trả ảnh PNG (Blob) ===== */
+(function () {
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  window.dien = function (d) {
+    d = d || {}; var k = d.k || {};
+    if (d.loai) { var s = document.getElementById('loai'); if (s) { s.value = d.loai; if (typeof dat === 'function') dat(d.loai); } }
+    if (d.rows) { var r = document.getElementById('rows'); if (r) r.innerHTML = d.rows.map(function (x) { return '<span class="k" contenteditable>' + esc(x[0]) + '</span><span class="v" contenteditable>' + esc(x[1]) + '</span>'; }).join(''); }
+    if (d.note != null) { var n = document.getElementById('t-note'); if (n) n.textContent = d.note; }
+    if (d.xh) { var nt = document.getElementById('t-note'); if (nt) nt.textContent = nt.textContent.replace(/Anh\/chị\/bạn/g, d.xh.G).replace(/anh\/chị\/bạn/g, d.xh.g).replace(/\bThầy\b/g, d.xh.Xh === 'Thầy' ? 'Thầy' : d.xh.X); }
+    Object.keys(k).forEach(function (key) {
+      document.querySelectorAll('[data-k="' + key + '"]').forEach(function (el) {
+        var v = k[key] == null ? '' : String(k[key]);
+        if (el.tagName === 'INPUT') { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); } else el.textContent = v;
+      });
+    });
+    if (d.tong != null) { var t = document.getElementById('tong'); if (t) t.value = d.tong; }
+    if (d.chips) Object.keys(d.chips).forEach(function (g) {
+      var grp = document.querySelector('.chips[data-group="' + g + '"]'); if (!grp) return;
+      grp.querySelectorAll('.chip').forEach(function (c, i) { c.classList.toggle('on', i === d.chips[g]); });
+      var ex = grp.querySelector('.chip-extra'); if (ex) ex.style.display = g === 'lop' && d.chips[g] === 0 ? 'none' : '';
+    });
+    if (d.soTien != null) { var a = document.getElementById('amt'); if (a) { a.value = String(d.soTien); a.dispatchEvent(new Event('input')); } }
+    if (d.du != null) { var p = document.getElementById('paid'); if (p) p.classList.toggle('off', !d.du); }
+    /* mã QR trang theo dõi lớp: mã hoá đường link có sẵn mã lớp; lớp chưa bật trang thì ẩn khối này */
+    document.querySelectorAll('[data-qr-from]').forEach(function (box) {
+      var khoi = box.closest('.track') || box.parentElement;
+      if (!d.cong) { khoi.style.display = 'none'; return; }
+      khoi.style.display = '';
+      try {
+        var qr = qrcode(0, 'M'); qr.addData(d.cong.link); qr.make();
+        box.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+        var svg = box.querySelector('svg'); svg.setAttribute('width', '100%'); svg.setAttribute('height', '100%');
+        svg.querySelectorAll('path').forEach(function (x) { x.setAttribute('fill', '#253238'); });
+        svg.querySelectorAll('rect').forEach(function (x) { x.setAttribute('fill', '#FFFFFF'); });
+      } catch (e) { }
+    });
+    try { if (typeof fit === 'function') fit(); } catch (e) { }
+  };
+  /* html2canvas vẽ SVG không ổn định (mất nét, mất màu từ CSS) → tạm thay mỗi SVG bằng ảnh <img> cùng kích thước, chụp xong trả lại */
+  var CHEP = ['position', 'top', 'left', 'right', 'bottom', 'display', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'transform', 'transform-origin', 'opacity', 'z-index', 'vertical-align', 'float', 'flex', 'align-self', 'justify-self', 'grid-area'];
+  function doiSvg(goc) {
+    var ds = [];
+    goc.querySelectorAll('svg').forEach(function (sv) {
+      if (sv.closest('[data-qr-from]') && false) return;
+      var r = sv.getBoundingClientRect(); if (!r.width || !r.height) return;
+      var cl = sv.cloneNode(true), goc2 = [sv].concat([].slice.call(sv.querySelectorAll('*'))), moi = [cl].concat([].slice.call(cl.querySelectorAll('*')));
+      goc2.forEach(function (e, i) {
+        var cs = getComputedStyle(e);
+        ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'fill-opacity', 'stroke-opacity', 'stroke-dasharray'].forEach(function (p) {
+          var v = cs.getPropertyValue(p); if (v && v !== 'normal') moi[i].setAttribute(p, v);
+        });
+      });
+      cl.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); cl.setAttribute('width', r.width); cl.setAttribute('height', r.height); cl.removeAttribute('class'); cl.removeAttribute('style'); cl.setAttribute('opacity', '1');
+      var img = new Image(), cs = getComputedStyle(sv);
+      CHEP.forEach(function (p) { img.style.setProperty(p, cs.getPropertyValue(p)); });
+      img.style.width = r.width + 'px'; img.style.height = r.height + 'px'; img.style.maxWidth = 'none';
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(cl));
+      sv.parentNode.insertBefore(img, sv); sv.style.display = 'none'; ds.push([sv, img]);
+    });
+    return ds;
+  }
+  function traSvg(ds) { ds.forEach(function (x) { x[1].remove(); x[0].style.display = ''; }); }
+  window.chupAnh = function () {
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    var el = document.querySelector(window.GY_KHUNG); var t = el.style.transform;
+    document.body.classList.add('exporting'); el.style.transform = 'none';
+    var anh = doiSvg(el);
+    /* dòng tên tiếng Trung để trống thì không in ra */
+    var an = [].slice.call(el.querySelectorAll('.zhname')).filter(function (z) { return ![].some.call(z.querySelectorAll('[contenteditable]'), function (c) { return c.textContent.trim(); }); });
+    an.forEach(function (z) { z.style.visibility = 'hidden'; });
+    var xong = function () { an.forEach(function (z) { z.style.visibility = ''; }); traSvg(anh); el.style.transform = t; document.body.classList.remove('exporting'); };
+    var choAnh = Promise.all(anh.map(function (x) { return x[1].decode ? x[1].decode().catch(function () { }) : null; }));
+    return Promise.all([document.fonts ? document.fonts.ready : null, choAnh]).then(function () {
+      return html2canvas(el, { scale: 2, useCORS: true, backgroundColor: null, logging: false });
+    }).then(function (cv) { xong(); return new Promise(function (r) { cv.toBlob(r, 'image/png'); }); }, function (e) { xong(); throw e; });
+  };
+})();
+</script>
+</body>
+</html>

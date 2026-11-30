@@ -91,4 +91,13 @@ function moSapXepHN() {
   });
 }
 const ve_ = () => ve();
-const HD_BC = { 'bc-sap-xep': () => moSapXepHN() };
+function ngamTranh() {
+  if (document.body.classList.contains('ngam-tranh')) return;
+  setTimeout(() => {
+    document.body.classList.add('ngam-tranh');
+    const goi = document.createElement('div'); goi.className = 'ngam-goi'; goi.textContent = 'Chạm vào đâu cũng được để quay lại'; document.body.appendChild(goi);
+    const thoat = e => { if (e.type === 'keydown' && e.key !== 'Escape') return; e.preventDefault(); e.stopPropagation(); document.body.classList.remove('ngam-tranh'); goi.remove(); ['click', 'keydown'].forEach(t => document.removeEventListener(t, thoat, true)); };
+    setTimeout(() => ['click', 'keydown'].forEach(t => document.addEventListener(t, thoat, true)), 50);
+  }, 200);
+}
+const HD_BC = { 'bc-sap-xep': () => moSapXepHN(), 'ngam-tranh': () => ngamTranh() };

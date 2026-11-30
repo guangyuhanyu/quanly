@@ -12,7 +12,7 @@ const CHU_DE = [
   { id: 'dem-trang', ten: 'Đêm trăng', nhan: '#B07F2A', phu: '#26344F', phuDo: .55, tron: 'multiply', menu: 'toi' },
 ];
 const MAU_NHAN = ['#7C2C20', '#A3445C', '#C0582E', '#9A5B1F', '#B08A3E', '#3F6B4F', '#2F7A73', '#2F5D86', '#6A4C93', '#2F3F46'];
-const GD_MAC_DINH = { style: 'co-phong', tranh: 0, chuDe: 'son-thuy', nhan: '#7C2C20', phu: '#FFF6E0', phuDo: 0, tron: 'color', kinh: .8, menu: 'sang', anMenu: true, anh: null };
+const GD_MAC_DINH = { style: 'co-phong', tranh: 0, chuDe: 'son-thuy', nhan: '#7C2C20', phu: '#FFF6E0', phuDo: 0, tron: 'color', kinh: .8, mo: 16, menu: 'sang', anMenu: true, anh: null };
 let GD = { ...GD_MAC_DINH };
 /* 4 phong cách (bản 7.7): tranh nền máy tính (pc) / điện thoại (dt), bộ icon, màu mặc định */
 const STYLE = {
@@ -25,6 +25,8 @@ const STYLE = {
   'hien-dai': { ten: 'Đơn giản hiện đại', zh: '简约', icon: 'goc', nhan: '#2F5D86', phu: '#FFFFFF', phuDo: .25, tron: 'normal', menu: 'sang',
     tranh: [{ ten: 'Mảng màu', pc: 'hien-dai', dt: 'hien-dai' }] },
 };
+/* độ trong / độ mờ gợi ý cho từng phong cách: [kinh, mo] */
+const GOI_Y_KINH = { 'co-phong': [.72, 6], 'don-hoang': [.7, 5], 'pastel': [.75, 8], 'hien-dai': [.8, 10] };
 const styleHien = () => STYLE[GD.style] || STYLE['co-phong'];
 const urlNen = t => new URL(`assets/nen/${t}.webp?v=7.7`, location.href).href;
 try { Object.assign(GD, JSON.parse(localStorage.getItem('gyq_giao_dien') || '{}')); } catch (e) { }
@@ -37,6 +39,7 @@ function apDungGiaoDien() {
   r.setProperty('--phu-do', GD.phuDo);
   r.setProperty('--phu-tron', GD.tron || 'color');
   r.setProperty('--kinh-a', GD.kinh);
+  const mo = GD.mo == null ? 16 : GD.mo; r.setProperty('--mo-kinh', mo ? `blur(${mo}px) saturate(1.1)` : 'none');
   const st = styleHien(), tr = st.tranh[GD.tranh] || st.tranh[0];
   document.documentElement.dataset.style = GD.style in STYLE ? GD.style : 'co-phong';
   if (typeof apDungBoIcon === 'function') apDungBoIcon(st.icon === 'khoi');
@@ -92,8 +95,11 @@ function moGiaoDien() {
           <div class="gd-mau">${MAU_NHAN.map(m => `<button data-nhan="${m}" style="--m:${m}" class="${GD.nhan === m ? 'on' : ''}"></button>`).join('')}<label class="gd-tu-chon" title="Tự chọn màu"><input type="color" data-gd="nhan" value="${GD.nhan}"><span>+</span></label></div></div>
         <div><h4>Màu phủ lên nền</h4>
           <div class="gd-dong"><input type="color" data-gd="phu" value="${GD.phu}"><input type="range" min="0" max="0.8" step="0.02" data-gd="phuDo" value="${GD.phuDo}"><span class="mo nho">đậm nhạt</span></div></div>
-        <div><h4>Độ trong của khung</h4>
-          <div class="gd-dong"><span class="mo nho">trong</span><input type="range" min="0.5" max="0.97" step="0.01" data-gd="kinh" value="${GD.kinh}"><span class="mo nho">đặc</span></div></div>
+        <div><h4>Độ trong của khung <small class="mo">(gợi ý 65–75%)</small></h4>
+          <div class="gd-dong"><span class="mo nho">trong</span><input type="range" min="0.3" max="0.97" step="0.01" data-gd="kinh" value="${GD.kinh}"><span class="mo nho">đặc</span></div>
+          <h4>Làm mờ tranh sau khung <small class="mo">(gợi ý 4–8)</small></h4>
+          <div class="gd-dong"><span class="mo nho">rõ tranh</span><input type="range" min="0" max="20" step="1" data-gd="mo" value="${GD.mo == null ? 16 : GD.mo}"><span class="mo nho">mờ</span></div>
+          <div class="gd-dong"><button class="nut nho" data-gd-goi-y>✦ Dùng mức gợi ý</button><button class="nut nho" data-act="ngam-tranh" data-dong-hop="1">🖼 Ngắm tranh</button></div></div>
         <div><h4>Ảnh nền</h4>
           <div class="gd-dong"><label class="nut nho">${ICON['tai-anh']} Chọn ảnh của Thầy<input type="file" accept="image/*" hidden data-gd-anh></label>
           ${GD.anh ? '<button class="nut nho" data-gd-bo-anh>Về tranh của phong cách</button>' : `<span class="mo nho">Đang dùng tranh “${(styleHien().tranh[GD.tranh] || styleHien().tranh[0]).ten}”</span>`}</div></div>
@@ -106,7 +112,9 @@ function moGiaoDien() {
     khiMo: n => {
       const capNhat = () => { luuGD(); apDungGiaoDien(); };
       n.addEventListener('click', e => {
-        const sb = e.target.closest('[data-gd-style]'); if (sb) { const st = STYLE[sb.dataset.gdStyle]; Object.assign(GD, { style: sb.dataset.gdStyle, tranh: 0, anh: null, nhan: st.nhan, phu: st.phu, phuDo: st.phuDo, tron: st.tron, menu: st.menu }); luuGD(); toast('Đang đổi phong cách…'); setTimeout(() => location.reload(), 350); return; }
+        const sb = e.target.closest('[data-gd-style]'); if (sb) { const st = STYLE[sb.dataset.gdStyle]; Object.assign(GD, { style: sb.dataset.gdStyle, tranh: 0, anh: null, nhan: st.nhan, phu: st.phu, phuDo: st.phuDo, tron: st.tron, menu: st.menu, kinh: GOI_Y_KINH[sb.dataset.gdStyle][0], mo: GOI_Y_KINH[sb.dataset.gdStyle][1] }); luuGD(); toast('Đang đổi phong cách…'); setTimeout(() => location.reload(), 350); return; }
+        if (e.target.closest('[data-gd-goi-y]')) { const g = GOI_Y_KINH[GD.style] || GOI_Y_KINH['co-phong']; GD.kinh = g[0]; GD.mo = g[1]; capNhat(); $('[data-gd=kinh]', n).value = g[0]; $('[data-gd=mo]', n).value = g[1]; return; }
+        if (e.target.closest('[data-act=ngam-tranh]')) { n.querySelector('[data-dong]') && n.querySelector('[data-dong]').click(); }
         const tb = e.target.closest('[data-tranh]'); if (tb) { GD.tranh = Number(tb.dataset.tranh); GD.anh = null; capNhat(); $$('[data-tranh]', n).forEach(x => x.classList.toggle('chinh', x === tb)); return; }
         const cd = e.target.closest('[data-cd]'); if (cd) { const c = CHU_DE.find(x => x.id === cd.dataset.cd); Object.assign(GD, { chuDe: c.id, nhan: c.nhan, phu: c.phu, phuDo: c.phuDo, tron: c.tron, menu: c.menu }); capNhat(); $$('[data-cd]', n).forEach(x => x.classList.toggle('on', x === cd)); $('[data-gd=phu]', n).value = c.phu; $('[data-gd=phuDo]', n).value = c.phuDo; $$('[data-menu]', n).forEach(x => x.classList.toggle('on', x.dataset.menu === c.menu)); $$('[data-nhan]', n).forEach(x => x.classList.toggle('on', x.dataset.nhan === c.nhan)); return; }
         const mn = e.target.closest('[data-nhan]'); if (mn) { GD.nhan = mn.dataset.nhan; capNhat(); $$('[data-nhan]', n).forEach(x => x.classList.toggle('on', x === mn)); return; }

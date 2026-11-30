@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chúc mừng hoàn thành khóa học · Guangyu Hanyu 光余汉语</title>
+<link rel="icon" href="anh/19e940dca1.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Noto+Serif+SC:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="font/font.css">
+<style>
+  :root{
+    --xx:#425961; --xx2:#4F666E; --xx3:#60777C;
+    --kem:#F9F3E3; --kem2:#EBE6D0;
+    --chusa:#CF3D2F; --naudo:#5E1F0B;
+    --pinyin:#49717E; --phu:#5D6F73;
+    --dong:#CDC57A; --vtram:#AEA56B; --vnhat:#D6C997;
+    --muc:#0D0E05;
+  }
+  *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html,body{margin:0;padding:0}
+  body{font-family:'Be Vietnam Pro','Noto Serif SC',sans-serif;color:var(--muc);background:#2f3f45}
+  .zh{font-family:'Noto Serif SC',serif}
+  .lora{font-family:'Lora','Noto Serif SC',serif}
+  [contenteditable]{outline:none;border-radius:3px;transition:background .15s}
+  [contenteditable]:focus{background:rgba(207,61,47,.07)}
+  [contenteditable]:empty::before{content:attr(data-ph);color:#a9a48c;font-style:italic;font-weight:400}
+  /* thanh công cụ chỉ hiện trên màn hình */
+  .toolbar{position:relative;z-index:50;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;
+    padding:10px 12px;background:rgba(37,50,56,.96);color:#F9F3E3;font-size:13px}
+  .toolbar button{font-family:'Be Vietnam Pro',sans-serif;font-weight:600;font-size:13px;border:0;border-radius:999px;
+    padding:8px 16px;cursor:pointer;background:var(--chusa);color:#fff}
+  .toolbar button.ghost{background:transparent;border:1px solid var(--dong);color:var(--dong)}
+  .toolbar .hint{opacity:.75;font-size:12px}
+  @media print{
+    body{background:#fff}
+    .toolbar{display:none!important}
+    [contenteditable]:empty::before{content:''}
+  }
+  body.exporting [contenteditable]:empty::before{content:''}
+  body.exporting [contenteditable]:focus{background:none}
+  #gy-modal{position:fixed;inset:0;z-index:999;background:rgba(20,28,32,.82);display:none;align-items:center;justify-content:center;padding:16px}
+  #gy-modal .gy-box{background:var(--kem);border-radius:14px;padding:16px;max-width:min(560px,94vw);max-height:92vh;display:flex;flex-direction:column;gap:10px;text-align:center}
+  #gy-modal p{margin:0;font-size:13px;color:var(--phu)}
+  #gy-modal img{max-width:100%;max-height:64vh;object-fit:contain;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+  #gy-modal .gy-act{display:flex;gap:10px;justify-content:center}
+  #gy-modal a,#gy-modal button{font-family:'Be Vietnam Pro',sans-serif;font-weight:600;font-size:13px;border-radius:999px;padding:8px 18px;cursor:pointer;text-decoration:none}
+  #gy-modal a{background:var(--chusa);color:#fff}
+  #gy-modal button{background:transparent;border:1px solid var(--vtram);color:var(--phu)}
+  .toolbar .num-in{width:46px;font:inherit;padding:4px 6px;border-radius:6px;border:1px solid var(--dong);background:transparent;color:#fff;text-align:center}
+  @media print{#gy-modal{display:none!important}}
+
+  .stage{display:flex;justify-content:center;padding:18px 0 30px}
+  .wrap{position:relative}
+  .cert{width:297mm;height:210mm;position:relative;overflow:hidden;transform-origin:top left;
+    background:radial-gradient(ellipse at 50% 40%,#FCF8EC 0%,var(--kem) 55%,#F1EAD3 100%);
+    box-shadow:0 30px 60px -20px rgba(0,0,0,.6)}
+  /* viền */
+  .b1{position:absolute;inset:5.4mm 25.7mm;border-top:1.4px solid var(--vtram);border-bottom:1.4px solid var(--vtram)}
+  .b2{position:absolute;inset:25.7mm 5.4mm;border-left:1.4px solid var(--vtram);border-right:1.4px solid var(--vtram)}
+  .corner{position:absolute;width:19mm;height:19mm}
+  .corner path{fill:none;stroke:var(--vtram);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  .c-tl{top:4.4mm;left:4.4mm}.c-tr{top:4.4mm;right:4.4mm;transform:scaleX(-1)}
+  .c-bl{bottom:4.4mm;left:4.4mm;transform:scaleY(-1)}.c-br{bottom:4.4mm;right:4.4mm;transform:scale(-1,-1)}
+  /* hình chìm */
+  .water{position:absolute;left:50%;top:50%;width:118mm;transform:translate(-50%,-46%);opacity:.05}
+  .mount{position:absolute;left:8mm;bottom:8mm;width:281mm;height:30mm}
+  .cloud{position:absolute;opacity:.7}
+  .cloud path{fill:none;stroke:var(--vtram);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+  .cl1{top:22mm;right:34mm;width:36mm}.cl2{top:30mm;left:70mm;width:28mm;transform:scaleX(-1)}
+
+  /* nội dung */
+  .top{position:absolute;top:17mm;left:21mm;right:21mm;display:flex;justify-content:space-between;align-items:flex-start}
+  .logo{display:flex;align-items:center;gap:3.2mm}
+  .logo img{width:15mm}
+  .logo .t1{font-family:'Lora',serif;font-weight:700;font-size:13pt;letter-spacing:.08em;color:var(--xx);display:block;line-height:1.1}
+  .logo .t2{font-family:'Lora',serif;font-style:italic;font-size:8.5pt;color:var(--pinyin)}
+  .serial{font-size:8.5pt;color:var(--phu);text-align:right;line-height:1.6}
+  .serial b{font-weight:600;color:var(--naudo)}
+
+  .body{position:absolute;top:31mm;left:30mm;right:30mm;text-align:center}
+  .title-zh{font-family:'Noto Serif SC',serif;font-weight:900;font-size:40pt;letter-spacing:.32em;padding-left:.32em;color:var(--naudo);line-height:1.05;margin:0}
+  .title-vi{font-family:'Lora',serif;font-weight:600;font-size:11pt;letter-spacing:.32em;color:var(--pinyin);margin:2.5mm 0 0;text-transform:uppercase}
+  .divider{display:block;margin:3.5mm auto 3mm;width:110mm;height:11mm;fill:none;stroke:var(--vtram);stroke-linecap:round;stroke-linejoin:round}
+  .lead{font-family:'Lora',serif;font-style:italic;font-size:11.5pt;color:var(--phu);margin:0}
+  .name{font-family:'Lora',serif;font-weight:700;font-size:32pt;color:var(--naudo);margin:4mm auto 0;min-width:120mm;display:inline-block;
+    padding:0 6mm 1.2mm;border-bottom:.8px solid var(--vnhat);line-height:1.25}
+  .zhname{margin:2.4mm 0 0;font-size:11pt;color:var(--pinyin)}
+  .zhname .zh{font-size:15pt;color:var(--muc);font-weight:500;margin:0 1.5mm}
+  .zhname [contenteditable]{display:inline-block;min-width:16mm}
+  .txt{font-size:11.5pt;color:var(--muc);margin:6mm 0 0;line-height:1.6}
+  .course{font-family:'Lora',serif;font-weight:700;font-size:16pt;color:var(--xx);display:inline-block;min-width:80mm;margin-top:1mm}
+  .meta{font-size:10.5pt;color:var(--phu);margin:2.5mm 0 0}
+  .meta [contenteditable]{color:var(--muc);font-weight:600;display:inline-block;min-width:14mm}
+  .msg{font-family:'Lora',serif;font-style:italic;font-size:10.5pt;color:var(--naudo);margin:3mm auto 0;max-width:170mm;min-height:5mm}
+
+  .bottom{position:absolute;left:22mm;right:22mm;bottom:17mm;display:flex;justify-content:space-between;align-items:flex-end}
+  .quote{text-align:left;max-width:80mm}
+  .quote .zh{font-size:14pt;font-weight:700;color:var(--naudo);letter-spacing:.12em;display:block}
+  .quote .py{font-size:8.5pt;color:var(--pinyin);display:block;margin-top:.6mm}
+  .quote .vi{font-family:'Lora',serif;font-style:italic;font-size:8.5pt;color:var(--phu);display:block;margin-top:.4mm}
+  .signbox{text-align:center;width:72mm;position:relative}
+  .signbox .date{font-family:'Lora',serif;font-style:italic;font-size:10pt;color:var(--phu)}
+  .signbox .role{font-size:8.5pt;letter-spacing:.18em;text-transform:uppercase;color:var(--pinyin);margin-top:1.2mm;font-weight:600}
+  .signbox .role .zh{letter-spacing:.1em;margin-left:1mm}
+  .signbox .stamp{width:23mm;display:block;margin:2mm auto 1mm;transform:rotate(-5deg);opacity:.93}
+  .signbox .sig{font-family:'Lora',serif;font-style:italic;font-weight:600;font-size:15pt;color:var(--naudo);display:block}
+  .signbox .real{font-size:8pt;color:var(--phu);letter-spacing:.18em}
+  .foot{position:absolute;left:0;right:0;bottom:11.2mm;text-align:center;font-size:7.5pt;letter-spacing:.1em;color:var(--phu);opacity:.8}
+
+  @media print{
+    @page{size:A4 landscape;margin:0}
+    .stage{padding:0;display:block}
+    .wrap{width:auto!important;height:auto!important}
+    .cert{transform:none!important;box-shadow:none}
+  }
+  .toolbar{display:none!important}
+  html,body{background:transparent!important}
+  body{padding:0!important}
+  .body{top:30mm!important;bottom:56mm;display:flex;flex-direction:column;justify-content:center}
+</style>
+</head>
+<body>
+<div class="toolbar" hidden>
+  <span class="hint">Bấm vào chữ mờ để điền tên học viên, khóa học, ngày tháng.</span>
+  <button class="ghost" onclick="window.print()">Lưu PDF / In</button>
+  <button onclick="gyExportPNG('#cert','chuc-mung-hoan-thanh','.name')">Xuất ảnh PNG</button>
+</div>
+
+<div class="stage"><div class="wrap" id="wrap">
+<div class="cert" id="cert">
+  <div class="b1"></div><div class="b2"></div>
+  <svg class="corner c-tl" viewBox="0 0 75 75"><path d="M4 70V4H70"/><path d="M14 70V14H70"/><path d="M24 24h18v18H24z"/><path d="M4 4l20 20"/></svg>
+  <svg class="corner c-tr" viewBox="0 0 75 75"><path d="M4 70V4H70"/><path d="M14 70V14H70"/><path d="M24 24h18v18H24z"/><path d="M4 4l20 20"/></svg>
+  <svg class="corner c-bl" viewBox="0 0 75 75"><path d="M4 70V4H70"/><path d="M14 70V14H70"/><path d="M24 24h18v18H24z"/><path d="M4 4l20 20"/></svg>
+  <svg class="corner c-br" viewBox="0 0 75 75"><path d="M4 70V4H70"/><path d="M14 70V14H70"/><path d="M24 24h18v18H24z"/><path d="M4 4l20 20"/></svg>
+
+  <img class="water" src="anh/08e32365ef.webp" alt="">
+  <svg class="mount" viewBox="0 0 480 160" preserveAspectRatio="none"><path d="M0 120c40-30 70-70 110-60s60 30 90 10 60-60 110-40 50 50 90 40 50-20 80-10v100H0z" fill="#AEA56B" opacity=".14"/><path d="M0 140c50-10 80-50 130-40s70 40 120 30 80-30 120-20 70 20 110 10v40H0z" fill="#AEA56B" opacity=".24"/></svg>
+  <svg class="cloud cl1" viewBox="0 0 260 80"><path d="M6 62c20 0 26-26 50-24 6-26 44-30 56-8 14-16 40-10 44 10 18-6 34 4 34 22h64"/><path d="M84 52c18-6 30 0 36 10"/></svg>
+  <svg class="cloud cl2" viewBox="0 0 260 80"><path d="M6 62c20 0 26-26 50-24 6-26 44-30 56-8 14-16 40-10 44 10 18-6 34 4 34 22h64"/><path d="M84 52c18-6 30 0 36 10"/></svg>
+
+  <div class="top">
+    <div class="logo">
+      <img src="anh/19e940dca1.webp" alt="Con dấu Guangyu Laoshi">
+      <div><span class="t1">GUANGYU HANYU</span><span class="t2">Tiếng Trung cùng Guangyu Laoshi</span></div>
+    </div>
+    <div class="serial">Số / 编号: <b data-k="so" contenteditable data-ph="GY-2026-001"></b></div>
+  </div>
+
+  <div class="body">
+    <h1 class="title-zh">恭喜结业</h1>
+    <p class="title-vi">Chúc mừng đã hoàn thành khóa học</p>
+    <svg class="divider" viewBox="0 0 400 40"><path d="M10 20H168M232 20H390" stroke-width="2"/><path d="M168 20l8-8 8 8-8 8z" stroke-width="2"/><path d="M232 20l-8-8-8 8 8 8z" stroke-width="2"/><rect x="190" y="10" width="20" height="20" fill="#CF3D2F" stroke="none"/></svg>
+    <div class="name" data-k="ten" contenteditable data-ph="Họ và tên học viên"></div>
+    <p class="zhname">Tên tiếng Trung<span class="zh" data-k="zh" contenteditable data-ph="中文名"></span><span data-k="py" contenteditable data-ph="pinyin"></span></p>
+    <p class="txt"><span class="course" data-k="khoa" contenteditable data-ph="Tên khóa học / giáo trình"></span></p>
+    <p class="meta">tại Guangyu Hanyu · Thời gian: <span data-k="tu" contenteditable data-ph="__/__/____"></span> – <span data-k="den" contenteditable data-ph="__/__/____"></span> · Số buổi: <span data-k="sb" contenteditable data-ph="__"></span></p>
+    <p class="msg" data-k="msg" contenteditable data-ph="Lời nhắn của Thầy (không bắt buộc, để trống thì không in ra)"></p>
+  </div>
+
+  <div class="bottom">
+    <div class="quote">
+      <span class="zh">千里之行，始于足下</span>
+      <span class="py">qiān lǐ zhī xíng, shǐ yú zú xià</span>
+      <span class="vi">Hành trình ngàn dặm bắt đầu từ một bước chân</span>
+    </div>
+    <div class="signbox">
+      <div class="date" data-k="ngay" contenteditable data-ph="Ngày __ tháng __ năm ____"></div>
+      <div class="role">Giáo viên<span class="zh">指导老师</span></div>
+      <img class="stamp" src="anh/19e940dca1.webp" alt="">
+      <span class="sig">Guangyu Laoshi</span>
+      <span class="real">CHÍ QUANG VY</span>
+    </div>
+  </div>
+  <div class="foot">GUANGYU HANYU · 光余汉语 · Zalo 0358 840 411 · guangyuhanyu@gmail.com</div>
+</div>
+</div></div>
+<script src="vendor/qrcode-gen.js"></script>
+<script src="vendor/html2canvas.min.js"></script>
+<script>/* ===== Guangyu Hanyu · công cụ chung: điền sẵn từ đường link, mã QR theo dõi lớp, xuất ảnh PNG ===== */
+(function(){
+  // 1) Điền sẵn thông tin từ đường link: ...html?lop=HSK2-Nhung&ma=ABCD-2345
+  try{
+    var q=new URLSearchParams(location.search);
+    document.querySelectorAll('[data-k]').forEach(function(el){
+      var v=q.get(el.getAttribute('data-k')); if(v===null) return;
+      if(el.tagName==='INPUT'){el.value=v;el.dispatchEvent(new Event('input'))} else el.textContent=v;
+    });
+  }catch(e){}
+
+  // 2) Mã QR theo dõi lớp: tự tạo từ ô địa chỉ
+  window.gyQR=function(){
+    document.querySelectorAll('[data-qr-from]').forEach(function(box){
+      var src=document.querySelector(box.getAttribute('data-qr-from'));
+      var url=(src&&src.textContent.trim())||'guangyuhanyu.github.io/lop';
+      if(!/^https?:\/\//.test(url)) url='https://'+url;
+      var qr=qrcode(0,'M');qr.addData(url);qr.make();
+      box.innerHTML=qr.createSvgTag({cellSize:4,margin:0,scalable:true});
+      var svg=box.querySelector('svg');svg.setAttribute('width','100%');svg.setAttribute('height','100%');
+      svg.querySelectorAll('path').forEach(function(p){p.setAttribute('fill','#253238')});
+      svg.querySelectorAll('rect').forEach(function(r){r.setAttribute('fill','#FFFFFF')});
+    });
+  };
+  document.addEventListener('input',function(e){ if(e.target.closest&&e.target.closest('[data-qr-src]')) gyQR(); });
+  gyQR();
+
+  // 3) Xuất ảnh PNG
+  function slug(s){return (s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D')
+    .replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()}
+  window.gyExportPNG=function(selector,baseName,nameField){
+    var el=document.querySelector(selector);
+    var extra=nameField?slug((document.querySelector(nameField)||{}).textContent):'';
+    var fname=baseName+(extra?'-'+extra:'')+'.png';
+    document.body.classList.add('exporting');
+    var t=el.style.transform;el.style.transform='none';
+    (document.fonts?document.fonts.ready:Promise.resolve()).then(function(){
+      return html2canvas(el,{scale:2,useCORS:true,backgroundColor:null,logging:false});
+    }).then(function(cv){
+      el.style.transform=t;document.body.classList.remove('exporting');
+      var url=cv.toDataURL('image/png');
+      var m=document.getElementById('gy-modal');
+      if(!m){m=document.createElement('div');m.id='gy-modal';document.body.appendChild(m);}
+      m.innerHTML='<div class="gy-box"><p>Ảnh đã sẵn sàng. Bấm <b>Tải ảnh</b> (hoặc nhấn giữ / chuột phải vào ảnh để lưu).</p>'+
+        '<img src="'+url+'" alt=""><div class="gy-act"><a download="'+fname+'" href="'+url+'">Tải ảnh</a><button type="button">Đóng</button></div></div>';
+      m.querySelector('button').onclick=function(){m.remove()};
+      m.style.display='flex';
+    }).catch(function(err){
+      el.style.transform=t;document.body.classList.remove('exporting');
+      alert('Chưa xuất được ảnh, Thầy thử lại giúp em nhé.\n'+err);
+    });
+  };
+})();
+</script>
+<script>
+  function fit(){
+    var c=document.getElementById('cert'),w=document.getElementById('wrap');
+    var W=c.offsetWidth,H=c.offsetHeight,s=Math.min(1,(window.innerWidth-24)/W);
+    c.style.transform='scale('+s+')';w.style.width=W*s+'px';w.style.height=H*s+'px';
+  }
+  window.addEventListener('resize',fit);window.addEventListener('load',fit);fit();
+  window.addEventListener('beforeprint',function(){var c=document.getElementById('cert');c.style.transform='none'});
+  window.addEventListener('afterprint',fit);
+</script>
+<script>window.GY_KHUNG='#cert';
+/* ===== cầu nối với web quản lý: dien(d) điền dữ liệu, chupAnh() trả ảnh PNG (Blob) ===== */
+(function () {
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  window.dien = function (d) {
+    d = d || {}; var k = d.k || {};
+    if (d.loai) { var s = document.getElementById('loai'); if (s) { s.value = d.loai; if (typeof dat === 'function') dat(d.loai); } }
+    if (d.rows) { var r = document.getElementById('rows'); if (r) r.innerHTML = d.rows.map(function (x) { return '<span class="k" contenteditable>' + esc(x[0]) + '</span><span class="v" contenteditable>' + esc(x[1]) + '</span>'; }).join(''); }
+    if (d.note != null) { var n = document.getElementById('t-note'); if (n) n.textContent = d.note; }
+    if (d.xh) { var nt = document.getElementById('t-note'); if (nt) nt.textContent = nt.textContent.replace(/Anh\/chị\/bạn/g, d.xh.G).replace(/anh\/chị\/bạn/g, d.xh.g).replace(/\bThầy\b/g, d.xh.Xh === 'Thầy' ? 'Thầy' : d.xh.X); }
+    Object.keys(k).forEach(function (key) {
+      document.querySelectorAll('[data-k="' + key + '"]').forEach(function (el) {
+        var v = k[key] == null ? '' : String(k[key]);
+        if (el.tagName === 'INPUT') { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); } else el.textContent = v;
+      });
+    });
+    if (d.tong != null) { var t = document.getElementById('tong'); if (t) t.value = d.tong; }
+    if (d.chips) Object.keys(d.chips).forEach(function (g) {
+      var grp = document.querySelector('.chips[data-group="' + g + '"]'); if (!grp) return;
+      grp.querySelectorAll('.chip').forEach(function (c, i) { c.classList.toggle('on', i === d.chips[g]); });
+      var ex = grp.querySelector('.chip-extra'); if (ex) ex.style.display = g === 'lop' && d.chips[g] === 0 ? 'none' : '';
+    });
+    if (d.soTien != null) { var a = document.getElementById('amt'); if (a) { a.value = String(d.soTien); a.dispatchEvent(new Event('input')); } }
+    if (d.du != null) { var p = document.getElementById('paid'); if (p) p.classList.toggle('off', !d.du); }
+    /* mã QR trang theo dõi lớp: mã hoá đường link có sẵn mã lớp; lớp chưa bật trang thì ẩn khối này */
+    document.querySelectorAll('[data-qr-from]').forEach(function (box) {
+      var khoi = box.closest('.track') || box.parentElement;
+      if (!d.cong) { khoi.style.display = 'none'; return; }
+      khoi.style.display = '';
+      try {
+        var qr = qrcode(0, 'M'); qr.addData(d.cong.link); qr.make();
+        box.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+        var svg = box.querySelector('svg'); svg.setAttribute('width', '100%'); svg.setAttribute('height', '100%');
+        svg.querySelectorAll('path').forEach(function (x) { x.setAttribute('fill', '#253238'); });
+        svg.querySelectorAll('rect').forEach(function (x) { x.setAttribute('fill', '#FFFFFF'); });
+      } catch (e) { }
+    });
+    try { if (typeof fit === 'function') fit(); } catch (e) { }
+  };
+  /* html2canvas vẽ SVG không ổn định (mất nét, mất màu từ CSS) → tạm thay mỗi SVG bằng ảnh <img> cùng kích thước, chụp xong trả lại */
+  var CHEP = ['position', 'top', 'left', 'right', 'bottom', 'display', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'transform', 'transform-origin', 'opacity', 'z-index', 'vertical-align', 'float', 'flex', 'align-self', 'justify-self', 'grid-area'];
+  function doiSvg(goc) {
+    var ds = [];
+    goc.querySelectorAll('svg').forEach(function (sv) {
+      if (sv.closest('[data-qr-from]') && false) return;
+      var r = sv.getBoundingClientRect(); if (!r.width || !r.height) return;
+      var cl = sv.cloneNode(true), goc2 = [sv].concat([].slice.call(sv.querySelectorAll('*'))), moi = [cl].concat([].slice.call(cl.querySelectorAll('*')));
+      goc2.forEach(function (e, i) {
+        var cs = getComputedStyle(e);
+        ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'fill-opacity', 'stroke-opacity', 'stroke-dasharray'].forEach(function (p) {
+          var v = cs.getPropertyValue(p); if (v && v !== 'normal') moi[i].setAttribute(p, v);
+        });
+      });
+      cl.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); cl.setAttribute('width', r.width); cl.setAttribute('height', r.height); cl.removeAttribute('class'); cl.removeAttribute('style'); cl.setAttribute('opacity', '1');
+      var img = new Image(), cs = getComputedStyle(sv);
+      CHEP.forEach(function (p) { img.style.setProperty(p, cs.getPropertyValue(p)); });
+      img.style.width = r.width + 'px'; img.style.height = r.height + 'px'; img.style.maxWidth = 'none';
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(cl));
+      sv.parentNode.insertBefore(img, sv); sv.style.display = 'none'; ds.push([sv, img]);
+    });
+    return ds;
+  }
+  function traSvg(ds) { ds.forEach(function (x) { x[1].remove(); x[0].style.display = ''; }); }
+  window.chupAnh = function () {
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    var el = document.querySelector(window.GY_KHUNG); var t = el.style.transform;
+    document.body.classList.add('exporting'); el.style.transform = 'none';
+    var anh = doiSvg(el);
+    /* dòng tên tiếng Trung để trống thì không in ra */
+    var an = [].slice.call(el.querySelectorAll('.zhname')).filter(function (z) { return ![].some.call(z.querySelectorAll('[contenteditable]'), function (c) { return c.textContent.trim(); }); });
+    an.forEach(function (z) { z.style.visibility = 'hidden'; });
+    var xong = function () { an.forEach(function (z) { z.style.visibility = ''; }); traSvg(anh); el.style.transform = t; document.body.classList.remove('exporting'); };
+    var choAnh = Promise.all(anh.map(function (x) { return x[1].decode ? x[1].decode().catch(function () { }) : null; }));
+    return Promise.all([document.fonts ? document.fonts.ready : null, choAnh]).then(function () {
+      return html2canvas(el, { scale: 2, useCORS: true, backgroundColor: null, logging: false });
+    }).then(function (cv) { xong(); return new Promise(function (r) { cv.toBlob(r, 'image/png'); }); }, function (e) { xong(); throw e; });
+  };
+})();
+</script>
+</body>
+</html>

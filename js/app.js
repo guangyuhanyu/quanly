@@ -279,24 +279,72 @@ function duLieuPNG(L, k, mau, opt) {
     khoa_sau: opt.khoaSau ? (t.theoGio ? `${gioChu(opt.soBuoiSau * t.tl, zh)}${zh ? '：' : ': '}${money(opt.hpSau)}` : zh ? `${opt.soBuoiSau} 次课：${money(opt.hpSau)}` : `${opt.soBuoiSau} buổi: ${money(opt.hpSau)}`) : '',
   };
 }
+/* ===== XUẤT PNG (bản 8.1): 5 mẫu mới của Thầy, tự điền dữ liệu; bản 中文 của mẫu 01/02 dùng mẫu cũ ===== */
+const MAU_PNG = [
+  { id: '01', ten: 'Thông tin lớp', file: 'thong-tin-lop' },
+  { id: '02', ten: 'Theo dõi buổi & học phí', file: 'theo-doi-khoa-hoc' },
+  { id: '03', ten: 'Xác nhận học phí', file: 'xac-nhan-hoc-phi' },
+  { id: '04', ten: 'Thông báo', file: 'thong-bao' },
+  { id: '05', ten: 'Giấy chứng nhận', file: 'chung-nhan' },
+];
+const thuNgay = ymd => ymd ? `${['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'][s2d(ymd).getDay()]}, ${ngayVN(ymd)}` : '';
+function duLieuMauMoi(L, k, st) {
+  const t = tk(k), cong = typeof congPNG === 'function' ? congPNG(L) : null, hv = hvCuaLop(L.id);
+  const pngVi = (m) => duLieuPNG(L, k, m, { ...st, lang: 'vi' });
+  const dc = cong ? { url: cong.dia_chi, ma: cong.ma } : {};
+  const buoiK = S.buoi_hoc.filter(b => b.khoa_id === k.id).sort(soBuoi);
+  if (st.mau === '01') { const x = pngVi('01'); return { cong, k: { lop: x.lop, hv: x.so_hv, bd: x.ngay_bd, sb: x.so_buoi, tl: x.tai_lieu, hp: x.hoc_phi, tt: x.tinh_trang, ...dc } }; }
+  if (st.mau === '02') { const x = pngVi('02'); return { cong, tong: t.tong, k: { lop: x.lop, td: x.trinh_do, ngay: x.ngay_list, da: x.tong, con: x.con_lai, hp: x.hoc_phi, tt: x.tinh_trang, hpt: x.khoa_sau || '—', ...dc } }; }
+  if (st.mau === '03') {
+    const tt = (S.thanh_toan || []).find(x => x.id === st.tt) || {};
+    const cuoi = buoiK.length ? buoiK[buoiK.length - 1].ngay : null, nhom = L.loai === 'nhom' || hv.length > 1;
+    const ten = h => h.ho_ten || h.ten_goi;
+    return { cong, chips: { lop: nhom ? 1 : 0, tt: /mặt/i.test(tt.hinh_thuc || '') ? 1 : 0 }, soTien: tt.so_tien || k.hoc_phi || 0, du: st.du,
+      k: { so: tt.ma || '', ngay: tt.ngay ? ngayVN(tt.ngay) : ngayVN(homNay()), hv: hv.length ? ten(hv[0]) : '', shv: nhom ? String(hv.length) : '', nhom: nhom ? hv.map(ten).join(', ') : '',
+        lop: [L.ten, k.giao_trinh].filter(Boolean).join(' · '), sb: luongChu(t, t.tong), tg: k.ngay_bat_dau ? `Từ ${ngayVN(k.ngay_bat_dau)}${cuoi && cuoi > k.ngay_bat_dau ? ` đến ${ngayVN(cuoi)}` : ''}` : '', gc: tt.ghi_chu || '', ...dc } };
+  }
+  if (st.mau === '04') {
+    const c = typeof ctxTin === 'function' ? ctxTin(L, null) : null, hn = homNay();
+    let rows = null;
+    if (st.loai === 'le' || st.loai === 'tet') {
+      const o = (typeof dsOff === 'function' ? dsOff() : []).filter(x => (x.den || x.tu) >= hn).sort((a, b) => a.tu < b.tu ? -1 : 1)[0];
+      if (o) { const den = o.den || o.tu, lai = S.buoi_hoc.filter(b => b.lop_id === L.id && b.ngay > den && b.trang_thai === 'du_kien').sort(soBuoi)[0];
+        rows = [['Dịp', o.ten || ''], ['Nghỉ từ', thuNgay(o.tu)], ['Đến hết', thuNgay(den)], ['Học lại', thuNgay(lai ? lai.ngay : congNgay(den, 1))]]; }
+    } else if (st.loai === 'doi') rows = [['Lớp', L.ten], ['Lịch cũ', k.lich_hoc || '…'], ['Lịch mới', '…'], ['Áp dụng', 'Từ ngày …']];
+    else if (st.loai === 'kt') { const sau = S.buoi_hoc.filter(b => b.lop_id === L.id && b.ngay >= hn && b.trang_thai === 'du_kien').sort(soBuoi)[0];
+      rows = [['Lớp', L.ten], ['Ngày', sau ? thuNgay(sau.ngay) : '…'], ['Giờ', sau && sau.gio_bat_dau ? sau.gio_bat_dau.slice(0, 5) : '…'], ['Nội dung', '…']]; }
+    return { loai: st.loai, rows, xh: c ? { G: c.G, g: c.g, X: c.X, Xh: c.Xh } : null };
+  }
+  /* 05 · giấy chứng nhận */
+  const h = hv.find(x => x.id === st.hv) || hv[0] || {}, daDay = buoiK.filter(b => b.trang_thai === 'da_day'), d = new Date();
+  return { k: { so: `GY-${d.getFullYear()}-${String(h.id || 0).padStart(3, '0')}`, ten: h.ho_ten || '', khoa: k.giao_trinh || trinhDoCua(L, k) || L.ten,
+    tu: k.ngay_bat_dau ? ngayVN(k.ngay_bat_dau) : '', den: daDay.length ? ngayVN(daDay[daDay.length - 1].ngay) : '', sb: t.theoGio ? gioChu(t.daPhut) : String(t.daHoc),
+    ngay: `Ngày ${d.getDate()} tháng ${d.getMonth() + 1} năm ${d.getFullYear()}` } };
+}
 function moXuatPNG(lopId, mau) {
   const L = lopTheoId(lopId); const ks = khoaCuaLop(lopId).reverse();
   if (!ks.length) { toast('Lớp chưa có khoá học', 'loi'); return; }
-  const k0 = khoaTheoId(CHON_KHOA[lopId]) || khoaHienTai(lopId);
-  const t0 = tk(k0);
-  const st = { mau, lang: L.ngon_ngu === 'zh' ? 'zh' : 'vi', khoa: k0.id, noiDung: false, khoaSau: t0.conLai <= nguongGiaHan(), soBuoiSau: k0.so_buoi, hpSau: k0.hoc_phi };
+  const k0 = khoaTheoId(CHON_KHOA[lopId]) || khoaHienTai(lopId), t0 = tk(k0), hv = hvCuaLop(lopId);
+  const ttCua = kid => (S.thanh_toan || []).filter(x => x.khoa_id === kid).sort((a, b) => a.ngay < b.ngay ? 1 : -1);
+  const st = { mau, lang: L.ngon_ngu === 'zh' ? 'zh' : 'vi', khoa: k0.id, noiDung: false, khoaSau: t0.conLai <= nguongGiaHan(), soBuoiSau: k0.so_buoi, hpSau: k0.hoc_phi,
+    tt: (ttCua(k0.id)[0] || {}).id, du: t0.conNo <= 0, loai: 'le', hv: (hv[0] || {}).id };
+  const optTT = kid => { const ds = ttCua(kid); return ds.length ? ds.map(x => `<option value="${x.id}">${ngayVN(x.ngay)} · ${tien(x.so_tien)}${x.hinh_thuc ? ' · ' + esc(x.hinh_thuc) : ''}</option>`).join('') : '<option value="">Khoá này chưa ghi khoản thanh toán</option>'; };
   const { nen } = moHop({
     tieuDe: `Xuất PNG – ${esc(L.ten)}`, rong: true,
     noiDung: `<div class="xuat-png">
       <aside class="xp-ben">
-        <div class="phan-doan rong"><button data-xp="mau" data-v="01">PNG 01 · Thông tin lớp</button><button data-xp="mau" data-v="02">PNG 02 · Buổi học & học phí</button></div>
-        <div class="phan-doan rong"><button data-xp="lang" data-v="vi">Tiếng Việt</button><button data-xp="lang" data-v="zh">中文</button></div>
-        <label>Khoá<select data-xp-in="khoa">${ks.map(k => `<option value="${k.id}" ${k.id === k0.id ? 'selected' : ''}>${k.ma} · ${luongNgan(tk(k), tk(k).daHoc)}/${luongNgan(tk(k), tk(k).tong)}${tk(k).theoGio ? '' : ' buổi'}</option>`).join('')}</select></label>
+        <div class="xp-mau">${MAU_PNG.map(m => `<button data-xp="mau" data-v="${m.id}"><b>${m.id}</b>${m.ten}</button>`).join('')}</div>
+        <div data-chi="01 02" class="phan-doan rong"><button data-xp="lang" data-v="vi">Tiếng Việt</button><button data-xp="lang" data-v="zh">中文 (mẫu cũ)</button></div>
+        <label data-chi="01 02 03 05">Khoá<select data-xp-in="khoa">${ks.map(k => `<option value="${k.id}" ${k.id === k0.id ? 'selected' : ''}>${k.ma} · ${luongNgan(tk(k), tk(k).daHoc)}/${luongNgan(tk(k), tk(k).tong)}${tk(k).theoGio ? '' : ' buổi'}</option>`).join('')}</select></label>
         <div data-chi="02">
           <label class="hop-chon-dong"><input type="checkbox" data-xp-in="khoaSau" ${st.khoaSau ? 'checked' : ''}> Báo học phí khoá tiếp theo</label>
           <div class="luoi-form" data-khoa-sau>${t0.theoGio ? `<label>Số giờ<input data-xp-in="gioSau" inputmode="decimal" value="${gioO(st.soBuoiSau * t0.tl)}"></label>` : `<label>Số buổi<input type="number" data-xp-in="soBuoiSau" value="${st.soBuoiSau}"></label>`}<label>Học phí<input data-so data-xp-in="hpSau" value="${st.hpSau}"></label></div>
         </div>
-        <p class="mo nho">Có thể bấm thẳng vào ảnh bên phải để sửa chữ trước khi tải.</p>
+        <div data-chi="03"><label>Khoản thanh toán<select data-xp-in="tt" data-chuoi>${optTT(k0.id)}</select></label>
+          <label class="hop-chon-dong"><input type="checkbox" data-xp-in="du" ${st.du ? 'checked' : ''}> Đóng dấu “Đã nhận đủ”</label></div>
+        <label data-chi="04">Loại thông báo<select data-xp-in="loai" data-chuoi><option value="le">Nghỉ lễ</option><option value="tet">Nghỉ Tết</option><option value="doi">Đổi lịch học</option><option value="kt">Lịch kiểm tra</option></select></label>
+        <label data-chi="05">Học viên<select data-xp-in="hv">${hv.length ? hv.map(h => `<option value="${h.id}">${esc(h.ho_ten || h.ten_goi)}</option>`).join('') : '<option value="">Lớp chưa có học viên</option>'}</select></label>
+        <p class="mo nho">Bấm thẳng vào ảnh bên phải để sửa hoặc thêm chữ trước khi tải (ví dụ tên tiếng Trung, lời nhắn).</p>
         <button class="nut chinh rong" data-xp="tai">⤓ Tải ảnh PNG</button>
         <button class="nut rong" data-xp="chep">⧉ Sao chép ảnh (dán vào Zalo)</button>
         <p class="mo nho" id="xp-tt"></p>
@@ -305,13 +353,19 @@ function moXuatPNG(lopId, mau) {
     </div>`,
     khiMo: (n) => {
       const khung = $('#xp-khung', n);
+      const cu = () => st.lang === 'zh' && (st.mau === '01' || st.mau === '02');
       const nap = () => {
         $$('[data-xp=mau]', n).forEach(b => b.classList.toggle('on', b.dataset.v === st.mau));
         $$('[data-xp=lang]', n).forEach(b => b.classList.toggle('on', b.dataset.v === st.lang));
-        $('[data-chi="02"]', n).style.display = st.mau === '02' ? '' : 'none';
+        $$('[data-chi]', n).forEach(x => { x.style.display = x.dataset.chi.split(' ').includes(st.mau) ? '' : 'none'; });
         $('[data-khoa-sau]', n).style.display = st.khoaSau ? '' : 'none';
-        const src = `templates/png${st.mau}.html?v=7.1`;
-        const dien = () => { const w = khung.contentWindow; if (!w.dien) return setTimeout(dien, 60); w.dien(duLieuPNG(L, khoaTheoId(st.khoa), st.mau, st), st.lang); setTimeout(() => { khung.style.height = w.document.documentElement.scrollHeight + 'px'; }, 120); };
+        const src = cu() ? `templates/png${st.mau}.html?v=7.1` : `templates/m${st.mau}.html?v=8.2`;
+        const dien = () => {
+          const w = khung.contentWindow; if (!w || !w.dien) return setTimeout(dien, 60);
+          const k = khoaTheoId(st.khoa);
+          if (cu()) w.dien(duLieuPNG(L, k, st.mau, st), st.lang); else w.dien(duLieuMauMoi(L, k, st));
+          setTimeout(() => { try { khung.style.height = w.document.documentElement.scrollHeight + 'px'; } catch (e) { } }, 200);
+        };
         if (!khung.src.endsWith(src)) { khung.onload = dien; khung.src = src; } else dien();
       };
       n.addEventListener('click', async e => {
@@ -320,7 +374,9 @@ function moXuatPNG(lopId, mau) {
         if (a === 'mau' || a === 'lang') { st[a] = b.dataset.v; nap(); return; }
         const ttEl = $('#xp-tt', n); b.disabled = true; ttEl.textContent = 'Đang tạo ảnh…';
         try {
-          const ten = `${st.mau === '01' ? 'thong-tin-lop' : 'theo-doi-buoi-hoc'}-${L.ten.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}${st.lang === 'zh' ? '-zh' : ''}.png`;
+          const m = MAU_PNG.find(x => x.id === st.mau), hvc = (hvCuaLop(L.id).find(h => h.id === st.hv) || {});
+          const goc = st.mau === '05' && hvc.ho_ten ? hvc.ho_ten : L.ten;
+          const ten = `${m.file}${st.mau === '04' ? '-' + st.loai : ''}-${goc.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}${cu() ? '-zh' : ''}.png`;
           if (a === 'tai') { const blob = await khung.contentWindow.chupAnh(); taiFile(blob, ten, 'image/png'); ttEl.textContent = 'Đã tải ảnh ✓'; }
           else {
             // Safari cần gọi clipboard.write ngay trong cú bấm, ảnh truyền vào dạng Promise
@@ -332,11 +388,16 @@ function moXuatPNG(lopId, mau) {
         } catch (err) { ttEl.textContent = 'Lỗi tạo ảnh: ' + err.message; console.error(err); }
         finally { b.disabled = false; }
       });
-      $$('[data-xp-in]', n).forEach(inp => inp.addEventListener(inp.type === 'checkbox' ? 'change' : 'input', () => {
+      $$('[data-xp-in]', n).forEach(inp => inp.addEventListener(inp.type === 'checkbox' || inp.tagName === 'SELECT' ? 'change' : 'input', () => {
         const k = inp.dataset.xpIn;
         if (k === 'gioSau') { const g = docGio(inp.value), kk = khoaTheoId(st.khoa); if (g > 0) st.soBuoiSau = g / (kk.thoi_luong_phut || 90); nap(); return; }
-        st[k] = inp.type === 'checkbox' ? inp.checked : inp.dataset.so != null ? Number(inp.value.replace(/\D/g, '')) : Number(inp.value);
-        if (k === 'khoa') { const kk = khoaTheoId(st.khoa); st.soBuoiSau = kk.so_buoi; st.hpSau = kk.hoc_phi; const os = $('[data-xp-in=soBuoiSau]', n), og = $('[data-xp-in=gioSau]', n); if (os) os.value = kk.so_buoi; if (og) og.value = gioO(kk.so_buoi * (kk.thoi_luong_phut || 90)); $('[data-xp-in=hpSau]', n).value = NF.format(kk.hoc_phi); }
+        st[k] = inp.type === 'checkbox' ? inp.checked : inp.dataset.chuoi != null ? inp.value : inp.dataset.so != null ? Number(inp.value.replace(/\D/g, '')) : Number(inp.value);
+        if (k === 'tt') st.tt = Number(inp.value) || null;
+        if (k === 'khoa') {
+          const kk = khoaTheoId(st.khoa); st.soBuoiSau = kk.so_buoi; st.hpSau = kk.hoc_phi; st.du = tk(kk).conNo <= 0;
+          const os = $('[data-xp-in=soBuoiSau]', n), og = $('[data-xp-in=gioSau]', n); if (os) os.value = kk.so_buoi; if (og) og.value = gioO(kk.so_buoi * (kk.thoi_luong_phut || 90)); $('[data-xp-in=hpSau]', n).value = NF.format(kk.hoc_phi);
+          const s = $('[data-xp-in=tt]', n); s.innerHTML = optTT(kk.id); st.tt = (ttCua(kk.id)[0] || {}).id; $('[data-xp-in=du]', n).checked = st.du;
+        }
         nap();
       }));
       ganOTien(n);
