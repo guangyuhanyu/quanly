@@ -1857,3 +1857,7 @@ body.ngam-tranh #main, body.ngam-tranh .thanh-ben, body.ngam-tranh #nav-duoi, bo
 .xp-mau button b { font-family: var(--f-tieu-de); color: var(--nhan); font-size: 15px; min-width: 22px; }
 .xp-mau button.on { border-color: var(--nhan); box-shadow: 0 0 0 2px var(--nhan) inset; background: color-mix(in srgb, var(--nhan) 7%, var(--giay)); }
 @media (max-width: 760px) { .xp-mau { flex-direction: row; flex-wrap: wrap; } .xp-mau button { flex: 1 1 45%; } }
+
+/* xem trước PNG: iframe giữ đúng khổ thiết kế, thu nhỏ bằng transform (8.3) */
+.xp-xem { overflow: auto; justify-content: flex-start; }
+.xp-xem iframe#xp-khung { max-width: none !important; min-height: 0; transform-origin: 0 0; flex: none; }

@@ -21,7 +21,7 @@ const STYLE = {
   'don-hoang': { ten: 'Đôn Hoàng', zh: '敦煌', icon: 'khoi', nhan: '#A8432F', phu: '#F4E3C3', phuDo: .42, tron: 'normal', menu: 'sang',
     tranh: [{ ten: 'Mây vàng', pc: 'don-hoang-may', dt: 'don-hoang-phi-thien', vtDt: '50% 30%' }, { ten: 'Rồng mây', pc: 'don-hoang-rong', dt: 'don-hoang-phi-thien', vtDt: '50% 30%' }] },
   'pastel': { ten: 'Pastel dễ thương', zh: '可爱', icon: 'goc', nhan: '#C0587A', phu: '#FFF6E0', phuDo: 0, tron: 'color', menu: 'sang',
-    tranh: [{ ten: 'Đồng hoa', pc: 'pastel-dong-hoa', dt: 'pastel-dong-hoa', coPc: 'auto 100%', vtPc: '50% 100%', vtDt: '50% 100%' }] },
+    tranh: [{ ten: 'Đồng hoa', pc: 'pastel-dong-hoa', dt: 'pastel-dong-hoa', vtPc: '50% 100%', vtDt: '50% 100%' }] },
   'hien-dai': { ten: 'Đơn giản hiện đại', zh: '简约', icon: 'goc', nhan: '#2F5D86', phu: '#FFFFFF', phuDo: .25, tron: 'normal', menu: 'sang',
     tranh: [{ ten: 'Mảng màu', pc: 'hien-dai', dt: 'hien-dai' }] },
 };

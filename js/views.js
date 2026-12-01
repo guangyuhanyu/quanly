@@ -536,6 +536,7 @@ function moFormLop(id) {
         <label>Thầy tự xưng<select name="_xh_tu">${TU_CHON.map(([v, t]) => `<option value="${v}" ${x.tu === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
         <label class="hai-cot">Gọi học viên<select name="_xh_goi">${GOI_CHON.map(([v, t]) => `<option value="${v}" ${x.goi === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
         </div><small class="mo">Mọi tin nhắn mẫu của lớp (nhắc học phí, ghi chú buổi học, chúc sinh nhật…) sẽ tự dùng cách xưng hô này.</small></fieldset>`; })() : ''}
+      <label class="ca-dong">Link bài giảng <small class="mo">(dùng trong tin ghim nhóm Zalo & tin chào mừng)</small><input name="_bai_giang" value="${esc(L && typeof linkBaiGiang === 'function' ? (caiDat('bai_giang_lop', {}) || {})[L.id] || '' : '')}" placeholder="${esc(L && typeof linkBaiGiang === 'function' ? linkBaiGiang(L) || 'https://guangyuhanyu.github.io/h2/' : 'https://guangyuhanyu.github.io/h2/')}" inputmode="url" autocomplete="off"></label>
       ${L ? `<label class="hop-chon-dong"><input type="checkbox" name="dang_hoat_dong" ${L.dang_hoat_dong ? 'checked' : ''}> Đang học (bỏ chọn nếu tạm dừng / bảo lưu)</label>` : '<span></span>'}
       <label class="ca-dong">Ghi chú<input name="ghi_chu" value="${esc(L ? L.ghi_chu || '' : '')}"></label>
       <fieldset class="ca-dong"><legend>Học viên trong lớp</legend>
@@ -563,6 +564,7 @@ function moFormLop(id) {
         const row = { ten: f.ten, loai: f.loai, bang_gia_id: f.bang_gia_id ? Number(f.bang_gia_id) : null, trinh_do: f.trinh_do || (bgTheoId(Number(f.bang_gia_id)) || {}).ten || null, ngon_ngu: f.ngon_ngu, mau: f.mau, ghi_chu: f.ghi_chu };
         if (L) row.dang_hoat_dong = f.dang_hoat_dong; else row.dang_hoat_dong = true;
         const lop = await luu('lop', row, L && L.id);
+        { const all = { ...(caiDat('bai_giang_lop', {}) || {}) }, v = (f._bai_giang || '').trim(); if ((all[lop.id] || '') !== v) { if (v) all[lop.id] = v; else delete all[lop.id]; await luuCaiDat('bai_giang_lop', all); } }
         if (f._xh_tu && typeof xhLop === 'function') { const all = { ...(caiDat('xung_ho', {}) || {}) }; all[lop.id] = { tu: f._xh_tu, goi: f._xh_goi || 'ten' }; await luuCaiDat('xung_ho', all); }
         // học viên
         const muon = Object.keys(f).filter(k => k.startsWith('hv_') && k !== 'hv_moi' && f[k]).map(k => Number(k.slice(3)));
@@ -885,7 +887,7 @@ function vCaiDat() {
   return `
   <header class="dau-trang gon"><div><p class="mat-tren">Cấu hình</p><h1>Cài đặt</h1></div></header>
   <div class="luoi-2">
-    <section class="the-giay"><div class="dau-muc"><h2>Bảng giá học phí</h2><button class="nut nho" data-act="bg-them">＋ Dòng</button></div>
+    <section class="the-giay"><div class="dau-muc"><h2>Bảng giá học phí</h2><div class="nhom-nut"><button class="nut nho" data-act="bg-png">⤓ Xuất ảnh bảng học phí</button><button class="nut nho" data-act="bg-them">＋ Dòng</button></div></div>
       <p class="mo nho">Đơn giá tính theo giờ. Khi mở khoá, web gợi ý học phí = đơn giá × số giờ/buổi × số buổi (Thầy vẫn sửa được).</p>
       <table class="bang gon bang-gia"><thead><tr><th>Nhóm</th><th>Tên</th><th>Ghi chú</th><th>Tên tiếng Trung</th><th class="phai">Đơn giá / giờ</th><th></th></tr></thead>
       <tbody>${S.bang_gia.slice().sort((a, b) => a.thu_tu - b.thu_tu).map(b => `<tr data-bg="${b.id}">

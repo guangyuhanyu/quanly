@@ -176,6 +176,7 @@ const HD = {
   'loc-viec': el => { CV.nhom = el.dataset.v; ve(); },
   'hien-xong': () => { CV.hienXong = !CV.hienXong; ve(); },
   'xuat-png': el => moXuatPNG(Number(el.dataset.lop), el.dataset.mau || '02'),
+  'bg-png': () => { const L = S.lop.find(x => khoaCuaLop(x.id).length); if (!L) return toast('Cần có ít nhất 1 lớp có khoá học để mở hộp xuất ảnh', 'canh'); moXuatPNG(L.id, '06'); },
   'bg-them': async () => { await luu('bang_gia', { nhom: 'Khác', ten: 'Mới', don_gia_gio: 0, thu_tu: 99, dang_dung: true }); ve(); },
   'bg-xoa': async el => { if (await hoi('Xoá dòng bảng giá này?', 'Xoá', 'nguy')) { await xoa('bang_gia', Number(el.dataset.id)); ve(); } },
   'tao-ics': async () => { const t = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join(''); await luuCaiDat('ics_token', t); ve(); toast('Đã tạo link lịch'); },
@@ -246,7 +247,7 @@ document.addEventListener('keydown', e => {
 /* ================= XUẤT PNG ================= */
 const TEN_THU_ZH = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 const tienZh = n => new Intl.NumberFormat('en-US').format(Math.round(n || 0)) + ' 越南盾';
-const ngayZh = s => { const [y, m, d] = s.split('-').map(Number); return `${y}年${m}月${d}日`; };
+const ngayZh = s => { if (!s) return ''; const [y, m, d] = s.split('-').map(Number); return `${y}年${m}月${d}日`; };
 function duLieuPNG(L, k, mau, opt) {
   const t = tk(k); const zh = opt.lang === 'zh'; const bg = bgTheoId(L.bang_gia_id);
   const money = zh ? tienZh : tien;
@@ -286,40 +287,59 @@ const MAU_PNG = [
   { id: '03', ten: 'Xác nhận học phí', file: 'xac-nhan-hoc-phi' },
   { id: '04', ten: 'Thông báo', file: 'thong-bao' },
   { id: '05', ten: 'Giấy chứng nhận', file: 'chung-nhan' },
+  { id: '06', ten: 'Bảng học phí', file: 'bang-hoc-phi' },
 ];
+const thuNgayZh = ymd => ymd ? `${ngayZh(ymd)}（星期${'日一二三四五六'[s2d(ymd).getDay()]}）` : '';
 const thuNgay = ymd => ymd ? `${['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'][s2d(ymd).getDay()]}, ${ngayVN(ymd)}` : '';
 function duLieuMauMoi(L, k, st) {
+  const zh = st.lang === 'zh', NG = zh ? ngayZh : ngayVN, TN = zh ? thuNgayZh : thuNgay;
+  if (st.mau === '06') {
+    const dong = nhom => S.bang_gia.filter(b => b.nhom === nhom && b.dang_dung !== false).sort((a, b) => a.thu_tu - b.thu_tu)
+      .map(b => zh ? [b.ten_zh || b.ten, [b.ten, b.mo_ta].filter(Boolean).join(' · '), Number(b.don_gia_gio || 0).toLocaleString('en-US') + ' 越南盾', '／小时'] : [b.ten, b.mo_ta || '', NF.format(b.don_gia_gio) + 'đ', '/giờ']);
+    return { gia: { hsk: dong('HSK 3.0'), gt: dong('Giao tiếp') } };
+  }
   const t = tk(k), cong = typeof congPNG === 'function' ? congPNG(L) : null, hv = hvCuaLop(L.id);
-  const pngVi = (m) => duLieuPNG(L, k, m, { ...st, lang: 'vi' });
+  const pngVi = (m) => duLieuPNG(L, k, m, { ...st, lang: zh ? 'zh' : 'vi' });
   const dc = cong ? { url: cong.dia_chi, ma: cong.ma } : {};
   const buoiK = S.buoi_hoc.filter(b => b.khoa_id === k.id).sort(soBuoi);
-  if (st.mau === '01') { const x = pngVi('01'); return { cong, k: { lop: x.lop, hv: x.so_hv, bd: x.ngay_bd, sb: x.so_buoi, tl: x.tai_lieu, hp: x.hoc_phi, tt: x.tinh_trang, ...dc } }; }
+  if (st.mau === '01') { const x = pngVi('01'); return { cong, gio: t.theoGio, k: { lop: x.lop, hv: x.so_hv, bd: x.ngay_bd, sb: x.so_buoi, tl: x.tai_lieu, hp: x.hoc_phi, tt: x.tinh_trang, ...dc } }; }
   if (st.mau === '02') { const x = pngVi('02'); return { cong, tong: t.tong, k: { lop: x.lop, td: x.trinh_do, ngay: x.ngay_list, da: x.tong, con: x.con_lai, hp: x.hoc_phi, tt: x.tinh_trang, hpt: x.khoa_sau || '—', ...dc } }; }
   if (st.mau === '03') {
     const tt = (S.thanh_toan || []).find(x => x.id === st.tt) || {};
     const cuoi = buoiK.length ? buoiK[buoiK.length - 1].ngay : null, nhom = L.loai === 'nhom' || hv.length > 1;
     const ten = h => h.ho_ten || h.ten_goi;
-    return { cong, chips: { lop: nhom ? 1 : 0, tt: /mặt/i.test(tt.hinh_thuc || '') ? 1 : 0 }, soTien: tt.so_tien || k.hoc_phi || 0, du: st.du,
-      k: { so: tt.ma || '', ngay: tt.ngay ? ngayVN(tt.ngay) : ngayVN(homNay()), hv: hv.length ? ten(hv[0]) : '', shv: nhom ? String(hv.length) : '', nhom: nhom ? hv.map(ten).join(', ') : '',
-        lop: [L.ten, k.giao_trinh].filter(Boolean).join(' · '), sb: luongChu(t, t.tong), tg: k.ngay_bat_dau ? `Từ ${ngayVN(k.ngay_bat_dau)}${cuoi && cuoi > k.ngay_bat_dau ? ` đến ${ngayVN(cuoi)}` : ''}` : '', gc: tt.ghi_chu || '', ...dc } };
+    return { cong, gio: t.theoGio, an: nhom ? [] : ['nhom'], chips: { lop: nhom ? 1 : 0, tt: /mặt/i.test(tt.hinh_thuc || '') ? 1 : 0 }, soTien: tt.so_tien || k.hoc_phi || 0, du: st.du,
+      k: { so: tt.ma || '', ngay: NG(tt.ngay || homNay()), hv: hv.length ? ten(hv[0]) : '', shv: nhom ? String(hv.length) : '', nhom: nhom ? hv.map(ten).join(zh ? '、' : ', ') : '',
+        lop: [L.ten, k.giao_trinh].filter(Boolean).join(' · '), sb: luongChu(t, t.tong, zh), tg: k.ngay_bat_dau ? (zh ? `${NG(k.ngay_bat_dau)}${cuoi && cuoi > k.ngay_bat_dau ? ` 至 ${NG(cuoi)}` : ' 起'}` : `Từ ${ngayVN(k.ngay_bat_dau)}${cuoi && cuoi > k.ngay_bat_dau ? ` đến ${ngayVN(cuoi)}` : ''}`) : '', gc: tt.ghi_chu || '', ...dc } };
   }
   if (st.mau === '04') {
     const c = typeof ctxTin === 'function' ? ctxTin(L, null) : null, hn = homNay();
+    const K = zh ? { dip: '放假节日|Dịp', tu: '放假开始|Nghỉ từ', den: '放假结束|Đến hết', lai: '复课日期|Học lại', lop: '班级|Lớp', cu: '原上课时间|Lịch cũ', moi: '新上课时间|Lịch mới', ad: '生效日期|Áp dụng', ngay: '日期|Ngày', gio: '时间|Giờ', nd: '考试内容|Nội dung' }
+      : { dip: 'Dịp', tu: 'Nghỉ từ', den: 'Đến hết', lai: 'Học lại', lop: 'Lớp', cu: 'Lịch cũ', moi: 'Lịch mới', ad: 'Áp dụng', ngay: 'Ngày', gio: 'Giờ', nd: 'Nội dung' };
     let rows = null;
     if (st.loai === 'le' || st.loai === 'tet') {
       const o = (typeof dsOff === 'function' ? dsOff() : []).filter(x => (x.den || x.tu) >= hn).sort((a, b) => a.tu < b.tu ? -1 : 1)[0];
       if (o) { const den = o.den || o.tu, lai = S.buoi_hoc.filter(b => b.lop_id === L.id && b.ngay > den && b.trang_thai === 'du_kien').sort(soBuoi)[0];
-        rows = [['Dịp', o.ten || ''], ['Nghỉ từ', thuNgay(o.tu)], ['Đến hết', thuNgay(den)], ['Học lại', thuNgay(lai ? lai.ngay : congNgay(den, 1))]]; }
-    } else if (st.loai === 'doi') rows = [['Lớp', L.ten], ['Lịch cũ', k.lich_hoc || '…'], ['Lịch mới', '…'], ['Áp dụng', 'Từ ngày …']];
+        rows = [[K.dip, o.ten || ''], [K.tu, TN(o.tu)], [K.den, TN(den)], [K.lai, TN(lai ? lai.ngay : congNgay(den, 1))]]; }
+    } else if (st.loai === 'doi') rows = [[K.lop, L.ten], [K.cu, k.lich_hoc || '…'], [K.moi, '…'], [K.ad, zh ? '…起' : 'Từ ngày …']];
     else if (st.loai === 'kt') { const sau = S.buoi_hoc.filter(b => b.lop_id === L.id && b.ngay >= hn && b.trang_thai === 'du_kien').sort(soBuoi)[0];
-      rows = [['Lớp', L.ten], ['Ngày', sau ? thuNgay(sau.ngay) : '…'], ['Giờ', sau && sau.gio_bat_dau ? sau.gio_bat_dau.slice(0, 5) : '…'], ['Nội dung', '…']]; }
-    return { loai: st.loai, rows, xh: c ? { G: c.G, g: c.g, X: c.X, Xh: c.Xh } : null };
+      rows = [[K.lop, L.ten], [K.ngay, sau ? TN(sau.ngay) : '…'], [K.gio, sau && sau.gio_bat_dau ? sau.gio_bat_dau.slice(0, 5) : '…'], [K.nd, '…']]; }
+    const xh = c ? { G: c.G, g: c.g, X: c.X, Xh: c.Xh } : null;
+    if (!zh) return { loai: st.loai, rows, xh };
+    const VI = { le: 'Lịch học các buổi bị trùng sẽ được Thầy sắp xếp học bù. Chúc Anh/chị/bạn có kỳ nghỉ lễ thật vui và trọn vẹn bên gia đình!',
+      tet: 'Cảm ơn Anh/chị/bạn đã đồng hành cùng Guangyu Hanyu trong năm qua. Chúc Anh/chị/bạn và gia đình năm mới an khang, vạn sự như ý, học tiếng Trung ngày càng tiến bộ!',
+      doi: 'Mong Anh/chị/bạn thông cảm và sắp xếp thời gian giúp Thầy. Nếu lịch mới chưa phù hợp, Anh/chị/bạn nhắn Thầy qua Zalo để mình cùng trao đổi nhé.',
+      kt: 'Bài kiểm tra giúp Anh/chị/bạn tự đánh giá tiến độ học. Anh/chị/bạn ôn lại từ vựng và mẫu câu trước buổi kiểm tra nhé. Chúc Anh/chị/bạn làm bài thật tốt!' };
+    const ZH = { le: '与假期重合的课程，老师会另行安排补课。祝您节日快乐，与家人共度美好假期！', tet: '感谢您在过去一年里与光余汉语一路同行。祝您和家人新年安康、万事如意，汉语学习更上一层楼！',
+      doi: '感谢您的理解与配合。如新时间不方便，请通过Zalo联系老师，我们再一起商量。', kt: '考试可以帮助您了解自己的学习进度。请在考试前复习生词和句型，祝您考试顺利！' };
+    let vi = VI[st.loai]; if (xh) vi = vi.replace(/Anh\/chị\/bạn/g, xh.G).replace(/\bThầy\b/g, xh.Xh === 'Thầy' ? 'Thầy' : xh.X).replace(/(^|[.!?]\s+)([a-zà-ỹđ])/g, (m, a, b) => a + b.toUpperCase());
+    return { loai: st.loai, rows, note: ZH[st.loai], noteVi: vi };
   }
   /* 05 · giấy chứng nhận */
   const h = hv.find(x => x.id === st.hv) || hv[0] || {}, daDay = buoiK.filter(b => b.trang_thai === 'da_day'), d = new Date();
-  return { k: { so: `GY-${d.getFullYear()}-${String(h.id || 0).padStart(3, '0')}`, ten: h.ho_ten || '', khoa: k.giao_trinh || trinhDoCua(L, k) || L.ten,
-    tu: k.ngay_bat_dau ? ngayVN(k.ngay_bat_dau) : '', den: daDay.length ? ngayVN(daDay[daDay.length - 1].ngay) : '', sb: t.theoGio ? gioChu(t.daPhut) : String(t.daHoc),
-    ngay: `Ngày ${d.getDate()} tháng ${d.getMonth() + 1} năm ${d.getFullYear()}` } };
+  return { gio: t.theoGio, k: { so: `GY-${d.getFullYear()}-${String(h.id || 0).padStart(3, '0')}`, ten: h.ho_ten || '', khoa: k.giao_trinh || trinhDoCua(L, k) || L.ten,
+    tu: k.ngay_bat_dau ? NG(k.ngay_bat_dau) : '', den: daDay.length ? NG(daDay[daDay.length - 1].ngay) : (buoiK.length ? NG(buoiK[buoiK.length - 1].ngay) : ''), sb: t.theoGio ? gioChu(t.daPhut, zh) : String(t.daHoc),
+    ngay: zh ? `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日` : `Ngày ${d.getDate()} tháng ${d.getMonth() + 1} năm ${d.getFullYear()}` } };
 }
 function moXuatPNG(lopId, mau) {
   const L = lopTheoId(lopId); const ks = khoaCuaLop(lopId).reverse();
@@ -334,7 +354,7 @@ function moXuatPNG(lopId, mau) {
     noiDung: `<div class="xuat-png">
       <aside class="xp-ben">
         <div class="xp-mau">${MAU_PNG.map(m => `<button data-xp="mau" data-v="${m.id}"><b>${m.id}</b>${m.ten}</button>`).join('')}</div>
-        <div data-chi="01 02" class="phan-doan rong"><button data-xp="lang" data-v="vi">Tiếng Việt</button><button data-xp="lang" data-v="zh">中文 (mẫu cũ)</button></div>
+        <div class="phan-doan rong"><button data-xp="lang" data-v="vi">Tiếng Việt</button><button data-xp="lang" data-v="zh">中文 + tiếng Việt</button></div>
         <label data-chi="01 02 03 05">Khoá<select data-xp-in="khoa">${ks.map(k => `<option value="${k.id}" ${k.id === k0.id ? 'selected' : ''}>${k.ma} · ${luongNgan(tk(k), tk(k).daHoc)}/${luongNgan(tk(k), tk(k).tong)}${tk(k).theoGio ? '' : ' buổi'}</option>`).join('')}</select></label>
         <div data-chi="02">
           <label class="hop-chon-dong"><input type="checkbox" data-xp-in="khoaSau" ${st.khoaSau ? 'checked' : ''}> Báo học phí khoá tiếp theo</label>
@@ -344,7 +364,7 @@ function moXuatPNG(lopId, mau) {
           <label class="hop-chon-dong"><input type="checkbox" data-xp-in="du" ${st.du ? 'checked' : ''}> Đóng dấu “Đã nhận đủ”</label></div>
         <label data-chi="04">Loại thông báo<select data-xp-in="loai" data-chuoi><option value="le">Nghỉ lễ</option><option value="tet">Nghỉ Tết</option><option value="doi">Đổi lịch học</option><option value="kt">Lịch kiểm tra</option></select></label>
         <label data-chi="05">Học viên<select data-xp-in="hv">${hv.length ? hv.map(h => `<option value="${h.id}">${esc(h.ho_ten || h.ten_goi)}</option>`).join('') : '<option value="">Lớp chưa có học viên</option>'}</select></label>
-        <p class="mo nho">Bấm thẳng vào ảnh bên phải để sửa hoặc thêm chữ trước khi tải (ví dụ tên tiếng Trung, lời nhắn).</p>
+        <p class="mo nho">Bấm thẳng vào chữ trong ảnh xem trước để sửa hoặc thêm trước khi tải (ví dụ tên tiếng Trung, lời nhắn).</p>
         <button class="nut chinh rong" data-xp="tai">⤓ Tải ảnh PNG</button>
         <button class="nut rong" data-xp="chep">⧉ Sao chép ảnh (dán vào Zalo)</button>
         <p class="mo nho" id="xp-tt"></p>
@@ -353,18 +373,29 @@ function moXuatPNG(lopId, mau) {
     </div>`,
     khiMo: (n) => {
       const khung = $('#xp-khung', n);
-      const cu = () => st.lang === 'zh' && (st.mau === '01' || st.mau === '02');
+      const cu = () => false;
+      /* khung xem trước luôn rộng đúng khổ thiết kế (ảnh xuất ra không bị bóp trên điện thoại), rồi thu nhỏ cho vừa màn hình */
+      const dinhCo = w => {
+        try {
+          const vo = khung.parentElement, rong = w.GY_RONG ? w.GY_RONG + 32 : 800;
+          khung.style.width = rong + 'px';
+          const cao = w.document.documentElement.scrollHeight; khung.style.height = cao + 'px';
+          const ti = Math.min(1, (vo.clientWidth - 32) / rong);
+          khung.style.transform = `scale(${ti})`; khung.style.marginBottom = `${-(1 - ti) * cao}px`; khung.style.marginRight = `${-(1 - ti) * rong}px`;
+        } catch (e) { }
+      };
+      window.addEventListener('resize', () => { try { dinhCo(khung.contentWindow); } catch (e) { } });
       const nap = () => {
         $$('[data-xp=mau]', n).forEach(b => b.classList.toggle('on', b.dataset.v === st.mau));
         $$('[data-xp=lang]', n).forEach(b => b.classList.toggle('on', b.dataset.v === st.lang));
         $$('[data-chi]', n).forEach(x => { x.style.display = x.dataset.chi.split(' ').includes(st.mau) ? '' : 'none'; });
         $('[data-khoa-sau]', n).style.display = st.khoaSau ? '' : 'none';
-        const src = cu() ? `templates/png${st.mau}.html?v=7.1` : `templates/m${st.mau}.html?v=8.2`;
+        const src = `templates/m${st.mau}${st.lang === 'zh' ? 'z' : ''}.html?v=8.5`;
         const dien = () => {
           const w = khung.contentWindow; if (!w || !w.dien) return setTimeout(dien, 60);
           const k = khoaTheoId(st.khoa);
           if (cu()) w.dien(duLieuPNG(L, k, st.mau, st), st.lang); else w.dien(duLieuMauMoi(L, k, st));
-          setTimeout(() => { try { khung.style.height = w.document.documentElement.scrollHeight + 'px'; } catch (e) { } }, 200);
+          setTimeout(() => dinhCo(w), 250);
         };
         if (!khung.src.endsWith(src)) { khung.onload = dien; khung.src = src; } else dien();
       };
@@ -376,7 +407,7 @@ function moXuatPNG(lopId, mau) {
         try {
           const m = MAU_PNG.find(x => x.id === st.mau), hvc = (hvCuaLop(L.id).find(h => h.id === st.hv) || {});
           const goc = st.mau === '05' && hvc.ho_ten ? hvc.ho_ten : L.ten;
-          const ten = `${m.file}${st.mau === '04' ? '-' + st.loai : ''}-${goc.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}${cu() ? '-zh' : ''}.png`;
+          const ten = `${m.file}${st.mau === '04' ? '-' + st.loai : ''}${st.lang === 'zh' ? '-zh' : ''}-${goc.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png`;
           if (a === 'tai') { const blob = await khung.contentWindow.chupAnh(); taiFile(blob, ten, 'image/png'); ttEl.textContent = 'Đã tải ảnh ✓'; }
           else {
             // Safari cần gọi clipboard.write ngay trong cú bấm, ảnh truyền vào dạng Promise

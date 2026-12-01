@@ -142,6 +142,7 @@
   .toolbar{display:none!important}
   html,body{background:transparent!important}
   body{padding:0!important}
+  .sheet{margin-top:0!important}
 </style>
 </head>
 <body>
@@ -224,7 +225,7 @@
   <div class="foot"><p>GUANGYU HANYU · 光余汉语 · guangyuhanyu@gmail.com</p></div>
 </div></div>
 <script src="vendor/qrcode-gen.js"></script>
-<script src="vendor/html2canvas.min.js"></script>
+<script src="../vendor/modern-screenshot.js?v=7.1"></script>
 <script>/* ===== Guangyu Hanyu · công cụ chung: điền sẵn từ đường link, mã QR theo dõi lớp, xuất ảnh PNG ===== */
 (function(){
   // 1) Điền sẵn thông tin từ đường link: ...html?lop=HSK2-Nhung&ma=ABCD-2345
@@ -279,21 +280,55 @@
   };
 })();
 </script>
-<script>window.GY_KHUNG='.sheet';
+<script>window.GY_KHUNG='.sheet';window.GY_RONG=700;
 /* ===== cầu nối với web quản lý: dien(d) điền dữ liệu, chupAnh() trả ảnh PNG (Blob) ===== */
 (function () {
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  /* viết hoa chữ đầu câu sau khi thay cách xưng hô */
+  function hoaDau(t) { return t.replace(/(^|[.!?…]\s+)([a-zà-ỹđ])/g, function (m, a, b) { return a + b.toUpperCase(); }); }
+  /* ảnh thông báo khổ cố định: chữ dài thì thu nhỏ để thẻ không đè lên chữ ký, tiêu đề không đè hình hạc */
+  function vuaKhung() {
+    var post = document.getElementById('post'); if (!post) return;
+    var card = post.querySelector('.card'), sig = post.querySelector('.sig'), vi = post.querySelector('.vi'), crane = post.querySelector('.crane');
+    if (vi) { vi.style.fontSize = ''; var c = 52; while (crane && vi.offsetLeft + vi.scrollWidth > crane.offsetLeft + 40 && c > 36) { c -= 2; vi.style.fontSize = c + 'px'; } }
+    if (!card || !sig) return;
+    var note = card.querySelector('.note'), vs = card.querySelectorAll('.v'), ks = card.querySelectorAll('.k');
+    card.style.top = ''; if (note) note.style.fontSize = ''; [].forEach.call(vs, function (e) { e.style.fontSize = ''; }); [].forEach.call(ks, function (e) { e.style.fontSize = ''; });
+    var tran = function () { return card.offsetTop + card.offsetHeight > sig.offsetTop - 28; };
+    if (tran()) card.style.top = '548px';
+    var f = 30; while (note && tran() && f > 21) { f -= 1; note.style.fontSize = f + 'px'; }
+    var v = 34; while (tran() && v > 26) { v -= 2; [].forEach.call(vs, function (e) { e.style.fontSize = v + 'px'; }); [].forEach.call(ks, function (e) { e.style.fontSize = Math.round(v * .74) + 'px'; }); }
+  }
   window.dien = function (d) {
     d = d || {}; var k = d.k || {};
     if (d.loai) { var s = document.getElementById('loai'); if (s) { s.value = d.loai; if (typeof dat === 'function') dat(d.loai); } }
-    if (d.rows) { var r = document.getElementById('rows'); if (r) r.innerHTML = d.rows.map(function (x) { return '<span class="k" contenteditable>' + esc(x[0]) + '</span><span class="v" contenteditable>' + esc(x[1]) + '</span>'; }).join(''); }
-    if (d.note != null) { var n = document.getElementById('t-note'); if (n) n.textContent = d.note; }
-    if (d.xh) { var nt = document.getElementById('t-note'); if (nt) nt.textContent = nt.textContent.replace(/Anh\/chị\/bạn/g, d.xh.G).replace(/anh\/chị\/bạn/g, d.xh.g).replace(/\bThầy\b/g, d.xh.Xh === 'Thầy' ? 'Thầy' : d.xh.X); }
+    if (d.rows) { var r = document.getElementById('rows'); if (r) r.innerHTML = d.rows.map(function (x) { var kk = String(x[0]).split('|'); return '<span class="k" contenteditable>' + esc(kk[0]) + (kk[1] ? '<span class="vi-sub">' + esc(kk[1]) + '</span>' : '') + '</span><span class="v" contenteditable>' + esc(x[1]) + '</span>'; }).join(''); }
+    if (d.note != null) { var n = document.getElementById('t-note'); if (n) { n.textContent = d.note; if (d.noteVi) n.insertAdjacentHTML('beforeend', '<span class="vi-sub blk">' + esc(d.noteVi) + '</span>'); } }
+    if (d.xh) { var nt = document.getElementById('t-note'); if (nt) nt.textContent = hoaDau(nt.textContent.replace(/Anh\/chị\/bạn/g, d.xh.G).replace(/anh\/chị\/bạn/g, d.xh.g).replace(/\bThầy\b/g, d.xh.Xh === 'Thầy' ? 'Thầy' : d.xh.X)); }
     Object.keys(k).forEach(function (key) {
       document.querySelectorAll('[data-k="' + key + '"]').forEach(function (el) {
         var v = k[key] == null ? '' : String(k[key]);
         if (el.tagName === 'INPUT') { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); } else el.textContent = v;
       });
+    });
+    /* ẩn dòng không dùng (VD: thành viên nhóm với lớp 1-1) */
+    document.querySelectorAll('.row[data-an]').forEach(function (r) { r.style.display = ''; r.removeAttribute('data-an'); });
+    (d.an || []).forEach(function (key) { document.querySelectorAll('[data-k="' + key + '"]').forEach(function (el) { var r = el.closest('.row'); if (r) { r.style.display = 'none'; r.setAttribute('data-an', ''); } }); });
+    /* lớp tính theo giờ: đổi nhãn "Số buổi" thành "Thời lượng" */
+    document.querySelectorAll('[data-k="sb"]').forEach(function (el) {
+      var r = el.closest('.row'), goc = r ? r.querySelector('.lbl') : el.parentElement; if (!goc) return;
+      var w = document.createTreeWalker(goc, NodeFilter.SHOW_TEXT), n;
+      while ((n = w.nextNode())) {
+        if (n.parentElement.closest('[data-k]')) continue;
+        if (n.__goc == null) n.__goc = n.nodeValue;
+        n.nodeValue = d.gio ? n.__goc.replace('Số buổi', 'Thời lượng').replace('课时数', '学时').replace('课时', '学时') : n.__goc;
+      }
+    });
+    /* bảng học phí: dựng lại các dòng giá từ Bảng giá trong web */
+    if (d.gia) Object.keys(d.gia).forEach(function (nhom) {
+      var tb = document.querySelector('.tbl.' + nhom); if (!tb) return;
+      tb.querySelectorAll('.pr').forEach(function (x) { x.remove(); });
+      tb.insertAdjacentHTML('beforeend', d.gia[nhom].map(function (r) { return '<div class="pr"><span class="nm">' + esc(r[0]) + (r[1] ? '<small>' + esc(r[1]) + '</small>' : '') + '</span><span class="pv"><b contenteditable>' + esc(r[2]) + '</b><i>' + esc(r[3] || '/giờ') + '</i></span></div>'; }).join(''));
     });
     if (d.tong != null) { var t = document.getElementById('tong'); if (t) t.value = d.tong; }
     if (d.chips) Object.keys(d.chips).forEach(function (g) {
@@ -316,45 +351,42 @@
         svg.querySelectorAll('rect').forEach(function (x) { x.setAttribute('fill', '#FFFFFF'); });
       } catch (e) { }
     });
-    try { if (typeof fit === 'function') fit(); } catch (e) { }
+    try { vuaKhung(); if (typeof fit === 'function') fit(); } catch (e) { }
   };
-  /* html2canvas vẽ SVG không ổn định (mất nét, mất màu từ CSS) → tạm thay mỗi SVG bằng ảnh <img> cùng kích thước, chụp xong trả lại */
-  var CHEP = ['position', 'top', 'left', 'right', 'bottom', 'display', 'margin-top', 'margin-right', 'margin-bottom', 'margin-left', 'transform', 'transform-origin', 'opacity', 'z-index', 'vertical-align', 'float', 'flex', 'align-self', 'justify-self', 'grid-area'];
-  function doiSvg(goc) {
-    var ds = [];
-    goc.querySelectorAll('svg').forEach(function (sv) {
-      if (sv.closest('[data-qr-from]') && false) return;
-      var r = sv.getBoundingClientRect(); if (!r.width || !r.height) return;
-      var cl = sv.cloneNode(true), goc2 = [sv].concat([].slice.call(sv.querySelectorAll('*'))), moi = [cl].concat([].slice.call(cl.querySelectorAll('*')));
-      goc2.forEach(function (e, i) {
-        var cs = getComputedStyle(e);
-        ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin', 'opacity', 'fill-opacity', 'stroke-opacity', 'stroke-dasharray'].forEach(function (p) {
-          var v = cs.getPropertyValue(p); if (v && v !== 'normal') moi[i].setAttribute(p, v);
-        });
-      });
-      cl.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); cl.setAttribute('width', r.width); cl.setAttribute('height', r.height); cl.removeAttribute('class'); cl.removeAttribute('style'); cl.setAttribute('opacity', '1');
-      var img = new Image(), cs = getComputedStyle(sv);
-      CHEP.forEach(function (p) { img.style.setProperty(p, cs.getPropertyValue(p)); });
-      img.style.width = r.width + 'px'; img.style.height = r.height + 'px'; img.style.maxWidth = 'none';
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(cl));
-      sv.parentNode.insertBefore(img, sv); sv.style.display = 'none'; ds.push([sv, img]);
-    });
-    return ds;
-  }
-  function traSvg(ds) { ds.forEach(function (x) { x[1].remove(); x[0].style.display = ''; }); }
-  window.chupAnh = function () {
+  /* chụp ảnh bằng modern-screenshot (như mẫu cũ, chạy ổn trên Safari iPhone) */
+  window.chupAnh = async function () {
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    var el = document.querySelector(window.GY_KHUNG); var t = el.style.transform;
-    document.body.classList.add('exporting'); el.style.transform = 'none';
-    var anh = doiSvg(el);
-    /* dòng tên tiếng Trung để trống thì không in ra */
+    var el = document.querySelector(window.GY_KHUNG), t = el.style.transform;
+    var sua = [].slice.call(document.querySelectorAll('[contenteditable]')), tatFont = [];
     var an = [].slice.call(el.querySelectorAll('.zhname')).filter(function (z) { return ![].some.call(z.querySelectorAll('[contenteditable]'), function (c) { return c.textContent.trim(); }); });
+    document.body.classList.add('exporting'); el.style.transform = 'none';
+    try { vuaKhung(); } catch (e) { }
     an.forEach(function (z) { z.style.visibility = 'hidden'; });
-    var xong = function () { an.forEach(function (z) { z.style.visibility = ''; }); traSvg(anh); el.style.transform = t; document.body.classList.remove('exporting'); };
-    var choAnh = Promise.all(anh.map(function (x) { return x[1].decode ? x[1].decode().catch(function () { }) : null; }));
-    return Promise.all([document.fonts ? document.fonts.ready : null, choAnh]).then(function () {
-      return html2canvas(el, { scale: 2, useCORS: true, backgroundColor: null, logging: false });
-    }).then(function (cv) { xong(); return new Promise(function (r) { cv.toBlob(r, 'image/png'); }); }, function (e) { xong(); throw e; });
+    /* dòng tuỳ chọn còn trống (ghi chú, tài liệu) thì không in ra ảnh */
+    var anDong = [].slice.call(el.querySelectorAll('[data-k="gc"],[data-k="tl"]')).filter(function (e) { return !e.textContent.trim(); }).map(function (e) { return e.closest('.row'); }).filter(function (r) { return r && r.style.display !== 'none'; });
+    anDong.forEach(function (r) { r.style.display = 'none'; });
+    sua.forEach(function (e) { e.dataset.ce = e.getAttribute('contenteditable'); e.setAttribute('contenteditable', 'false'); e.setAttribute('spellcheck', 'false'); });
+    try {
+      await document.fonts.ready;
+      await Promise.all([].map.call(document.images, function (i) { return i.complete ? (i.decode ? i.decode().catch(function () { }) : null) : new Promise(function (r) { i.onload = i.onerror = r; }); }));
+      var opt = { scale: el.offsetWidth > 900 ? 2 : 3, backgroundColor: null, type: 'image/png' };
+      var safari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+      if (safari) {
+        /* font Google chia hàng trăm mảnh, Safari nhúng không kịp → lúc chụp chỉ dùng font đặt sẵn trong web; chụp nháp 2 lần cho Safari nạp đủ ảnh */
+        document.querySelectorAll('link[href*="fonts.googleapis"]').forEach(function (l) { l.disabled = true; tatFont.push(l); });
+        await new Promise(function (r) { setTimeout(r, 150); });
+        await modernScreenshot.domToBlob(el, opt);
+        await new Promise(function (r) { setTimeout(r, 200); });
+        await modernScreenshot.domToBlob(el, opt);
+      }
+      return await modernScreenshot.domToBlob(el, opt);
+    } finally {
+      an.forEach(function (z) { z.style.visibility = ''; });
+      anDong.forEach(function (r) { r.style.display = ''; });
+      sua.forEach(function (e) { e.setAttribute('contenteditable', e.dataset.ce || 'true'); });
+      tatFont.forEach(function (l) { l.disabled = false; });
+      el.style.transform = t; document.body.classList.remove('exporting');
+    }
   };
 })();
 </script>
