@@ -310,7 +310,7 @@ function duLieuMauMoi(L, k, st) {
     const ten = h => h.ho_ten || h.ten_goi;
     return { cong, gio: t.theoGio, an: nhom ? [] : ['nhom'], chips: { lop: nhom ? 1 : 0, tt: /mặt/i.test(tt.hinh_thuc || '') ? 1 : 0 }, soTien: tt.so_tien || k.hoc_phi || 0, du: st.du,
       k: { so: tt.ma || '', ngay: NG(tt.ngay || homNay()), hv: hv.length ? ten(hv[0]) : '', shv: nhom ? String(hv.length) : '', nhom: nhom ? hv.map(ten).join(zh ? '、' : ', ') : '',
-        lop: [L.ten, k.giao_trinh].filter(Boolean).join(' · '), sb: luongChu(t, t.tong, zh), tg: k.ngay_bat_dau ? (zh ? `${NG(k.ngay_bat_dau)}${cuoi && cuoi > k.ngay_bat_dau ? ` 至 ${NG(cuoi)}` : ' 起'}` : `Từ ${ngayVN(k.ngay_bat_dau)}${cuoi && cuoi > k.ngay_bat_dau ? ` đến ${ngayVN(cuoi)}` : ''}`) : '', gc: tt.ghi_chu || '', ...dc } };
+        lop: [L.ten, k.giao_trinh].filter(Boolean).join(' · '), sb: luongChu(t, t.tong, zh), tg: k.ngay_bat_dau ? (zh ? `${NG(k.ngay_bat_dau)}${cuoi && cuoi > k.ngay_bat_dau ? ` 至 ${NG(cuoi)}` : ' 起'}` : `Từ ${ngayVN(k.ngay_bat_dau)}${cuoi && cuoi > k.ngay_bat_dau ? ` đến ${ngayVN(cuoi)}` : ''}`) : '', gc: '', ...dc } };
   }
   if (st.mau === '04') {
     const c = typeof ctxTin === 'function' ? ctxTin(L, null) : null, hn = homNay();
@@ -390,7 +390,7 @@ function moXuatPNG(lopId, mau) {
         $$('[data-xp=lang]', n).forEach(b => b.classList.toggle('on', b.dataset.v === st.lang));
         $$('[data-chi]', n).forEach(x => { x.style.display = x.dataset.chi.split(' ').includes(st.mau) ? '' : 'none'; });
         $('[data-khoa-sau]', n).style.display = st.khoaSau ? '' : 'none';
-        const src = `templates/m${st.mau}${st.lang === 'zh' ? 'z' : ''}.html?v=8.5`;
+        const src = `templates/m${st.mau}${st.lang === 'zh' ? 'z' : ''}.html?v=8.6`;
         const dien = () => {
           const w = khung.contentWindow; if (!w || !w.dien) return setTimeout(dien, 60);
           const k = khoaTheoId(st.khoa);
