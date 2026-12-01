@@ -163,7 +163,7 @@ function soLieuThang(th) {
   const dmTop = Object.entries(dm).sort((a, b) => b[1] - a[1])[0];
   return { th, y, m, tu, den, k, nghi, gio, topLop, thuDong, thuSo: thu[thuDong], lopMoi, giaHan, tq, soNgay, tongChi, dmTop, xong: den < hn };
 }
-function soSanh(a, b) { if (!b) return ''; const p = Math.round((a - b) / b * 100); return `<span class="ss ${p >= 0 ? 'len' : 'xuong'}">${p >= 0 ? '▲' : '▼'} ${Math.abs(p)}% so với tháng trước</span>`; }
+function soSanhThang(a, b) { if (!b) return ''; const p = Math.round((a - b) / b * 100); return `<span class="ss ${p >= 0 ? 'len' : 'xuong'}">${p >= 0 ? '▲' : '▼'} ${Math.abs(p)}% so với tháng trước</span>`; }
 function baoCaoThang(th) {
   const d = soLieuThang(th);
   const tr = new Date(d.y, d.m - 2, 1); const tt = soLieuThang(`${tr.getFullYear()}-${pad(tr.getMonth() + 1)}`);
@@ -172,9 +172,9 @@ function baoCaoThang(th) {
   return `<div class="bao-cao" id="bao-cao">
     <div class="bc-dau"><img src="assets/logo.webp" alt=""><div><p class="bc-cn">月度总结 · ${d.y}年${d.m}月</p><h2>Tổng kết tháng ${d.m}/${d.y}</h2><p class="mo">${d.xong ? 'Gửi riêng Thầy Guangyu' : `Tạm tính tới hôm nay (${ngayNgan(homNay())})`}</p></div></div>
     <div class="bc-luoi">
-      <div class="bc-o"><span>Buổi đã dạy</span><b>${d.k.buoi.length}</b><small>${d.gio.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giờ đứng lớp${d.nghi ? ` · ${d.nghi} buổi nghỉ` : ''}</small>${soSanh(d.k.buoi.length, tt.k.buoi.length)}</div>
-      <div class="bc-o"><span>Tiền thực nhận</span><b>${tien(d.k.thucNhan)}</b><small>${d.k.tt.length} lần học viên chuyển khoản</small>${soSanh(d.k.thucNhan, tt.k.thucNhan)}</div>
-      <div class="bc-o"><span>Doanh thu đã dạy</span><b>${tien(d.k.doanhThu)}</b><small>trung bình ${tien(d.k.buoi.length ? d.k.doanhThu / d.k.buoi.length : 0)}/buổi</small>${soSanh(d.k.doanhThu, tt.k.doanhThu)}</div>
+      <div class="bc-o"><span>Buổi đã dạy</span><b>${d.k.buoi.length}</b><small>${d.gio.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giờ đứng lớp${d.nghi ? ` · ${d.nghi} buổi nghỉ` : ''}</small>${soSanhThang(d.k.buoi.length, tt.k.buoi.length)}</div>
+      <div class="bc-o"><span>Tiền thực nhận</span><b>${tien(d.k.thucNhan)}</b><small>${d.k.tt.length} lần học viên chuyển khoản</small>${soSanhThang(d.k.thucNhan, tt.k.thucNhan)}</div>
+      <div class="bc-o"><span>Doanh thu đã dạy</span><b>${tien(d.k.doanhThu)}</b><small>trung bình ${tien(d.k.buoi.length ? d.k.doanhThu / d.k.buoi.length : 0)}/buổi</small>${soSanhThang(d.k.doanhThu, tt.k.doanhThu)}</div>
       <div class="bc-o"><span>Lớp mới · gia hạn</span><b>${d.lopMoi} · ${d.giaHan}</b><small>${d.thuSo ? `dạy nhiều nhất vào ${THU[d.thuDong]} (${d.thuSo} buổi)` : ''}</small></div>
     </div>
     <div class="bc-hai">

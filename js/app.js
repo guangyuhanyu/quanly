@@ -143,7 +143,7 @@ const HD = {
   'ct-bo-loc': () => { CT.locDm = null; ve(); },
   'ct-cai': () => moCaiCT(),
   'ct-du-chi': () => moDuChi(),
-  'ct-xem-thang': el => { CT.thang = el.dataset.th; },
+  'ct-xem-thang': el => { CT.thang = el.dataset.th; if (location.hash !== '#/chi-tieu') location.hash = '#/chi-tieu'; else ve(); },
   'lich-loai': el => { LICH.loai = el.dataset.v; ve(); },
   'lich-tab': el => { LICH.tab = el.dataset.v; ve(); },
   'lich-loc': el => { const id = Number(el.dataset.lop); LICH.loc = LICH.loc === id ? null : id; ve(); },
@@ -390,7 +390,7 @@ function moXuatPNG(lopId, mau) {
         $$('[data-xp=lang]', n).forEach(b => b.classList.toggle('on', b.dataset.v === st.lang));
         $$('[data-chi]', n).forEach(x => { x.style.display = x.dataset.chi.split(' ').includes(st.mau) ? '' : 'none'; });
         $('[data-khoa-sau]', n).style.display = st.khoaSau ? '' : 'none';
-        const src = `templates/m${st.mau}${st.lang === 'zh' ? 'z' : ''}.html?v=8.6`;
+        const src = `templates/m${st.mau}${st.lang === 'zh' ? 'z' : ''}.html?v=8.7`;
         const dien = () => {
           const w = khung.contentWindow; if (!w || !w.dien) return setTimeout(dien, 60);
           const k = khoaTheoId(st.khoa);

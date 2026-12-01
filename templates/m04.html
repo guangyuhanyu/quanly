@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Noto+Serif+SC:wght@500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="font/font.css">
+<link rel="stylesheet" href="font/font.css?v=8.7">
 <style>
   :root{
     --xx:#425961; --xx2:#4F666E; --xx3:#60777C;
@@ -83,6 +83,8 @@
   body{padding:0!important}
   .chip,.pill,.pill b,.chip-extra,.lbl,.stamp,.tag{white-space:nowrap}
   .chip{flex-shrink:0}
+  .metaHead [contenteditable]{text-align:right!important}
+  .exporting [contenteditable]:not(:empty):not(.name):not(.course){min-width:0!important}
   .pill{display:inline-flex;align-items:baseline;flex-shrink:0}
   #rc,#post,#cert{transform:none!important}
   .wrap{width:auto!important;height:auto!important}
@@ -292,7 +294,10 @@
     anDong.forEach(function (r) { r.style.display = 'none'; });
     sua.forEach(function (e) { e.dataset.ce = e.getAttribute('contenteditable'); e.setAttribute('contenteditable', 'false'); e.setAttribute('spellcheck', 'false'); });
     try {
+      /* nạp sẵn mọi kiểu chữ thương hiệu (đậm/nghiêng…) để ảnh không bị rơi về font mặc định */
+      try { var dsFont = []; document.fonts.forEach(function (f) { dsFont.push(f); }); await Promise.all(dsFont.filter(function (f) { return f.status !== 'loaded'; }).map(function (f) { return f.load().catch(function () { }); })); } catch (e) { }
       await document.fonts.ready;
+      await new Promise(function (r) { requestAnimationFrame(function () { requestAnimationFrame(r); }); });
       await Promise.all([].map.call(document.images, function (i) { return i.complete ? (i.decode ? i.decode().catch(function () { }) : null) : new Promise(function (r) { i.onload = i.onerror = r; }); }));
       var opt = { scale: el.offsetWidth > 900 ? 2 : 3, backgroundColor: null, type: 'image/png' };
       var safari = /^((?!chrome|android).)*safari/i.test(navigator.userAgent);
