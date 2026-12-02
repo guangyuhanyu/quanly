@@ -55,3 +55,4 @@ function khoiCanLam() {
   return `<section class="the-giay can-lam"><div class="dau-muc"><h2 class="co-icon">${ICON['chuong'] || ''}Cần làm hôm nay <span class="dem-nho">${ds.length}</span></h2></div>
     <ul class="cl-ds">${ds.map(x => `<li><i class="cl-ic">${ICON[x.icon] || ''}</i><span class="cl-chu"><b>${x.chu}</b>${x.phu ? `<small>${x.phu}</small>` : ''}</span><span class="cl-nut">${x.nut || ''}</span></li>`).join('')}</ul></section>`;
 }
+
