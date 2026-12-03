@@ -110,8 +110,8 @@ async function dongBoMa({ im } = {}) {
   } finally { MAHV.dang = false; if (location.hash.startsWith('#/ma-hv')) ve(); }
 }
 /* tự đồng bộ nhẹ: khi mở web (cách lần trước > 6 giờ) và sau khi ghi thu */
-function henDongBo(ms = 2500) { clearTimeout(MAHV.hen); MAHV.hen = setTimeout(() => dongBoMa({ im: true }), ms); }
-function tuDongBoMa() { const d = caiDat('ma_dong_bo', {}) || {}; if (maQT() && caiDat('ma_da_nhap', false) && Date.now() - (d.luc || 0) > 6 * 36e5) henDongBo(8000); }
+function henDongBoMa(ms = 2500) { clearTimeout(MAHV.hen); MAHV.hen = setTimeout(() => dongBoMa({ im: true }), ms); }
+function tuDongBoMa() { const d = caiDat('ma_dong_bo', {}) || {}; if (maQT() && caiDat('ma_da_nhap', false) && Date.now() - (d.luc || 0) > 6 * 36e5) henDongBoMa(8000); }
 
 /* lần đầu: đọc mã đang có ở các Sheet, ghép với học viên trong web (Thầy duyệt) – KHÔNG đổi gì ở Sheet */
 async function moNhapMaCu() {

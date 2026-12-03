@@ -156,7 +156,7 @@ async function luu(t, row, id) {
     if (id != null) { r = await DBX.update(t, id, row); const i = S[t].findIndex(x => x.id === id); S[t][i] = r; }
     else { r = await DBX.insert(t, row); S[t].push(r); }
     lamMoi();
-    if (['thanh_toan', 'lop', 'khoa_hoc'].includes(t) && typeof henDongBo === 'function') henDongBo();
+    if (['thanh_toan', 'lop', 'khoa_hoc'].includes(t) && typeof henDongBoMa === 'function') henDongBoMa();
     return r;
   } catch (e) { baoLoi(e); throw e; }
 }

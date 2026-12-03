@@ -24,7 +24,7 @@ function sauLopMoi(lopId) {
 }
 function sauThu(lopId, giaHan) {
   const L = lopTheoId(lopId); if (!L) return;
-  if (typeof henDongBo === 'function') henDongBo(500);
+  if (typeof henDongBoMa === 'function') henDongBoMa(500);
   buocTiep('₫ Đã ghi học phí', L, [
     ['🧾', 'Phiếu xác nhận học phí', 'PNG 03', () => moXuatPNG(L.id, '03')],
     ['💬', 'Tin xác nhận đã nhận học phí', '', () => moTinLop(L, '4.4')],
