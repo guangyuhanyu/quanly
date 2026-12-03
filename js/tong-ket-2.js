@@ -59,7 +59,7 @@ function baoCaoDay(ky, moc) {
       <div class="bc-o"><span>Doanh thu đã dạy</span><b>${tien(d.k.doanhThu)}</b><small>trung bình ${tien(d.k.buoi.length ? d.k.doanhThu / d.k.buoi.length : 0)}/buổi</small></div>
       <div class="bc-o"><span>Khoá mới · gia hạn</span><b>${d.lopMoi} · ${d.giaHan}</b><small>${d.hv} học viên đã học${d.thuSo ? ` · đông nhất ${THU[d.thuDong]}` : ''}</small></div>
     </div>
-    ${nam ? `<div class="bc-nam">${nam.map(x => `<div class="bc-cot" title="${x.n} buổi · ${tien(x.tien)}"><i style="height:${Math.round(x.tien / max * 100)}%"></i><small>T${Number(x.th.slice(5))}</small><em>${x.n}</em></div>`).join('')}</div><p class="mo nho giua">Cột = tiền thực nhận mỗi tháng · số = buổi dạy</p>` : ''}
+    ${nam ? `<div class="tk2-nam">${nam.map(x => `<div class="tk2-cot" title="${x.n} buổi · ${tien(x.tien)}"><i style="height:${Math.round(x.tien / max * 100)}%"></i><small>T${Number(x.th.slice(5))}</small><em>${x.n}</em></div>`).join('')}</div><p class="mo nho giua">Cột = tiền thực nhận mỗi tháng · số = buổi dạy</p>` : ''}
     <div class="bc-hai">
       <div><h4>🏅 Lớp học nhiều nhất</h4>${d.topLop.length ? `<ol>${d.topLop.map(x => `<li>${chamMau(x.L)}<b>${esc(x.L ? (typeof tenLopIn === 'function' ? tenLopIn(x.L) : x.L.ten) : '')}</b><span>${x.n} buổi</span></li>`).join('')}</ol>` : '<p class="mo">Chưa có buổi dạy.</p>'}</div>
       <div><h4>📝 Học viên luyện tập</h4>
@@ -84,7 +84,7 @@ function baoCaoCaNhan(ky, moc) {
       <div class="bc-o"><span>Thói quen tốt nhất</span><b>${d.tq[0] ? esc(d.tq[0].h.ten) : '—'}</b><small>${d.tq[0] ? `${d.tq[0].dat}/${d.soNgay} ngày (${d.tq[0].pt}%)` : ''}</small></div>
       <div class="bc-o"><span>Mục tiêu</span><b>${d.mtXong}/${d.mt}</b><small>mục tiêu đã đạt</small></div>
     </div>
-    ${nam ? `<div class="bc-nam">${nam.map(x => `<div class="bc-cot" title="${tien(x.chi)}"><i style="height:${Math.round(x.chi / max * 100)}%"></i><small>T${Number(x.th.slice(5))}</small></div>`).join('')}</div><p class="mo nho giua">Chi tiêu từng tháng</p>` : ''}
+    ${nam ? `<div class="tk2-nam">${nam.map(x => `<div class="tk2-cot" title="${tien(x.chi)}"><i style="height:${Math.round(x.chi / max * 100)}%"></i><small>T${Number(x.th.slice(5))}</small></div>`).join('')}</div><p class="mo nho giua">Chi tiêu từng tháng</p>` : ''}
     <div class="bc-hai">
       <div><h4>🔥 Thói quen</h4>${d.tq.length ? d.tq.slice(0, 5).map(x => `<p class="mo nho">${esc(x.h.ten)}: <b>${x.pt}%</b></p>`).join('') : '<p class="mo">Chưa có thói quen nào.</p>'}</div>
       <div><h4>💸 Chi nhiều nhất</h4>${d.dmTop.length ? d.dmTop.map(([k, v]) => `<p class="mo nho">${esc(k)}: <b>${tien(v)}</b></p>`).join('') : '<p class="mo">Chưa ghi chi tiêu.</p>'}</div>

@@ -1916,7 +1916,7 @@ html[data-style=pastel] .so-o.off .khp{background-color:#FBEFE4}
 .buoc-ds{display:grid;gap:8px}.buoc{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;align-items:center;text-align:left;padding:12px 14px;border:1px solid var(--vien);border-radius:12px;background:var(--giay,#fff);cursor:pointer}
 .buoc>span{grid-row:span 2;font-size:22px}.buoc.xong{opacity:.55}.buoc.xong b::after{content:' ✓';color:#4F8A5B}
 .dd-cham{white-space:nowrap}.dd-cham i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:3px;background:#7FA36E}.dd-cham i.vang{background:transparent;border:1.5px solid #B9AFA0}
-.vang{color:#A0703A}.ds-ma{display:flex;flex-wrap:wrap;gap:6px 18px}
+small.vang{color:#A0703A}.ds-ma{display:flex;flex-wrap:wrap;gap:6px 18px}
 .ds-soat{list-style:none;margin:0;padding:0}.ds-soat li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-bottom:1px dashed var(--vien)}
 .diem-danh .dd-ds{display:flex;flex-wrap:wrap;gap:6px 16px}
 
@@ -1956,10 +1956,10 @@ html[data-style=pastel] .so-o.off .khp{background-color:#FBEFE4}
 .nn-ngay{border-bottom:1px solid rgba(160,130,80,.2);padding:.5rem 0}
 .nn-ngay summary{cursor:pointer}
 .nn-ngay .bang{margin:.5rem 0}
-.bc-nam{display:flex;align-items:flex-end;gap:6px;height:130px;margin:14px 4px 4px;padding:0 4px}
-.bc-cot{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;min-width:0}
-.bc-cot i{display:block;width:70%;min-height:2px;background:linear-gradient(#a0442f,#7c2c20);border-radius:4px 4px 0 0}
-.bc-cot em{font-style:normal;opacity:.7}
+.tk2-nam{display:flex;align-items:flex-end;gap:6px;height:130px;margin:14px 4px 4px;padding:0 4px}
+.tk2-cot{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;min-width:0}
+.tk2-cot i{display:block;width:70%;min-height:2px;background:linear-gradient(#a0442f,#7c2c20);border-radius:4px 4px 0 0}
+.tk2-cot em{font-style:normal;opacity:.7}
 .mo.giua,.giua{text-align:center}
 .cgm{list-style:none;padding:0;margin:0}
 .cgm li{display:flex;gap:.7rem;padding:.55rem 0;border-bottom:1px dashed rgba(160,130,80,.25)}
