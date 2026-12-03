@@ -24,8 +24,13 @@ const maQT = () => (caiDat('ma_quan_tri', '') || '').trim();
 const maCua = (h, repo) => ((h.ma_hv_ds || {})[repo]) || h.ma_hv || '';
 
 async function goiSheet(repo, body) {
-  const r = await fetch(SHEET_MA[repo], { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ admin: maQT(), ...body }), cache: 'no-store', redirect: 'follow' });
-  const j = await r.json();
+  let j;
+  try {
+    const r = await fetch(SHEET_MA[repo], { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ admin: maQT(), ...body }), cache: 'no-store', redirect: 'follow' });
+    j = await r.json();
+  } catch (e) {
+    throw new Error(`Sheet mã học viên ${repo.toUpperCase()} không trả lời – Apps Script của Sheet này đang báo lỗi hoặc chưa triển khai "Phiên bản mới". Thầy mở link /exec của Sheet đó để xem lỗi.`);
+  }
   if (!j.ok) throw new Error(j.error === 'admin' ? `Sheet ${repo.toUpperCase()} chưa dán Code.gs mới (hoặc sai mã quản trị)` : (j.detail || j.error || 'lỗi'));
   return j;
 }
