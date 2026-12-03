@@ -131,7 +131,7 @@ function goiYHocPhi(bgId, thoiLuong, soBuoi) {
   const bg = bgTheoId(Number(bgId)); if (!bg) return 0;
   return Math.round(bg.don_gia_gio * (thoiLuong / 60) * soBuoi / 1000) * 1000;
 }
-function trinhDoCua(L, k) { return (k && k.giao_trinh) || L.trinh_do || (bgTheoId(L.bang_gia_id) || {}).ten || ''; }
+function trinhDoCua(L, k) { return (typeof nhanCap === 'function' && nhanCap(L)) || (k && k.giao_trinh) || L.trinh_do || (bgTheoId(L.bang_gia_id) || {}).ten || ''; }
 
 /* ---------- tiền theo kỳ ---------- */
 function doanhThuBuoi(b) { const k = khoaTheoId(b.khoa_id); return k ? tk(k).donGiaBuoi : 0; }
@@ -155,7 +155,9 @@ async function luu(t, row, id) {
     let r;
     if (id != null) { r = await DBX.update(t, id, row); const i = S[t].findIndex(x => x.id === id); S[t][i] = r; }
     else { r = await DBX.insert(t, row); S[t].push(r); }
-    lamMoi(); return r;
+    lamMoi();
+    if (['thanh_toan', 'lop', 'khoa_hoc'].includes(t) && typeof henDongBo === 'function') henDongBo();
+    return r;
   } catch (e) { baoLoi(e); throw e; }
 }
 async function xoa(t, id) { SO_GHI++; try { await DBX.remove(t, id); S[t] = S[t].filter(x => x.id !== id); lamMoi(); } catch (e) { baoLoi(e); throw e; } }

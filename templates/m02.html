@@ -326,7 +326,8 @@
   }
   window.dien = function (d) {
     d = d || {}; var k = d.k || {};
-    if (d.loai) { var s = document.getElementById('loai'); if (s) { s.value = d.loai; if (typeof dat === 'function') dat(d.loai); } }
+    if (d.loai) { var s = document.getElementById('loai'); if (s) { s.value = d.loai; if (typeof dat === 'function' && (typeof MAU === 'undefined' || MAU[d.loai])) dat(d.loai); } }
+    if (d.tieu) { var tz = document.getElementById('t-zh'), tv = document.getElementById('t-vi'); if (tz) tz.textContent = d.tieu.zh; if (tv) tv.textContent = d.tieu.vi; var po = document.getElementById('post'); if (po) po.classList.remove('tet'); }
     if (d.rows) { var r = document.getElementById('rows'); if (r) r.innerHTML = d.rows.map(function (x) { var kk = String(x[0]).split('|'); return '<span class="k" contenteditable>' + esc(kk[0]) + (kk[1] ? '<span class="vi-sub">' + esc(kk[1]) + '</span>' : '') + '</span><span class="v" contenteditable>' + esc(x[1]) + '</span>'; }).join(''); }
     if (d.note != null) { var n = document.getElementById('t-note'); if (n) { n.textContent = d.note; if (d.noteVi) n.insertAdjacentHTML('beforeend', '<span class="vi-sub blk">' + esc(d.noteVi) + '</span>'); } }
     if (d.xh) { var nt = document.getElementById('t-note'); if (nt) nt.textContent = hoaDau(nt.textContent.replace(/Anh\/chị\/bạn/g, d.xh.G).replace(/anh\/chị\/bạn/g, d.xh.g).replace(/\bThầy\b/g, d.xh.Xh === 'Thầy' ? 'Thầy' : d.xh.X)); }

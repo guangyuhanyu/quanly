@@ -1,8 +1,8 @@
 /* =========================================================
    Lớp dữ liệu: Supabase (online) hoặc Máy này (localStorage)
    ========================================================= */
-const BANG = ['bang_gia', 'hoc_vien', 'lop', 'lop_hoc_vien', 'khoa_hoc', 'buoi_hoc', 'thanh_toan', 'cong_viec', 'cai_dat', 'thoi_quen', 'thoi_quen_nhat_ky', 'chi_tieu'];
-const BANG_CA_NHAN = ['thoi_quen', 'thoi_quen_nhat_ky', 'chi_tieu'];
+const BANG = ['bang_gia', 'hoc_vien', 'lop', 'lop_hoc_vien', 'khoa_hoc', 'buoi_hoc', 'thanh_toan', 'cong_viec', 'cai_dat', 'thoi_quen', 'thoi_quen_nhat_ky', 'chi_tieu', 'so_tu'];
+const BANG_CA_NHAN = ['thoi_quen', 'thoi_quen_nhat_ky', 'chi_tieu', 'so_tu'];
 const MA = {
   hoc_vien: id => 'HV' + String(id).padStart(4, '0'),
   lop: id => 'L' + String(id).padStart(4, '0'),
@@ -135,6 +135,7 @@ function lamSachSaoLuu(b) {
   }
   const K = ids('khoa_hoc');
   if (Array.isArray(b2.khoa_hoc)) { nul('khoa_hoc', 'khoa_truoc_id', K); nul('buoi_hoc', 'khoa_id', K); nul('thanh_toan', 'khoa_id', K); }
+  if (Array.isArray(b2.so_tu) && Array.isArray(b2.hoc_vien)) loc('so_tu', r => HV.has(r.hoc_vien_id));
   if (Array.isArray(b2.thoi_quen)) { const TQ = ids('thoi_quen'); loc('thoi_quen_nhat_ky', r => TQ.has(r.thoi_quen_id)); }
   b2._boQua = bo;
   return b2;
@@ -210,14 +211,14 @@ const SupaDB = {
   },
   async replaceAll(b) {
     b = lamSachSaoLuu(b);
-    const xoa = ['thoi_quen_nhat_ky', 'thoi_quen', 'chi_tieu', 'cong_viec', 'thanh_toan', 'buoi_hoc', 'lop_hoc_vien', 'khoa_hoc', 'lop', 'hoc_vien', 'cai_dat', 'bang_gia']
+    const xoa = ['so_tu', 'thoi_quen_nhat_ky', 'thoi_quen', 'chi_tieu', 'cong_viec', 'thanh_toan', 'buoi_hoc', 'lop_hoc_vien', 'khoa_hoc', 'lop', 'hoc_vien', 'cai_dat', 'bang_gia']
       .filter(t => Array.isArray(b[t]) && !(this.thieuBang || []).includes(t));   // chỉ thay bảng có trong file
     for (const t of xoa) {
       const q = this.sb.from(t).delete();
       const { error } = await (t === 'lop_hoc_vien' ? q.gte('lop_id', 0) : t === 'cai_dat' ? q.neq('khoa', '') : q.gte('id', 0));
       if (error) throw new Error(`Xoá ${t}: ${error.message}`);
     }
-    const thuTu = ['bang_gia', 'hoc_vien', 'lop', 'lop_hoc_vien', 'khoa_hoc', 'buoi_hoc', 'thanh_toan', 'cong_viec', 'cai_dat', 'thoi_quen', 'thoi_quen_nhat_ky', 'chi_tieu'];
+    const thuTu = ['bang_gia', 'hoc_vien', 'lop', 'lop_hoc_vien', 'khoa_hoc', 'buoi_hoc', 'thanh_toan', 'cong_viec', 'cai_dat', 'thoi_quen', 'thoi_quen_nhat_ky', 'chi_tieu', 'so_tu'];
     for (const t of thuTu) {
       if (!xoa.includes(t)) continue;
       let rows = b[t] || []; if (!rows.length) continue;

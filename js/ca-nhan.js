@@ -155,7 +155,7 @@ async function ghiTQ(h, ngay, v) {
   else await luu('thoi_quen_nhat_ky', { thoi_quen_id: h.id, ngay, gia_tri: v });
 }
 function vThoiQuen() {
-  if (DBX.thieuBang && DBX.thieuBang.length) return canSQL();
+  if (DBX.thieuBang && DBX.thieuBang.some(t => t !== 'so_tu')) return canSQL();
   const ds = S.thoi_quen.filter(h => h.dang_dung !== false).sort((a, b) => (a.thu_tu || 0) - (b.thu_tu || 0) || a.id - b.id);
   const n = TQ.ngay; const hn = homNay();
   const xong = ds.filter(h => datTQ(h, giaTriTQ(h.id, n))).length;
@@ -253,7 +253,7 @@ const dmChi = () => caiDat('danh_muc_chi', DM_CHI_MD) || DM_CHI_MD;
 const dmThu = () => caiDat('danh_muc_thu', DM_THU_MD) || DM_THU_MD;
 const mauDm = dm => MAU_DM[Math.max(0, dmChi().indexOf(dm)) % MAU_DM.length];
 function vChiTieu() {
-  if (DBX.thieuBang && DBX.thieuBang.length) return canSQL();
+  if (DBX.thieuBang && DBX.thieuBang.some(t => t !== 'so_tu')) return canSQL();
   const th = CT.thang; const [y, m] = th.split('-').map(Number);
   const tu = `${th}-01`, den = `${th}-${pad(new Date(y, m, 0).getDate())}`;
   const ds = S.chi_tieu.filter(x => x.ngay >= tu && x.ngay <= den).sort((a, b) => a.ngay < b.ngay ? 1 : a.ngay > b.ngay ? -1 : b.id - a.id);

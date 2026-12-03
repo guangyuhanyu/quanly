@@ -32,12 +32,17 @@ function dsCanLam() {
       `<button class="nut nho chinh" data-act="cd-ghi" data-id="${esc(c.id)}" data-th="${hn.slice(0, 7)}">Đã trả · Ghi</button><button class="nut nho" data-act="cd-bo" data-id="${esc(c.id)}" data-th="${hn.slice(0, 7)}">Bỏ qua</button>`));
     if (typeof dsVi === 'function') dsVi().filter(v => v.loai === 'tk' && v.dao_han && v.dao_han >= hn && v.dao_han <= congNgay(hn, 7)).forEach(v => dong('tai-chinh', `${esc(v.ten)} đáo hạn ${ngayNgan(v.dao_han)}`, laiDuKien(v) ? `lãi dự kiến ${tien(laiDuKien(v))} · quyết định tái tục hay rút` : 'quyết định tái tục hay rút', `<a class="nut nho" href="#/chi-tieu">Mở ví</a>`));
   } catch (e) { console.error(e); }
+  /* bài nộp chưa xem */
+  try { const n = Number(localStorage.getItem('gyq_bn_chua') || 0); if (n && typeof vBaiNop === 'function') dong('bai-nop', `${n} bài học viên nộp chưa xem`, 'Xem câu sai, nghe ghi âm, viết nhận xét', `<a class="nut nho chinh" href="#/bai-nop">Xem</a>`); } catch (e) { }
+  /* soát thiếu sót – sáng Chủ nhật */
+  try { if (new Date().getDay() === 0 && typeof dsSoat === 'function') { const n = dsSoat().length; if (n) dong('cong-viec', `Soát thiếu sót: ${n} việc dễ quên`, 'Hồ sơ thiếu, buổi chưa ghi, lớp sắp hết khóa…', `<button class="nut nho chinh" data-act="soat-mo">Xem</button>`); } } catch (e) { console.error(e); }
   /* tổng kết tuần / tháng */
   try {
     const d = new Date().getDay(), tuan = d === 0 ? dauTuan(hn) : congNgay(dauTuan(hn), -7);
     if ((d === 0 || d === 1) && tuan && !(((caiDat('tong_ket_tuan', {}) || {})[tuan] || {}).luc)) dong('tong-ket', d === 0 ? 'Nhìn lại tuần này' : 'Tuần trước chưa tổng kết', '5 phút: số buổi, thu chi, thói quen', `<button class="nut nho chinh" data-act="tuan-qua">Xem tuần</button><a class="nut nho" href="#/tong-ket">Ghi tổng kết</a>`);
     const ng = new Date().getDate();
     if (ng >= 26) dong('lich', `Tổng kết tháng ${new Date().getMonth() + 1} (tạm tính)`, 'Số buổi, học phí, lớp sắp hết khoá', `<button class="nut nho" data-act="tong-ket" data-thang="${hn.slice(0, 7)}">Xem</button>`);
+    if (new Date().getMonth() === 0 && ng <= 10) { const y = new Date().getFullYear() - 1; dong('tong-ket', `Tổng kết năm ${y}`, 'Dạy học & cá nhân cả năm', `<button class="nut nho" data-act="tong-ket" data-thang="${y}">Xem</button>`); }
     if (ng <= 5) { const t = new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1), th = `${t.getFullYear()}-${pad(t.getMonth() + 1)}`;
       dong('lich', `Tổng kết tháng ${t.getMonth() + 1} đã sẵn sàng`, 'Lớp học & học phí', `<button class="nut nho" data-act="tong-ket" data-thang="${th}">Xem</button>`);
       if (S.chi_tieu && S.chi_tieu.length && typeof soLieuThangCT === 'function') { const x = soLieuThangCT(th); dong('chi-tieu', `Chi tiêu tháng ${x.m}: ${x.du >= 0 ? 'dư ' + tienGon(x.du) : 'âm ' + tienGon(-x.du)}`, `tiền vào ${tienGon(x.thuNhap)} · chi ${tienGon(x.tongChi)}`, `<a class="nut nho" href="#/chi-tieu" data-act="ct-xem-thang" data-th="${th}">Xem</a>`); }

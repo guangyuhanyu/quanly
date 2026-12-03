@@ -127,7 +127,8 @@ function chiTietKN(x) {
 }
 
 /* ----- form thêm / sửa ----- */
-function moKN(id) {
+function moKN(id) { if (!(window.L && window.L.map) && typeof napTV === 'function') return napTV('map').then(() => moKN0(id)); return moKN0(id); }
+function moKN0(id) {
   const cu = id ? dsKN().find(x => x.id === id) : null;
   const x = cu ? { ...cu } : { dip: 'Du lịch', ngay: homNay(), so_anh: 0, sao: 0 };
   const anhCu = [...Array(x.so_anh || 0)].map((_, i) => knAnh(x, i));

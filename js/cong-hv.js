@@ -32,6 +32,7 @@ const LUU_Y_LOP = [
 function banTomTat(L) {
   const c = congCD()[L.id] || {}, k = khoaHienTai(L.id), t = k ? tk(k) : null, hn = homNay();
   const hv = hvCuaLop(L.id).map(h => ({ id: h.id, ten: h.ten_goi || h.ho_ten, thieu: [!h.sdt && 'sdt', !h.email && 'email', !h.ngay_sinh && 'ngay_sinh'].filter(Boolean) }));
+  const ddCong = L.loai === 'nhom' && L.dd_cong !== false;
   let khoa = null, buoi = [];
   if (k) {
     let hp;
@@ -40,12 +41,12 @@ function banTomTat(L) {
     else hp = { xong: false, chu: `Chưa đóng (${tien(k.hoc_phi)})` };
     const sau = t.conLai <= nguongGiaHan() ? (() => { const so = k.so_buoi || 8; return { so, tl: k.thoi_luong_phut || 90, hp: tien(goiYHocPhi(L.bang_gia_id, k.thoi_luong_phut || 90, so) || k.hoc_phi) }; })() : null;
     buoi = S.buoi_hoc.filter(b => b.lop_id === L.id && (b.khoa_id === k.id || (b.trang_thai === 'du_kien' && b.ngay >= hn)) && b.trang_thai !== 'huy').sort(soBuoi)
-      .map(b => ({ id: b.id, ngay: b.ngay, gio: b.gio_bat_dau || '', phut: b.thoi_luong_phut || k.thoi_luong_phut || 90, tt: b.trang_thai, tinh: b.trang_thai === 'da_day' ? tinhBuoi(b) : undefined, nd: b.noi_dung || '', bt: b.bai_tap || '', link: b.link_bai || '', lydo: b.trang_thai === 'nghi' ? (b.ghi_chu || '').replace(/^Nghỉ:\s*/, '').split(' · ')[0] : '', tl: tlCuaLop(L.id).filter(t => t.buoi === b.id).map(t => t.id) }));
+      .map(b => ({ id: b.id, ngay: b.ngay, gio: b.gio_bat_dau || '', phut: b.thoi_luong_phut || k.thoi_luong_phut || 90, tt: b.trang_thai, tinh: b.trang_thai === 'da_day' ? tinhBuoi(b) : undefined, nd: b.noi_dung || '', bt: b.bai_tap || '', link: b.link_bai || '', lydo: b.trang_thai === 'nghi' ? (b.ghi_chu || '').replace(/^Nghỉ:\s*/, '').split(' · ')[0] : '', tl: tlCuaLop(L.id).filter(t => t.buoi === b.id).map(t => t.id), bg: !b.link_bai && typeof linkBai === 'function' && b.trang_thai !== 'nghi' ? linkBai(L, soBaiTrong(b.noi_dung)) : '', vang: ddCong && b.trang_thai === 'da_day' ? (b.vang || []) : undefined }));
     const duKien = buoi.filter(b => b.tt === 'du_kien');
     khoa = { ma: k.ma, giao_trinh: k.giao_trinh || '', muc_tieu: k.muc_tieu || '', bd: k.ngay_bat_dau || (t.ngayDau || ''), kt: duKien.length ? duKien[duKien.length - 1].ngay : (t.ngayCuoi || ''), tong: t.tong, da_hoc: t.daHoc, con_lai: Math.max(0, t.conLai), vuot: t.conLai < 0 ? -t.conLai : 0, tl: k.thoi_luong_phut || 90, theo_gio: !!t.theoGio, so_buoi_day: t.soBuoiDay, hoc_phi: tien(k.hoc_phi), hp, sau, lich: k.lich_hoc || (typeof chuLichLop === 'function' && lichLop(L.id).kieu === 'co_dinh' ? chuLichLop(lichLop(L.id)) : '') };
   }
   const off = (typeof dsOff === 'function' ? dsOff() : []).filter(o => (o.den || o.tu) >= hn).sort((a, b) => a.tu.localeCompare(b.tu)).slice(0, 6).map(o => ({ ten: o.ten, tu: o.tu, den: o.den || o.tu }));
-  return { bat: c.bat !== false, lop: L.ten, loai: L.loai, trinh_do: trinhDoCua(L, k) || '', hoc_vien: hv, khoa, buoi, off, zoom: c.zoom || '', zalo: '0358840411', tk: typeof TK_NGAN_HANG !== 'undefined' ? TK_NGAN_HANG : '', luu_y: LUU_Y_LOP, nguong: nguongGiaHan(), tai_lieu: tlCuaLop(L.id).map(t => ({ id: t.id, ten: t.ten, loai: t.loai, url: t.url, ghi: t.ghi || '', ngay: t.ngay, buoi: t.buoi || null })) };
+  return { bat: c.bat !== false, lop: L.ten, ma_lop: L.ma_lop || '', loai: L.loai, trinh_do: trinhDoCua(L, k) || '', hoc_vien: hv, khoa, buoi, off, zoom: c.zoom || '', zalo: '0358840411', tk: typeof TK_NGAN_HANG !== 'undefined' ? TK_NGAN_HANG : '', luu_y: LUU_Y_LOP, nguong: nguongGiaHan(), dd: ddCong, bai_giang: typeof repoCua === 'function' ? repoCua(L) : '', tai_lieu: tlCuaLop(L.id).map(t => ({ id: t.id, ten: t.ten, loai: t.loai, url: t.url, ghi: t.ghi || '', ngay: t.ngay, buoi: t.buoi || null })) };
 }
 
 /* ---------- đăng bản tóm tắt (tự động, sau mỗi thay đổi) ---------- */
@@ -193,4 +194,20 @@ function moSuaTL(lopId, id) {
         await luuCaiDat('kho_tl', ds); toast(t ? 'Đã lưu ✓' : 'Đã thêm tài liệu ✓'); moKhoTL(lopId);
       } }],
   });
+}
+
+/* tick bài tập học viên đã làm (học viên tick trên trang Lớp của tôi) */
+CONG.tick = {}; CONG.tickLuc = {};
+async function taiTick(lopId) {
+  if (!coSupa() || Date.now() - (CONG.tickLuc[lopId] || 0) < 60000) return;
+  CONG.tickLuc[lopId] = Date.now();
+  const { data, error } = await DBX.sb.from('bai_tap_tick').select('hoc_vien_id,buoi_id').eq('lop_id', lopId);
+  if (error) return;
+  const m = {}; data.forEach(r => (m[r.buoi_id] = m[r.buoi_id] || []).push(r.hoc_vien_id));
+  const truoc = JSON.stringify(CONG.tick[lopId] || {}); CONG.tick[lopId] = m;
+  if (JSON.stringify(m) !== truoc && location.hash.startsWith('#/lop/' + lopId)) ve();
+}
+function tickBuoi(b) {
+  const ds = ((CONG.tick[b.lop_id] || {})[b.id] || []).map(i => (S.hoc_vien.find(h => h.id === i) || {}).ten_goi || '?');
+  return b.bai_tap ? `<br><small class="${ds.length ? 'xanh-chu' : 'mo'}">📝 ${ds.length ? '✓ đã làm: ' + ds.map(esc).join(', ') : 'chưa ai tick làm bài'}</small>` : '';
 }

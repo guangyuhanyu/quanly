@@ -1,0 +1,174 @@
+/* =========================================================
+   BÀI NỘP (bản 10.0) – đọc kết quả học viên làm trên web bài giảng (Google Sheet HSK1/2/3)
+   · Mỗi Sheet nhận bài dán thêm đoạn "BaoBai-HSKx.gs" (em gửi riêng) → web đọc được + email báo bài mới.
+   · Trang "Bài nộp": bài chưa xem lên đầu, xem câu sai, nghe ghi âm, viết nhận xét (ghi ngược vào Sheet).
+   · Từ học viên quên/sai tự vào Sổ từ cần ôn của bạn đó.
+   ========================================================= */
+const BN = { ds: null, dang: false, loi: {}, luc: 0, loc: 'chua' };
+const BN_SACH = { h1: 'HSK 1', h2: 'HSK 2', h3: 'HSK 3' };
+const bnUrl = () => caiDat('bai_nop_url', {}) || {};
+const bnXem = () => caiDat('bai_nop_xem', {}) || {};
+const bnTen = () => caiDat('bai_nop_ten', {}) || {};
+const bnChuan = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/^(chi|anh|co|chu|em|ban|thay)\s+/, '').replace(/\s+/g, ' ').trim();
+
+function bnHv(ten) {
+  const n = bnChuan(ten); if (!n) return null;
+  const gan = bnTen()[n]; if (gan === 0) return null;
+  if (gan) return S.hoc_vien.find(h => h.id === gan) || null;
+  const ds = S.hoc_vien.filter(h => [h.ho_ten, h.ten_goi].some(x => x && bnChuan(x) === n));
+  if (ds.length === 1) return ds[0];
+  const ds2 = S.hoc_vien.filter(h => [h.ho_ten, h.ten_goi].some(x => x && (bnChuan(x).endsWith(' ' + n) || n.endsWith(' ' + bnChuan(x)))));
+  return ds2.length === 1 ? ds2[0] : null;
+}
+
+/* chuyển 1 dòng Sheet → bài nộp */
+function bnDoc(repo, sh, hd, row) {
+  const c = re => hd.findIndex(h => re.test(h));
+  const v = row.v, g = i => (i >= 0 ? String(v[i] || '').trim() : '');
+  const iTen = c(/(họ.*tên|học viên)/i), iBai = c(/^(bài|đề)/i), iDiem = c(/^điểm/i), iTong = c(/^tổng$/i), iTg = c(/(thời gian|dấu thời gian)/i);
+  const iSai = c(/câu sai/i), iQuen = c(/chưa nhớ/i), iNx = hd.findIndex(h => /nhận xét/i.test(h));
+  const ten = g(iTen); if (!ten || /dòng thử/i.test(ten)) return null;
+  const tu = [], sai = [];
+  if (iQuen >= 0) g(iQuen).split('|').map(s => s.trim()).filter(Boolean).forEach(s => {
+    const m = /^(.+?)\s*\(([^)]*)\)\s*:\s*(.*)$/.exec(s); tu.push(m ? [m[1].trim(), m[2].trim(), m[3].trim()] : [s, '', '']);
+  });
+  if (iSai >= 0) {
+    const txt = g(iSai);
+    txt.split(/\n|\s\|\s/).map(s => s.trim()).filter(Boolean).forEach(s => {
+      sai.push(s);
+      let m = /^\[Từ vựng\]\s*([一-鿿]{1,6})\s*→.*\(đúng:\s*([^)]+)\)/.exec(s);       // HSK3: [Từ vựng] 身高 → shēnggāo (đúng: shēngāo)
+      if (m) { tu.push([m[1], /[一-鿿]/.test(m[2]) ? '' : m[2].trim(), '']); return; }
+      m = /^(Từ vựng|Viết|Nghe|Đọc)[^:]*:.*đúng:\s*[“"]([^”"]+)[”"]/.exec(s);                  // HSK2: Từ vựng câu 1: chọn “X” · đúng: “Y”
+      if (m && /^[一-鿿]{1,4}$/.test(m[2]) && /Từ vựng|Viết/.test(m[1])) tu.push([m[2], '', '']);
+    });
+  }
+  const ghiAm = Object.entries(row.l || {}).map(([j, u]) => ({ nhan: v[j] || 'Nghe', u }));
+  const key = `${repo}|${sh}|${g(iTg)}|${bnChuan(ten)}`;
+  return { repo, sh, r: row.r, key, ten, hv: bnHv(ten), bai: g(iBai), diem: g(iDiem) + (iTong >= 0 && g(iTong) ? '/' + g(iTong) : ''), tg: g(iTg), sai, tu, ghiAm, nx: iNx >= 0 ? g(iNx) : null, coNx: sh !== '' };
+}
+
+async function taiBaiNop({ im } = {}) {
+  const urls = bnUrl(), qt = typeof maQT === 'function' ? maQT() : '';
+  const repos = Object.keys(BN_SACH).filter(r => urls[r]);
+  if (!repos.length || !qt || BN.dang) return;
+  BN.dang = true; BN.loi = {}; if (!im) ve();
+  const out = [];
+  await Promise.all(repos.map(async repo => {
+    try {
+      const r = await fetch(urls[repo] + (urls[repo].includes('?') ? '&' : '?') + new URLSearchParams({ admin: qt, act: 'list', n: 300, t: Date.now() }), { cache: 'no-store', redirect: 'follow' });
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.error === 'admin' ? 'Sheet chưa dán đoạn BaoBai (hoặc sai mã quản trị)' : (j.detail || j.error));
+      j.sheets.forEach(s => s.rows.forEach(row => { const x = bnDoc(repo, s.sh, s.hd, row); if (x) out.push(x); }));
+    } catch (e) { BN.loi[repo] = e.message || String(e); }
+  }));
+  await taiTuVung();
+  BN.ds = out.sort((a, b) => bnThoiGian(b) - bnThoiGian(a)); BN.luc = Date.now(); BN.dang = false;
+  try { localStorage.setItem('gyq_bn_chua', String(bnChuaXem().length)); } catch (e) { }
+  await bnNhapSoTu();
+  if (!im || (location.hash || '').includes('bai-nop')) ve(); else if (typeof veCanLam === 'function') veCanLam();
+}
+function bnThoiGian(x) {
+  const s = x.tg; let m = /(\d{1,2}):(\d{2})(?::\d{2})?\s+(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s);
+  if (m) return new Date(+m[5], m[4] - 1, +m[3], +m[1], +m[2]).getTime();
+  m = /(\d{1,2})\/(\d{1,2})\/(\d{4})\s*(\d{1,2})?:?(\d{2})?/.exec(s);
+  if (m) return new Date(+m[3], m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0)).getTime();
+  return x.r;
+}
+const bnChuaXem = () => (BN.ds || []).filter(x => !bnXem()[x.key]);
+
+/* từ quên/sai → sổ từ (mỗi bài chỉ nhập 1 lần) */
+async function bnNhapSoTu() {
+  if (typeof coSoTu !== 'function' || !coSoTu() || !BN.ds) return;
+  const da = caiDat('bai_nop_nhap', {}) || {}; let doi = 0;
+  for (const x of BN.ds) {
+    if (!x.hv || !x.tu.length || da[x.key]) continue;
+    for (const [tu, py, ng] of x.tu) await themTu(x.hv.id, tu, py, ng, `${BN_SACH[x.repo]} · ${x.bai.split('·')[0].split('-')[0].trim()}`);
+    da[x.key] = 1; doi++;
+  }
+  if (doi) { const ks = Object.keys(da); if (ks.length > 3000) ks.slice(0, ks.length - 3000).forEach(k => delete da[k]); await luuCaiDat('bai_nop_nhap', da); }
+}
+
+function tuDongTaiBaiNop() {
+  const urls = bnUrl(); if (!Object.values(urls).some(Boolean) || !maQT()) return;
+  if (Date.now() - BN.luc > 20 * 60e3) taiBaiNop({ im: true });
+}
+
+function vBaiNop() {
+  const urls = bnUrl(), coUrl = Object.values(urls).some(Boolean);
+  if (coUrl && maQT() && !BN.ds && !BN.dang) setTimeout(() => taiBaiNop(), 0);
+  const xem = bnXem(), ds = (BN.ds || []).filter(x => BN.loc === 'tat' || !xem[x.key]);
+  const chua = bnChuaXem().length;
+  const the1 = x => {
+    const h = x.hv, L = h ? (S.lop_hoc_vien.filter(y => y.hoc_vien_id === h.id).map(y => lopTheoId(y.lop_id)).find(l => l && l.dang_hoat_dong !== false)) : null;
+    return `<article class="the-giay bn-the ${xem[x.key] ? 'da-xem' : ''}">
+      <div class="dau-muc"><div><h3>${esc(h ? (h.ten_goi || h.ho_ten) : x.ten)} ${h ? '' : the('chưa ghép tên', 'vang')} <small class="mo">${L ? esc(tenLopIn(L)) : ''}</small></h3>
+        <p class="mo nho">${the(BN_SACH[x.repo])} ${esc(x.bai)} · ${esc(x.tg)}</p></div>
+        <b class="bn-diem">${esc(x.diem)}</b></div>
+      ${x.sai.length ? `<details ${x.sai.length <= 4 ? 'open' : ''}><summary>Câu sai (${x.sai.length})</summary><ul class="bn-sai">${x.sai.map(s => `<li>${esc(s)}</li>`).join('')}</ul></details>` : ''}
+      ${x.tu.length ? `<p class="nho">📒 Vào sổ từ: ${x.tu.map(t => `<b>${esc(t[0])}</b>`).join('、')}</p>` : ''}
+      ${x.ghiAm.length ? `<p class="nhom-nut trai">${x.ghiAm.map(a => `<a class="nut nho" href="${esc(a.u)}" target="_blank" rel="noopener">${esc(a.nhan)}</a>`).join('')}</p>` : ''}
+      ${x.nx !== null ? `<div class="bn-nx"><textarea rows="2" data-bn-nx="${esc(x.key)}" placeholder="Nhận xét của Thầy (ghi vào Sheet, học viên xem được)">${esc(x.nx || '')}</textarea></div>` : ''}
+      <div class="nhom-nut trai">
+        ${x.nx !== null ? `<button class="nut nho" data-act="bn-luu-nx" data-key="${esc(x.key)}">Lưu nhận xét</button>` : ''}
+        ${!h ? `<button class="nut nho" data-act="bn-ghep" data-key="${esc(x.key)}">Ghép với học viên…</button>` : `<button class="nut nho" data-act="so-tu" data-hv="${h.id}">📒 Sổ từ</button>`}
+        <button class="nut nho ${xem[x.key] ? '' : 'chinh'}" data-act="bn-xem" data-key="${esc(x.key)}">${xem[x.key] ? '↺ Đánh dấu chưa xem' : '✓ Đã xem / đã sửa'}</button>
+      </div></article>`;
+  };
+  return `
+  <header class="dau-trang gon"><div><p class="mat-tren">Học viên làm bài trên web</p><h1>Bài nộp ${chua ? `<span class="dem-nho">${chua}</span>` : ''}</h1></div>
+    <div class="nhom-nut"><button class="nut" data-act="bn-cai">⚙ Link Sheet</button><button class="nut chinh" data-act="bn-tai" ${BN.dang ? 'disabled' : ''}>${BN.dang ? 'Đang tải…' : '⟳ Tải bài mới'}</button></div></header>
+  ${!maQT() ? `<section class="the-giay"><p class="canh-bao">Thầy dán mã quản trị ở trang <a href="#/ma-hv">Mã học viên</a> trước nhé.</p></section>` : ''}
+  ${!coUrl ? `<section class="the-giay">${oTrong('Chưa nối Sheet nhận bài. Thầy dán đoạn BaoBai-HSKx.gs vào Apps Script của từng Sheet kết quả, triển khai, rồi dán link /exec vào đây.', '<button class="nut chinh" data-act="bn-cai">Dán link Sheet</button>')}</section>` : ''}
+  ${Object.keys(BN.loi).length ? `<p class="bao-loi">⚠ ${Object.entries(BN.loi).map(([r, m]) => `<b>${BN_SACH[r]}</b>: ${esc(m)}`).join('<br>')}</p>` : ''}
+  ${BN.ds ? `<nav class="phan-doan">${[['chua', `Chưa xem (${chua})`], ['tat', `Tất cả (${BN.ds.length})`]].map(([v, c]) => `<button data-act="bn-loc" data-v="${v}" class="${BN.loc === v ? 'on' : ''}">${c}</button>`).join('')}
+    ${chua ? `<button class="nut nho" data-act="bn-xem-het">✓ Đánh dấu đã xem hết</button>` : ''}</nav>
+    ${ds.length ? ds.slice(0, 120).map(the1).join('') : `<section class="the-giay">${oTrong(BN.loc === 'chua' ? 'Không còn bài nào chưa xem 🎉' : 'Chưa có bài nộp.')}</section>`}` : ''}`;
+}
+
+async function bnDanhDau(keys, co) {
+  const x = { ...bnXem() }; keys.forEach(k => { if (co) x[k] = 1; else delete x[k]; });
+  const ks = Object.keys(x); if (ks.length > 3000) ks.slice(0, ks.length - 3000).forEach(k => delete x[k]);
+  await luuCaiDat('bai_nop_xem', x);
+  try { localStorage.setItem('gyq_bn_chua', String(bnChuaXem().length)); } catch (e) { }
+}
+
+const HD_BN = {
+  'bn-tai': () => taiBaiNop(),
+  'bn-loc': el => { BN.loc = el.dataset.v; ve(); },
+  'bn-xem': async el => { const k = el.dataset.key; await bnDanhDau([k], !bnXem()[k]); ve(); },
+  'bn-xem-het': async () => { await bnDanhDau(bnChuaXem().map(x => x.key), true); toast('Đã đánh dấu xem hết ✓'); ve(); },
+  'bn-luu-nx': async el => {
+    const x = (BN.ds || []).find(y => y.key === el.dataset.key); if (!x) return;
+    const o = document.querySelector(`[data-bn-nx="${CSS.escape(x.key)}"]`), text = o ? o.value.trim() : '';
+    el.disabled = true;
+    try {
+      const r = await fetch(bnUrl()[x.repo] + '?' + new URLSearchParams({ admin: maQT(), act: 'nx', sh: x.sh, r: x.r, text, t: Date.now() }), { cache: 'no-store', redirect: 'follow' });
+      const j = await r.json(); if (!j.ok) throw new Error(j.error === 'row' ? 'Dòng trong Sheet đã đổi, Thầy bấm Tải bài mới rồi lưu lại' : (j.detail || j.error));
+      x.nx = text; await bnDanhDau([x.key], true); toast('Đã ghi nhận xét vào Sheet ✓'); ve();
+    } catch (e) { baoLoi(e); } finally { el.disabled = false; }
+  },
+  'bn-ghep': el => {
+    const x = (BN.ds || []).find(y => y.key === el.dataset.key); if (!x) return;
+    moHop({ tieuDe: 'Ghép tên “' + esc(x.ten) + '”', noiDung: `<p class="mo nho">Tên này trong Sheet là của học viên nào? Các bài sau có cùng tên sẽ tự ghép.</p>
+      <select name="hv"><option value="">— chọn —</option><option value="0">Không phải học viên (bài thử của Thầy…)</option>${S.hoc_vien.slice().sort((a, b) => (a.ten_goi || a.ho_ten).localeCompare(b.ten_goi || b.ho_ten, 'vi')).map(h => `<option value="${h.id}">${esc(h.ten_goi || h.ho_ten)}${h.ho_ten && h.ten_goi ? ' · ' + esc(h.ho_ten) : ''}</option>`).join('')}</select>`,
+      nut: [{ chu: 'Huỷ', bam: () => {} }, { chu: 'Lưu', kieu: 'chinh', bam: async m => {
+        const v = docForm(m).hv; if (v === '') return false;
+        await luuCaiDat('bai_nop_ten', { ...bnTen(), [bnChuan(x.ten)]: Number(v) });
+        (BN.ds || []).forEach(y => { y.hv = bnHv(y.ten); });
+        if (Number(v) === 0) await bnDanhDau((BN.ds || []).filter(y => bnChuan(y.ten) === bnChuan(x.ten)).map(y => y.key), true);
+        await bnNhapSoTu(); ve();
+      } }] });
+  },
+  'bn-cai': () => {
+    const u = bnUrl();
+    moHop({ tieuDe: '⚙ Link Sheet nhận bài', rong: true, noiDung: `<p class="mo nho">Mỗi Sheet kết quả: dán đoạn BaoBai-HSKx.gs (em gửi riêng) vào Apps Script → Triển khai (Ứng dụng web · Tôi · Bất kỳ ai) → copy link <b>/exec</b> dán vào đây.</p>
+      ${Object.entries(BN_SACH).map(([r, t]) => `<label>${t}<input name="${r}" value="${esc(u[r] || '')}" placeholder="https://script.google.com/macros/s/…/exec"></label>`).join('')}`,
+      nut: [{ chu: 'Huỷ', bam: () => {} }, { chu: 'Lưu', kieu: 'chinh', bam: async m => {
+        const f = docForm(m), x = {};
+        for (const r of Object.keys(BN_SACH)) { const s = (f[r] || '').trim().replace(/\/u\/\d+\//, '/'); if (s && !/^https:\/\/script\.google\.com\/.+\/exec$/.test(s)) { toast(`Link ${BN_SACH[r]} phải là link …/exec`, 'canh'); return false; } x[r] = s; }
+        await luuCaiDat('bai_nop_url', x); BN.ds = null; toast('Đã lưu ✓'); ve();
+      } }] });
+  },
+};
+HD_THEM.push(HD_BN);
+if (typeof ICON !== 'undefined' && !ICON['bai-nop']) ICON['bai-nop'] = ICON['cong-viec'] || ICON['tin-mau'];
