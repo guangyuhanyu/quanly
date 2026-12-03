@@ -1,6 +1,10 @@
 /* Bộ icon cổ phong vẽ riêng (nét mảnh, theo màu chữ) */
 const _i = (d, extra = '') => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>${extra}`;
 const ICON = {
+  // Bài nộp: tờ bài làm gấp góc, có dấu son chấm bài
+  'bai-nop': _i('<path d="M6 3h8.5L18.5 7v8.2"/><path d="M14.5 3v4h4"/><path d="M6 3v18h7.5"/><path d="M8.8 9.5h5.8M8.8 12.6h6.4M8.8 15.7h3.6"/><circle cx="17.6" cy="18.4" r="3"/><path d="M16.3 18.4l.9.9 1.8-1.9"/>'),
+  // Sổ từ: sách đóng chỉ, dải lụa đánh dấu
+  'so-tu': _i('<path d="M5 3.5h12.5a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H5z"/><path d="M8 3.5v17"/><path d="M5 7h3M5 12h3M5 17h3"/><path d="M11 8.5h5M11 11.5h5M11 14.5h3"/><path d="M15.5 3.5v5l1-1 1 1v-5"/>'),
   // Hôm nay: mặt trời mọc trên núi, mây cuộn
   'hom-nay': _i('<circle cx="15.6" cy="7.6" r="2.6"/><path d="M2.5 19.5l5.2-7.2 3.3 4.2 2.6-3.1 5.9 6.1z"/><path d="M2.5 19.5h19"/><path d="M3.6 9.6c.5-1.3 2.2-1.7 3.1-.7.5-1 1.9-1.1 2.5-.1"/>'),
   // Lịch dạy: cuộn thư pháp có triện đỏ

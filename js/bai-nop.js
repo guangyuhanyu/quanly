@@ -70,7 +70,7 @@ async function taiBaiNop({ im } = {}) {
     try {
       const r = await fetch(urls[repo] + (urls[repo].includes('?') ? '&' : '?') + new URLSearchParams({ admin: qt, act: 'list', n: 300, t: Date.now() }), { cache: 'no-store', redirect: 'follow' });
       const j = await r.json();
-      if (!j.ok) throw new Error(j.error === 'admin' ? 'Sheet chưa dán đoạn BaoBai (hoặc sai mã quản trị)' : (j.detail || j.error));
+      if (!j.ok) throw new Error(j.error === 'admin' ? 'Sheet chưa dán đoạn BaoBai (hoặc sai mã quản trị)' : j.error === 'missing' ? 'đây là link của Sheet mã học viên, Thầy thay bằng link Sheet kết quả bài nộp (⚙ Link Sheet)' : (j.detail || j.error));
       j.sheets.forEach(s => s.rows.forEach(row => { const x = bnDoc(repo, s.sh, s.hd, row); if (x) out.push(x); }));
     } catch (e) { BN.loi[repo] = e.message || String(e); }
   }));
@@ -189,10 +189,12 @@ const HD_BN = {
       ${Object.entries(BN_SACH).map(([r, t]) => `<label>${t}<input name="${r}" value="${esc(u[r] || '')}" placeholder="https://script.google.com/macros/s/…/exec"></label>`).join('')}`,
       nut: [{ chu: 'Huỷ', bam: () => {} }, { chu: 'Lưu', kieu: 'chinh', bam: async m => {
         const f = docForm(m), x = {};
-        for (const r of Object.keys(BN_SACH)) { const s = (f[r] || '').trim().replace(/\/u\/\d+\//, '/'); if (s && !/^https:\/\/script\.google\.com\/.+\/exec$/.test(s)) { toast(`Link ${BN_SACH[r]} phải là link …/exec`, 'canh'); return false; } x[r] = s; }
+        for (const r of Object.keys(BN_SACH)) { const s = (f[r] || '').trim().replace(/\/u\/\d+\//, '/'); if (s && !/^https:\/\/script\.google\.com\/.+\/exec$/.test(s)) { toast(`Link ${BN_SACH[r]} phải là link …/exec`, 'canh'); return false; }
+          if (s && typeof SHEET_MA !== 'undefined' && Object.values(SHEET_MA).includes(s)) { toast(`Link ${BN_SACH[r]} là link Sheet MÃ HỌC VIÊN, Thầy lấy link của Sheet KẾT QUẢ bài nộp nhé`, 'canh'); return false; }
+          x[r] = s; }
         await luuCaiDat('bai_nop_url', x); BN.ds = null; toast('Đã lưu ✓'); ve();
       } }] });
   },
 };
 HD_THEM.push(HD_BN);
-if (typeof ICON !== 'undefined' && !ICON['bai-nop']) ICON['bai-nop'] = ICON['cong-viec'] || ICON['tin-mau'];
+

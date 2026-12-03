@@ -183,3 +183,24 @@ function theTuLop(L) {
 }
 
 HD_THEM.push({ 'so-tu': el => moSoTu(Number(el.dataset.hv)) });
+
+/* ---- Trang "Sổ từ": mọi học viên đang học, ai đến hạn ôn lên đầu ---- */
+function vSoTu() {
+  if (!coSoTu()) return `<header class="dau-trang gon"><div><p class="mat-tren">Từ học viên hay quên · 生词本</p><h1>Sổ từ</h1></div></header>
+    <section class="the-giay"><p class="canh-bao">Thầy chạy file SQL số 11 trên Supabase để bật Sổ từ nhé.</p></section>`;
+  const ds = [];
+  S.lop.filter(L => L.dang_hoat_dong !== false).forEach(L => hvCuaLop(L.id).forEach(h => { if (!ds.some(x => x.h.id === h.id)) ds.push({ h, L }); }));
+  S.hoc_vien.forEach(h => { if (!ds.some(x => x.h.id === h.id) && tuChuaThuoc(h.id).length) ds.push({ h, L: null }); });
+  ds.forEach(x => { x.den = tuDenHan(x.h.id).length; x.chua = tuChuaThuoc(x.h.id).length; x.thuoc = tuCuaHv(x.h.id).length - x.chua; });
+  ds.sort((a, b) => b.den - a.den || b.chua - a.chua || (a.h.ten_goi || a.h.ho_ten || '').localeCompare(b.h.ten_goi || b.h.ho_ten || '', 'vi'));
+  const tong = ds.reduce((t, x) => t + x.den, 0);
+  return `<header class="dau-trang gon"><div><p class="mat-tren">Từ học viên hay quên · 生词本</p><h1>Sổ từ ${tong ? `<span class="dem-nho">${tong}</span>` : ''}</h1></div></header>
+  <section class="the-giay">
+    <p class="mo nho">Từ tự vào sổ khi học viên nộp bài sai/quên trên web, hoặc Thầy thêm khi kiểm tra miệng. Đến hạn thì hỏi lại: sai → hỏi lại hôm sau, đúng 3 lần liên tiếp → thuộc.</p>
+    ${ds.length ? `<div class="bang-cuon"><table class="bang gon"><thead><tr><th>Học viên</th><th>Lớp</th><th class="phai">Đến hạn</th><th class="phai">Đang nhớ</th><th class="phai">Đã thuộc</th><th></th></tr></thead><tbody>
+    ${ds.map(x => `<tr><td><b>${esc(x.h.ten_goi || x.h.ho_ten)}</b></td><td class="mo">${x.L ? (typeof chamMau === 'function' ? chamMau(x.L) : '') + esc(typeof tenLopIn === 'function' ? tenLopIn(x.L) : x.L.ten) : ''}</td>
+      <td class="phai">${x.den ? `<b class="do-chu">${x.den}</b>` : '0'}</td><td class="phai">${x.chua}</td><td class="phai">${x.thuoc}</td>
+      <td class="phai"><button class="nut nho ${x.den ? 'chinh' : ''}" data-act="so-tu" data-hv="${x.h.id}">📒 Mở sổ</button></td></tr>`).join('')}
+    </tbody></table></div>` : oTrong('Chưa có học viên nào đang học.')}
+  </section>`;
+}
