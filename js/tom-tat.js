@@ -20,13 +20,20 @@ const ttBo = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[�
 function ttKhoa(duong) {
   if (/(^|\/)(__MACOSX|\.)/.test(duong)) return null;
   const p = duong.normalize('NFC').split('/').filter(Boolean), ten = ttBo(p[p.length - 1] || ''), thu = p.slice(0, -1);
-  const m = /^(?:Q(?:uyen)?\s*([1-5]))?[\s._-]*Bai[\s._-]*(\d+)(?:[\s._-]*\(?(\d+)\)?)?\.(png|jpe?g)$/i.exec(ten); if (!m) return null;
+  // Q1.Bai1.png · Q2-Bai30-2.png · Q4-Bai14-tom-tat-2-ngu-phap-co-phien-am.png · Bai 5 (1).png
+  const m = /^(?:Q(?:uyen)?\s*([1-5]))?[\s._-]*Bai[\s._-]*(\d+)(.*?)\.?(png|jpe?g)$/i.exec(ten); if (!m) return null;
+  const duoi = m[3] || '';
+  let phan = (/tom[\s._-]*tat[\s._-]*(\d+)/i.exec(duoi) || /^[\s._-]*\(?(\d+)\)?[\s._-]*$/.exec(duoi) || [])[1];
+  if (duoi && !phan && !/^[\s._-]*$/.test(duoi) && !/phien[\s._-]*am|tu[\s._-]*vung|ngu[\s._-]*phap/i.test(duoi)) return null;
   let q = m[1];
   if (!q) { const f = thu.map(ttBo).reverse().map(x => /^(?:Q|Quyen)\s*([1-5])$/i.exec(x.trim())).find(Boolean); q = f && f[1]; }
   if (!q) return null;
+  // bản: tên file ghi rõ "khong-phien-am" / "co-phien-am" thì theo tên file, không thì theo thư mục 汉字 / 拼音
   const tt = thu.map(ttBo).join('/');
-  const ban = /汉字|han\s*tu|hanzi|chu\s*han/i.test(tt) ? 'hz' : /拼音|pinyin|phien\s*am/i.test(tt) ? 'py' : null; if (!ban) return null;
-  return `Q${q}/${ban}/Q${q}.Bai${Number(m[2])}${m[3] ? '-' + Number(m[3]) : ''}.${m[4].toLowerCase() === 'png' ? 'png' : 'jpg'}`;
+  const ban = /khong[\s._-]*phien[\s._-]*am/i.test(duoi) ? 'hz' : /co[\s._-]*phien[\s._-]*am/i.test(duoi) ? 'py'
+    : /汉字|han\s*tu|hanzi|chu\s*han/i.test(tt) ? 'hz' : /拼音|pinyin|phien\s*am/i.test(tt) ? 'py' : null;
+  if (!ban) return null;
+  return `Q${q}/${ban}/Q${q}.Bai${Number(m[2])}${phan ? '-' + Number(phan) : ''}.${m[4].toLowerCase() === 'png' ? 'png' : 'jpg'}`;
 }
 
 function moTaiTomTat() {
