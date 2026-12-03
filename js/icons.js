@@ -1,6 +1,10 @@
 /* Bộ icon cổ phong vẽ riêng (nét mảnh, theo màu chữ) */
 const _i = (d, extra = '') => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>${extra}`;
 const ICON = {
+  // Mã học viên: chìa khoá cổ
+  'ma-hv': _i('<circle cx="7.5" cy="8" r="4.3"/><circle cx="6.8" cy="7.5" r="1.3"/><path d="M10.6 11.1 20.5 21h-2.6v-1.8h-1.8v-1.8h-1.8l-3-3"/>'),
+  // Ảnh nền 7–9: điện thoại có thẻ từ
+  'nen-79': _i('<rect x="5.5" y="2" width="13" height="20" rx="2"/><path d="M10.5 19.3h3"/><rect x="8.5" y="5.5" width="7" height="4" rx=".6"/><path d="M8.5 12h7M8.5 14.6h4.5"/>'),
   // Bài nộp: tờ bài làm gấp góc, có dấu son chấm bài
   'bai-nop': _i('<path d="M6 3h8.5L18.5 7v8.2"/><path d="M14.5 3v4h4"/><path d="M6 3v18h7.5"/><path d="M8.8 9.5h5.8M8.8 12.6h6.4M8.8 15.7h3.6"/><circle cx="17.6" cy="18.4" r="3"/><path d="M16.3 18.4l.9.9 1.8-1.9"/>'),
   // Sổ từ: sách đóng chỉ, dải lụa đánh dấu
@@ -57,6 +61,7 @@ const ICON = {
 /* ===== Bộ icon pastel (bản 4.8) — ảnh màu thay cho icon nét ===== */
 const _a = n => `<img class="ic ic-anh" src="assets/icons/${n}.webp?v=7.1" alt="" aria-hidden="true" draggable="false">`;
 Object.assign(ICON, {
+  'bai-nop': _a('priorities'), 'so-tu': _a('journal'), 'ma-hv': _a('ma-hv'), 'nen-79': _a('nen-79'),
   'hom-nay': _a('positive'), 'lich': _a('schedule'), 'lop': _a('study'), 'hoc-vien': _a('mood'),
   'tai-chinh': _a('progress'), 'cong-viec': _a('todo'), 'cai-dat': _a('notes'), 'den-long': _a('ideas'),
   'ban-tinh': _a('goals'), 'tui-gam': _a('milestone'), 'rut-tham': _a('event'), 'chiem-tinh': _a('important'),

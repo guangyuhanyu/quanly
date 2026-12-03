@@ -188,4 +188,4 @@ const HD_MA = {
 };
 
 HD_THEM.push(HD_MA);
-if (typeof ICON !== 'undefined' && !ICON['ma-hv']) ICON['ma-hv'] = ICON['hoc-vien'];
+

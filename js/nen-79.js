@@ -79,4 +79,4 @@ async function n79Anh() {
   taiFile(blob, file.name, 'image/png'); toast('Đã tải ảnh nền ✓');
 }
 HD_THEM.push({ 'n79-anh': () => n79Anh() });
-if (typeof ICON !== 'undefined' && !ICON['nen-79']) ICON['nen-79'] = ICON['thoi-quen'] || ICON['flashcard'] || '';
+

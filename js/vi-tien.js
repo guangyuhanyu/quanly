@@ -13,6 +13,9 @@ const viTheoId = id => dsVi().find(v => v.id === id);
 const viMacDinh = () => { const ds = dsVi().filter(v => v.loai !== 'tk'); return ds.find(v => v.mac_dinh) || ds[0] || null; };
 const viNhan = ht => { const ds = dsVi(), tm = /mặt/i.test(ht || ''); return ds.find(v => v.nhan === (tm ? 'tm' : 'ck')) || (tm ? null : ds.find(v => v.nhan === 'ck')) || null; };
 const coVi = () => dsVi().length > 0;
+/* ví trích tiền tiết kiệm: ưu tiên ví tên Vietinbank */
+const viTietKiem = () => dsVi().find(v => /vietin/i.test(v.ten || '')) || viMacDinh();
+async function khoiTaoTruVi() { if (caiDat('tq_tru_vi', null) || !coVi()) return; const v = viTietKiem(); if (v) await luuCaiDat('tq_tru_vi', { vi: v.id, tu: homNay() }); }
 /* ghi chi_tieu; nếu Supabase chưa có cột vi/vi_den (chưa chạy SQL 10) thì báo rõ */
 async function luuCT(row, id) {
   try { const r = id != null ? await DBX.update('chi_tieu', id, row) : await DBX.insert('chi_tieu', row);
@@ -37,6 +40,12 @@ function dongTien() {
     ra.push({ ngay: x.ngay, ts, vi, so: x.loai === 'thu' ? so : -so });
   });
   (S.thanh_toan || []).forEach(t => { const v = viNhan(t.hinh_thuc); if (v) ra.push({ ngay: t.ngay, ts: t.created_at ? Date.parse(t.created_at) : 0, vi: v.id, so: Number(t.so_tien) || 0 }); });
+  /* góp/rút quỹ tiết kiệm (bản 10.0.6): lần góp có ghi ví thì trừ ví đó, rút thì cộng lại */
+  (typeof dsQuy === 'function' ? dsQuy() : []).forEach(q => (q.ghi || []).forEach(g => { if (g.vi) ra.push({ ngay: g.ngay, ts: Number(String(g.id).replace(/\D/g, '')) || 0, vi: g.vi, so: -(Number(g.so_tien) || 0) }); }));
+  /* thói quen tiết kiệm (đơn vị đ) từ ngày bật: tiền bỏ ống mỗi ngày trừ khỏi ví */
+  const tv = caiDat('tq_tru_vi', null);
+  if (tv && tv.vi) { const ids = new Set((S.thoi_quen || []).filter(h => h.don_vi === 'đ').map(h => h.id));
+    (S.thoi_quen_nhat_ky || []).forEach(x => { if (ids.has(x.thoi_quen_id) && x.ngay >= tv.tu) ra.push({ ngay: x.ngay, ts: 0, vi: tv.vi, so: -(Number(x.gia_tri) || 0) }); }); }
   return ra;
 }
 const sauMoc = (d, v) => d.ngay > v.moc_ngay || (d.ngay === v.moc_ngay && (!d.ts || d.ts > (v.moc_ts || 0)));

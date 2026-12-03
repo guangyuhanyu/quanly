@@ -94,6 +94,7 @@ function moGop(id, rut) {
       <label>Số tiền (đ)<input data-so name="so" required></label>
       <label>Ngày<input type="date" name="ngay" value="${homNay()}"></label>
       ${rut ? '' : `<label class="ca-dong">Nguồn<select name="nguon"><option value="tay">Tiền riêng</option><option value="tq">Thói quen tiết kiệm (còn ${tienGon(ng.tq)})</option><option value="nhin">Tiền nhịn mua đồ (còn ${tienGon(ng.nhin)})</option></select></label>`}
+      ${typeof coVi === 'function' && coVi() ? `<label class="ca-dong">${rut ? 'Tiền rút về ví' : 'Trừ từ ví'}<select name="vi">${dsVi().filter(v => v.loai !== 'tk').map(v => `<option value="${v.id}" ${v.id === (viTietKiem() || {}).id ? 'selected' : ''}>${esc(v.ten)}</option>`).join('')}<option value="">Không ${rut ? 'cộng vào' : 'trừ'} ví nào</option></select></label>` : ''}
       <label class="ca-dong">Ghi chú<input name="ghi_chu" placeholder="${rut ? 'Rút để mua vé xe về quê…' : ''}"></label>
       ${rut ? '' : `<div class="ca-dong nhom-nut">${[50000, 100000, 200000, 500000].map(v => `<button type="button" class="nut nho" data-dien="${v}">${tienGon(v)}</button>`).join('')}</div>`}
     </div>`,
@@ -103,6 +104,7 @@ function moGop(id, rut) {
       if (rut && so > soDuQuy(q)) { toast('Số rút lớn hơn số dư quỹ', 'loi'); return false; }
       if (!rut && f.nguon && f.nguon !== 'tay' && so > ng[f.nguon]) { toast(`Nguồn này chỉ còn ${tien(ng[f.nguon])} chưa chia`, 'loi'); return false; }
       const g = { id: 'g' + Date.now(), ngay: f.ngay || homNay(), so_tien: rut ? -so : so, nguon: rut ? 'tay' : (f.nguon || 'tay'), ghi_chu: f.ghi_chu || '' };
+      if (f.vi && (rut || g.nguon !== 'tq')) g.vi = f.vi;   // tiền từ thói quen tiết kiệm đã trừ ví lúc ghi thói quen rồi
       await luuQuy(dsQuy().map(x => x.id === id ? { ...x, ghi: [...(x.ghi || []), g] } : x));
       const sd = soDuQuy({ ghi: [...(q.ghi || []), g] });
       toast(!rut && q.dich && sd >= q.dich ? `🎉 ${q.ten} đã đủ đích!` : `${rut ? 'Đã rút' : 'Đã góp'} ${tien(so)} ✓`); ve();
