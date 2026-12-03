@@ -49,7 +49,7 @@ function moTaiTomTat() {
           }
           const hop = viec.filter(v => v.k);
           if (!hop.length) { const mau = tatCa.filter(x => !/__MACOSX|\/\./.test(x)).slice(0, 12); tien.innerHTML = `<span class="bao-loi">Không nhận ra ảnh nào. Trong file có ${tatCa.length} tệp, ví dụ:</span><pre class="tt-mau">${esc(mau.join('\n') || '(trống)')}</pre><p class="mo nho">Thầy chụp màn hình khung này gửi em nhé.</p>`; return; }
-          const boQua = tatCa.filter(x => /\.(png|jpe?g)$/i.test(x) && !/__MACOSX|\/\./.test(x)).length - hop.length;
+          const dsBo = tatCa.filter(x => /\.(png|jpe?g)$/i.test(x) && !/__MACOSX|\/\./.test(x) && !ttKhoa(x)), boQua = dsBo.length;
           const ds = new Set(ttDs()); let xong = 0, loi = 0;
           for (let i = 0; i < hop.length; i += 4) {
             await Promise.all(hop.slice(i, i + 4).map(async v => {
@@ -60,7 +60,7 @@ function moTaiTomTat() {
             tien.textContent = `Đã tải ${xong}/${hop.length} ảnh${loi ? ` · ${loi} lỗi` : ''}…`;
           }
           await luuCaiDat('tom_tat_ds', [...ds].sort());
-          tien.innerHTML = loi && !xong ? `<span class="bao-loi">Chưa tải được – Thầy chạy file SQL số 11 (phần kho ảnh) trên Supabase trước nhé.</span>` : `✓ Xong: ${xong} ảnh${loi ? `, ${loi} ảnh lỗi (bấm chọn lại file để thử lại)` : ''}. Kho hiện có ${ds.size} ảnh.${boQua > 0 ? ` ${boQua} ảnh không nhận ra tên nên bỏ qua.` : ''}`;
+          tien.innerHTML = loi && !xong ? `<span class="bao-loi">Chưa tải được – Thầy chạy file SQL số 11 (phần kho ảnh) trên Supabase trước nhé.</span>` : `✓ Xong: ${xong} ảnh${loi ? `, ${loi} ảnh lỗi (bấm chọn lại file để thử lại)` : ''}. Kho hiện có ${ds.size} ảnh.${boQua > 0 ? `<br><span class="bao-loi">${boQua} ảnh không nhận ra tên nên bỏ qua, ví dụ:</span><pre class="tt-mau">${esc(dsBo.slice(0, 20).join('\n'))}</pre><span class="mo nho">Thầy chụp màn hình danh sách này gửi em nhé.</span>` : ''}`;
         } catch (er) { tien.innerHTML = `<span class="bao-loi">${esc(er.message || er)}</span>`; }
       };
     } });
