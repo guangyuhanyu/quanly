@@ -90,7 +90,24 @@ function bnThoiGian(x) {
 const bnChuaXem = () => (BN.ds || []).filter(x => !x.thay && !bnXem()[x.key]);
 
 /* từ quên/sai → sổ từ (mỗi bài chỉ nhập 1 lần) */
+/* dọn từ đã vào nhầm sổ: từ lấy từ bài nộp HSK x nhưng học viên không học quyển đó (và Thầy không tự ghép tên), hoặc không phải chữ Hán */
+async function donSoTuNham() {
+  if (typeof coSoTu !== 'function' || !coSoTu() || DON_DANG) return 0;
+  DON_DANG = true; let n = 0;
+  try {
+    const ghep = new Set(Object.values(bnTen()).filter(Boolean)), nhom = {};
+    for (const t of (S.so_tu || []).slice()) {
+      const m = /^HSK (\d) · /.exec(t.nguon || ''); if (!m) continue;
+      const repo = 'h' + m[1]; nhom[repo] = nhom[repo] || new Set(bnHvCuaSach(repo).map(h => h.id));
+      const sai = !/^[\u4e00-\u9fff]{1,8}$/.test(t.tu || '') || (!nhom[repo].has(t.hoc_vien_id) && !ghep.has(t.hoc_vien_id));
+      if (sai) { await xoa('so_tu', t.id); n++; }
+    }
+  } finally { DON_DANG = false; }
+  return n;
+}
+let DON_DANG = false;
 async function bnNhapSoTu() {
+  await donSoTuNham();
   if (typeof coSoTu !== 'function' || !coSoTu() || !BN.ds) return;
   const da = caiDat('bai_nop_nhap', {}) || {}; let doi = 0;
   const cu = caiDat('bai_nop_sua', 0) !== 1;   // lần đầu bản 10.0.1: gỡ từ đã ghép nhầm người

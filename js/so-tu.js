@@ -186,6 +186,7 @@ HD_THEM.push({ 'so-tu': el => moSoTu(Number(el.dataset.hv)) });
 
 /* ---- Trang "Sổ từ": mọi học viên đang học, ai đến hạn ôn lên đầu ---- */
 function vSoTu() {
+  if (typeof donSoTuNham === 'function' && !vSoTu.da) { vSoTu.da = true; donSoTuNham().then(n => { if (n) { toast(`Đã gỡ ${n} từ vào nhầm sổ ✓`); ve(); } }); }
   if (!coSoTu()) return `<header class="dau-trang gon"><div><p class="mat-tren">Từ học viên hay quên · 生词本</p><h1>Sổ từ</h1></div></header>
     <section class="the-giay"><p class="canh-bao">Thầy chạy file SQL số 11 trên Supabase để bật Sổ từ nhé.</p></section>`;
   const ds = [];
