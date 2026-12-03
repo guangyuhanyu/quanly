@@ -1973,3 +1973,4 @@ html[data-style=pastel] .so-o.off .khp{background-color:#FBEFE4}
 .n79-tu small{grid-column:2/4;opacity:.75;min-width:0}
 .n79-tu.xong{opacity:.5}.n79-tu.xong b{text-decoration:line-through}
 .n79-hd li{margin:.35rem 0}
+.tt-mau{font-size:.78rem;white-space:pre-wrap;background:rgba(0,0,0,.04);padding:.5rem;border-radius:8px;max-height:30vh;overflow:auto}

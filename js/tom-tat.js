@@ -14,13 +14,19 @@ function napJSZip() {
   if (window.JSZip) return Promise.resolve();
   return new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/vendor/jszip.min.js'; s.onload = ok; s.onerror = () => no(new Error('Không tải được công cụ giải nén, Thầy kiểm tra mạng nhé')); document.head.appendChild(s); });
 }
-/* "Tóm tắt GT/Q1/汉字/Q1.Bai1-1.png" → "Q1/hz/Q1.Bai1-1.png" */
+/* "Tóm tắt GT/Q1/汉字/Q1.Bai1-1.png" → "Q1/hz/Q1.Bai1-1.png"
+   Chấp nhận nhiều kiểu đặt tên: Q1.Bai1.png · Q1.Bài 1.png · Q1_Bai1 (1).png · Bai1.png (lấy quyển từ thư mục) · thư mục HAN TU / PHIEN AM… */
+const ttBo = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').normalize('NFC');
 function ttKhoa(duong) {
-  const p = duong.normalize('NFC').split('/').filter(Boolean), ten = p[p.length - 1] || '';
-  const m = /^(Q[1-5])\.Bai(\d+)(-\d+)?\.(png|jpe?g)$/i.exec(ten); if (!m) return null;
-  const thu = p.slice(0, -1).join('/');
-  const ban = /汉字|han\s*tu|hán\s*tự/i.test(thu) ? 'hz' : /拼音|pinyin|phien\s*am|phiên\s*âm/i.test(thu) ? 'py' : null; if (!ban) return null;
-  return `${m[1].toUpperCase()}/${ban}/${m[1].toUpperCase()}.Bai${Number(m[2])}${m[3] || ''}.${m[4].toLowerCase() === 'png' ? 'png' : 'jpg'}`;
+  if (/(^|\/)(__MACOSX|\.)/.test(duong)) return null;
+  const p = duong.normalize('NFC').split('/').filter(Boolean), ten = ttBo(p[p.length - 1] || ''), thu = p.slice(0, -1);
+  const m = /^(?:Q(?:uyen)?\s*([1-5]))?[\s._-]*Bai[\s._-]*(\d+)(?:[\s._-]*\(?(\d+)\)?)?\.(png|jpe?g)$/i.exec(ten); if (!m) return null;
+  let q = m[1];
+  if (!q) { const f = thu.map(ttBo).reverse().map(x => /^(?:Q|Quyen)\s*([1-5])$/i.exec(x.trim())).find(Boolean); q = f && f[1]; }
+  if (!q) return null;
+  const tt = thu.map(ttBo).join('/');
+  const ban = /汉字|han\s*tu|hanzi|chu\s*han/i.test(tt) ? 'hz' : /拼音|pinyin|phien\s*am/i.test(tt) ? 'py' : null; if (!ban) return null;
+  return `Q${q}/${ban}/Q${q}.Bai${Number(m[2])}${m[3] ? '-' + Number(m[3]) : ''}.${m[4].toLowerCase() === 'png' ? 'png' : 'jpg'}`;
 }
 
 function moTaiTomTat() {
@@ -32,17 +38,18 @@ function moTaiTomTat() {
     nut: [{ chu: 'Đóng', bam: () => { ve(); } }],
     khiMo: n => {
       n.querySelector('[data-tt-file]').onchange = async e => {
-        const tien = n.querySelector('.tt-tien'), files = [...e.target.files], viec = [];
+        const tien = n.querySelector('.tt-tien'), files = [...e.target.files], viec = [], tatCa = [];
         try {
           for (const f of files) {
             if (/\.zip$/i.test(f.name)) {
               tien.textContent = 'Đang giải nén…'; await napJSZip();
-              const z = await JSZip.loadAsync(f);
-              z.forEach((duong, o) => { const k = !o.dir && ttKhoa(duong); if (k) viec.push({ k, lay: () => o.async('blob') }); });
+              const z = await JSZip.loadAsync(f, { decodeFileName: b => { try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch (e) { return new TextDecoder('gbk').decode(b); } } });
+              z.forEach((duong, o) => { if (o.dir) return; tatCa.push(duong); const k = ttKhoa(duong); if (k) viec.push({ k, lay: () => o.async('blob') }); });
             } else { const k = ttKhoa('Q?/' + f.name); viec.push({ k: k || null, lay: async () => f, ten: f.name }); }
           }
           const hop = viec.filter(v => v.k);
-          if (!hop.length) { tien.innerHTML = '<span class="bao-loi">Không thấy ảnh đúng dạng Q1/汉字/Q1.Bai1.png trong file. Thầy gửi em xem cấu trúc thư mục nhé.</span>'; return; }
+          if (!hop.length) { const mau = tatCa.filter(x => !/__MACOSX|\/\./.test(x)).slice(0, 12); tien.innerHTML = `<span class="bao-loi">Không nhận ra ảnh nào. Trong file có ${tatCa.length} tệp, ví dụ:</span><pre class="tt-mau">${esc(mau.join('\n') || '(trống)')}</pre><p class="mo nho">Thầy chụp màn hình khung này gửi em nhé.</p>`; return; }
+          const boQua = tatCa.filter(x => /\.(png|jpe?g)$/i.test(x) && !/__MACOSX|\/\./.test(x)).length - hop.length;
           const ds = new Set(ttDs()); let xong = 0, loi = 0;
           for (let i = 0; i < hop.length; i += 4) {
             await Promise.all(hop.slice(i, i + 4).map(async v => {
@@ -53,7 +60,7 @@ function moTaiTomTat() {
             tien.textContent = `Đã tải ${xong}/${hop.length} ảnh${loi ? ` · ${loi} lỗi` : ''}…`;
           }
           await luuCaiDat('tom_tat_ds', [...ds].sort());
-          tien.innerHTML = loi && !xong ? `<span class="bao-loi">Chưa tải được – Thầy chạy file SQL số 11 (phần kho ảnh) trên Supabase trước nhé.</span>` : `✓ Xong: ${xong} ảnh${loi ? `, ${loi} ảnh lỗi (bấm chọn lại file để thử lại)` : ''}. Kho hiện có ${ds.size} ảnh.`;
+          tien.innerHTML = loi && !xong ? `<span class="bao-loi">Chưa tải được – Thầy chạy file SQL số 11 (phần kho ảnh) trên Supabase trước nhé.</span>` : `✓ Xong: ${xong} ảnh${loi ? `, ${loi} ảnh lỗi (bấm chọn lại file để thử lại)` : ''}. Kho hiện có ${ds.size} ảnh.${boQua > 0 ? ` ${boQua} ảnh không nhận ra tên nên bỏ qua.` : ''}`;
         } catch (er) { tien.innerHTML = `<span class="bao-loi">${esc(er.message || er)}</span>`; }
       };
     } });

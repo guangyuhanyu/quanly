@@ -11,15 +11,27 @@ const bnXem = () => caiDat('bai_nop_xem', {}) || {};
 const bnTen = () => caiDat('bai_nop_ten', {}) || {};
 const bnChuan = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/^(chi|anh|co|chu|em|ban|thay)\s+/, '').replace(/\s+/g, ' ').trim();
 
-function bnHv(ten) {
-  const n = bnChuan(ten); if (!n) return null;
+/* học viên đang/đã học quyển này (theo trình độ lớp) – chỉ tự ghép trong nhóm này để khỏi nhầm người trùng tên */
+function bnHvCuaSach(repo) {
+  const ids = new Set();
+  S.lop.forEach(L => { const c = typeof capCua === 'function' ? capCua(L) : null; if (c && c.repo === repo) hvCuaLop(L.id).forEach(h => ids.add(h.id)); });
+  return S.hoc_vien.filter(h => ids.has(h.id));
+}
+const BN_THAY = /^(thay|thay vy|chi quang vy|quang vy|guangyu|guangyu laoshi|test|thu)$/;
+function bnHv(ten, repo) {
+  const n = bnChuan(ten); if (!n || BN_THAY.test(n)) return null;
   const gan = bnTen()[n]; if (gan === 0) return null;
   if (gan) return S.hoc_vien.find(h => h.id === gan) || null;
-  const ds = S.hoc_vien.filter(h => [h.ho_ten, h.ten_goi].some(x => x && bnChuan(x) === n));
-  if (ds.length === 1) return ds[0];
-  const ds2 = S.hoc_vien.filter(h => [h.ho_ten, h.ten_goi].some(x => x && (bnChuan(x).endsWith(' ' + n) || n.endsWith(' ' + bnChuan(x)))));
-  return ds2.length === 1 ? ds2[0] : null;
+  const ten2 = h => [h.ho_ten, h.ten_goi].filter(Boolean).map(bnChuan);
+  const nhom = repo ? bnHvCuaSach(repo) : [];
+  const dung = a => a.filter(h => ten2(h).includes(n));
+  const duoi = a => a.filter(h => ten2(h).some(x => x.endsWith(' ' + n) || n.endsWith(' ' + x)));
+  let ds = dung(nhom); if (ds.length === 1) return ds[0];
+  ds = duoi(nhom); if (ds.length === 1) return ds[0];
+  if (n.includes(' ')) { ds = dung(S.hoc_vien); if (ds.length === 1) return ds[0]; }   // họ tên đầy đủ trùng khớp duy nhất
+  return null;
 }
+const bnThay = ten => BN_THAY.test(bnChuan(ten));
 
 /* chuyển 1 dòng Sheet → bài nộp */
 function bnDoc(repo, sh, hd, row) {
@@ -29,8 +41,9 @@ function bnDoc(repo, sh, hd, row) {
   const iSai = c(/câu sai/i), iQuen = c(/chưa nhớ/i), iNx = hd.findIndex(h => /nhận xét/i.test(h));
   const ten = g(iTen); if (!ten || /dòng thử/i.test(ten)) return null;
   const tu = [], sai = [];
-  if (iQuen >= 0) g(iQuen).split('|').map(s => s.trim()).filter(Boolean).forEach(s => {
-    const m = /^(.+?)\s*\(([^)]*)\)\s*:\s*(.*)$/.exec(s); tu.push(m ? [m[1].trim(), m[2].trim(), m[3].trim()] : [s, '', '']);
+  if (iQuen >= 0) g(iQuen).split(/\s*[|\n]\s*/).map(s => s.trim()).filter(Boolean).forEach(s => {
+    const m = /^([\u4e00-\u9fff]{1,6})\s*(?:\(([^)]*)\))?\s*(?::\s*(.*))?$/.exec(s);
+    if (m) tu.push([m[1], (m[2] || '').trim(), (m[3] || '').trim()]); else sai.push(s);    // "Gõ câu … → gõ: …" là lỗi gõ câu, không phải từ
   });
   if (iSai >= 0) {
     const txt = g(iSai);
@@ -44,7 +57,7 @@ function bnDoc(repo, sh, hd, row) {
   }
   const ghiAm = Object.entries(row.l || {}).map(([j, u]) => ({ nhan: v[j] || 'Nghe', u }));
   const key = `${repo}|${sh}|${g(iTg)}|${bnChuan(ten)}`;
-  return { repo, sh, r: row.r, key, ten, hv: bnHv(ten), bai: g(iBai), diem: g(iDiem) + (iTong >= 0 && g(iTong) ? '/' + g(iTong) : ''), tg: g(iTg), sai, tu, ghiAm, nx: iNx >= 0 ? g(iNx) : null, coNx: sh !== '' };
+  return { repo, sh, r: row.r, key, ten, hv: bnHv(ten, repo), thay: bnThay(ten), bai: g(iBai), diem: g(iDiem) + (iTong >= 0 && g(iTong) ? '/' + g(iTong) : ''), tg: g(iTg), sai, tu, ghiAm, nx: iNx >= 0 ? g(iNx) : null, coNx: sh !== '' };
 }
 
 async function taiBaiNop({ im } = {}) {
@@ -74,17 +87,28 @@ function bnThoiGian(x) {
   if (m) return new Date(+m[3], m[2] - 1, +m[1], +(m[4] || 0), +(m[5] || 0)).getTime();
   return x.r;
 }
-const bnChuaXem = () => (BN.ds || []).filter(x => !bnXem()[x.key]);
+const bnChuaXem = () => (BN.ds || []).filter(x => !x.thay && !bnXem()[x.key]);
 
 /* từ quên/sai → sổ từ (mỗi bài chỉ nhập 1 lần) */
 async function bnNhapSoTu() {
   if (typeof coSoTu !== 'function' || !coSoTu() || !BN.ds) return;
   const da = caiDat('bai_nop_nhap', {}) || {}; let doi = 0;
+  const cu = caiDat('bai_nop_sua', 0) !== 1;   // lần đầu bản 10.0.1: gỡ từ đã ghép nhầm người
   for (const x of BN.ds) {
+    const hid = x.hv ? x.hv.id : 0, truoc = da[x.key];
+    const nguon = `${BN_SACH[x.repo]} · `;
+    let hvCu = typeof truoc === 'number' && truoc > 1 ? truoc : null;
+    if (truoc === 1 && cu) { const n = bnChuan(x.ten); hvCu = (S.hoc_vien.find(h => [h.ho_ten, h.ten_goi].some(t => t && (bnChuan(t) === n || bnChuan(t).endsWith(' ' + n)))) || {}).id || null; }
+    if (hvCu && hvCu !== hid) {   // trước đây vào nhầm sổ → gỡ những từ chưa ôn lần nào
+      for (const t of (S.so_tu || []).filter(t => t.hoc_vien_id === hvCu && (t.nguon || '').startsWith(nguon) && !t.buoc && x.tu.some(w => w[0] === t.tu))) await xoa('so_tu', t.id);
+      delete da[x.key]; doi++;
+    }
+    if (truoc === 1 && hvCu === hid && hid) { da[x.key] = hid; doi++; continue; }
     if (!x.hv || !x.tu.length || da[x.key]) continue;
-    for (const [tu, py, ng] of x.tu) await themTu(x.hv.id, tu, py, ng, `${BN_SACH[x.repo]} · ${x.bai.split('·')[0].split('-')[0].trim()}`);
-    da[x.key] = 1; doi++;
+    for (const [tu, py, ng] of x.tu) await themTu(x.hv.id, tu, py, ng, `${nguon}${x.bai.split('·')[0].split('-')[0].trim()}`);
+    da[x.key] = hid; doi++;
   }
+  if (cu) await luuCaiDat('bai_nop_sua', 1);
   if (doi) { const ks = Object.keys(da); if (ks.length > 3000) ks.slice(0, ks.length - 3000).forEach(k => delete da[k]); await luuCaiDat('bai_nop_nhap', da); }
 }
 
@@ -96,7 +120,7 @@ function tuDongTaiBaiNop() {
 function vBaiNop() {
   const urls = bnUrl(), coUrl = Object.values(urls).some(Boolean);
   if (coUrl && maQT() && !BN.ds && !BN.dang) setTimeout(() => taiBaiNop(), 0);
-  const xem = bnXem(), ds = (BN.ds || []).filter(x => BN.loc === 'tat' || !xem[x.key]);
+  const xem = bnXem(), ds = (BN.ds || []).filter(x => BN.loc === 'tat' || (!xem[x.key] && !x.thay));
   const chua = bnChuaXem().length;
   const the1 = x => {
     const h = x.hv, L = h ? (S.lop_hoc_vien.filter(y => y.hoc_vien_id === h.id).map(y => lopTheoId(y.lop_id)).find(l => l && l.dang_hoat_dong !== false)) : null;
@@ -154,7 +178,7 @@ const HD_BN = {
       nut: [{ chu: 'Huỷ', bam: () => {} }, { chu: 'Lưu', kieu: 'chinh', bam: async m => {
         const v = docForm(m).hv; if (v === '') return false;
         await luuCaiDat('bai_nop_ten', { ...bnTen(), [bnChuan(x.ten)]: Number(v) });
-        (BN.ds || []).forEach(y => { y.hv = bnHv(y.ten); });
+        (BN.ds || []).forEach(y => { y.hv = bnHv(y.ten, y.repo); });
         if (Number(v) === 0) await bnDanhDau((BN.ds || []).filter(y => bnChuan(y.ten) === bnChuan(x.ten)).map(y => y.key), true);
         await bnNhapSoTu(); ve();
       } }] });
