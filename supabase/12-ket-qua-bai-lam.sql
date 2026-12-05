@@ -24,12 +24,16 @@ create policy chi_thay on bai_lam for all to authenticated using (true) with che
 grant select, insert, update, delete on bai_lam to authenticated, service_role;
 revoke all on bai_lam from anon;
 
--- Học viên xem kết quả CỦA MÌNH: chỉ khi vào bằng mã học viên 8 số (mã lớp chung thì không xem được bài của người khác)
+-- Học viên xem kết quả CỦA MÌNH: vào bằng mã học viên 8 số, hoặc mã lớp của lớp kèm 1-1 (lớp nhóm vào bằng mã lớp chung thì không xem được bài của người khác)
 create or replace function xem_bai_lam(p_ma text)
 returns jsonb language plpgsql security definer set search_path = public stable as $$
 declare r record;
 begin
   select * into r from _tim_ma(p_ma);
+  -- lớp kèm 1-1: mã lớp cũng chính là của riêng học viên đó
+  if r.v_hv is null and r.v_lop is not null and (select count(*) from lop_hoc_vien where lop_id = r.v_lop) = 1 then
+    select hoc_vien_id into r.v_hv from lop_hoc_vien where lop_id = r.v_lop;
+  end if;
   if r.v_hv is null then return '[]'::jsonb; end if;
   return coalesce((select jsonb_agg(jsonb_build_object('sach', b.sach, 'bai', b.bai, 'diem', b.diem, 'tg', b.thoi_gian, 'ngay', b.ngay,
             'sai', b.sai, 'ghi_am', b.ghi_am, 'nx', b.nhan_xet, 'nx_luc', b.nx_luc) order by b.ngay desc nulls last)
