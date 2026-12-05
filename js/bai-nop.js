@@ -78,6 +78,7 @@ async function taiBaiNop({ im } = {}) {
   BN.ds = out.sort((a, b) => bnThoiGian(b) - bnThoiGian(a)); BN.luc = Date.now(); BN.dang = false;
   try { localStorage.setItem('gyq_bn_chua', String(bnChuaXem().length)); } catch (e) { }
   await bnNhapSoTu();
+  await bnDayLen();
   if (!im || (location.hash || '').includes('bai-nop')) ve(); else if (typeof veCanLam === 'function') veCanLam();
 }
 function bnThoiGian(x) {
@@ -106,6 +107,24 @@ async function donSoTuNham() {
   return n;
 }
 let DON_DANG = false;
+/* đưa kết quả bài làm lên Supabase để học viên xem trên trang "Lớp của tôi" (cần file SQL 12) */
+BN.nxWeb = {}; BN.coBang = null;
+async function bnDayLen() {
+  if (typeof coSupa !== 'function' || !coSupa() || !BN.ds || BN.coBang === false) return;
+  try {
+    const { data, error } = await DBX.sb.from('bai_lam').select('khoa,nhan_xet,hoc_vien_id,diem');
+    if (error) { BN.coBang = !/bai_lam|relation|schema cache/i.test(error.message || '') ; if (!BN.coBang) return; throw error; }
+    BN.coBang = true; const cu = {}; data.forEach(r => { cu[r.khoa] = r; if (r.nhan_xet) BN.nxWeb[r.khoa] = r.nhan_xet; });
+    const rows = BN.ds.filter(x => x.hv && !x.thay).filter(x => { const c = cu[x.key]; return !c || c.hoc_vien_id !== x.hv.id || c.diem !== x.diem || (x.nx && x.nx !== c.nhan_xet); }).map(x => {
+      const t = bnThoiGian(x), r = { khoa: x.key, hoc_vien_id: x.hv.id, sach: BN_SACH[x.repo], bai: x.bai, diem: x.diem, thoi_gian: x.tg, ngay: t > 1e10 ? new Date(t).toISOString() : null, sai: x.sai, ghi_am: x.ghiAm.map(a => a.u) };
+      if (x.nx) { r.nhan_xet = x.nx; } return r; });
+    for (let i = 0; i < rows.length; i += 100) { const { error: e2 } = await DBX.sb.from('bai_lam').upsert(rows.slice(i, i + 100), { onConflict: 'khoa' }); if (e2) throw e2; }
+    /* bài đổi người (Thầy ghép lại tên) hoặc thành bài thử của Thầy → gỡ khỏi trang học viên cũ */
+    const boDi = Object.keys(cu).filter(k => { const x = BN.ds.find(y => y.key === k); return x && (!x.hv || x.thay); });
+    if (boDi.length) await DBX.sb.from('bai_lam').delete().in('khoa', boDi);
+  } catch (e) { console.warn('bai_lam', e); }
+}
+const bnNx = x => x.nx || BN.nxWeb[x.key] || '';
 async function bnNhapSoTu() {
   await donSoTuNham();
   if (typeof coSoTu !== 'function' || !coSoTu() || !BN.ds) return;
@@ -148,9 +167,9 @@ function vBaiNop() {
       ${x.sai.length ? `<details ${x.sai.length <= 4 ? 'open' : ''}><summary>Câu sai (${x.sai.length})</summary><ul class="bn-sai">${x.sai.map(s => `<li>${esc(s)}</li>`).join('')}</ul></details>` : ''}
       ${x.tu.length ? `<p class="nho">📒 Vào sổ từ: ${x.tu.map(t => `<b>${esc(t[0])}</b>`).join('、')}</p>` : ''}
       ${x.ghiAm.length ? `<p class="nhom-nut trai">${x.ghiAm.map(a => `<a class="nut nho" href="${esc(a.u)}" target="_blank" rel="noopener">${esc(a.nhan)}</a>`).join('')}</p>` : ''}
-      ${x.nx !== null ? `<div class="bn-nx"><textarea rows="2" data-bn-nx="${esc(x.key)}" placeholder="Nhận xét của Thầy (ghi vào Sheet, học viên xem được)">${esc(x.nx || '')}</textarea></div>` : ''}
+      ${h ? `<div class="bn-nx"><textarea rows="2" data-bn-nx="${esc(x.key)}" placeholder="Sửa bài / nhận xét của Thầy – học viên xem được trên trang Lớp của tôi">${esc(bnNx(x))}</textarea></div>` : ''}
       <div class="nhom-nut trai">
-        ${x.nx !== null ? `<button class="nut nho" data-act="bn-luu-nx" data-key="${esc(x.key)}">Lưu nhận xét</button>` : ''}
+        ${h ? `<button class="nut nho" data-act="bn-luu-nx" data-key="${esc(x.key)}">${bnNx(x) ? 'Lưu nhận xét' : 'Gửi nhận xét'}</button>` : ''}
         ${!h ? `<button class="nut nho" data-act="bn-ghep" data-key="${esc(x.key)}">Ghép với học viên…</button>` : `<button class="nut nho" data-act="so-tu" data-hv="${h.id}">📒 Sổ từ</button>`}
         <button class="nut nho ${xem[x.key] ? '' : 'chinh'}" data-act="bn-xem" data-key="${esc(x.key)}">${xem[x.key] ? '↺ Đánh dấu chưa xem' : '✓ Đã xem / đã sửa'}</button>
       </div></article>`;
@@ -183,9 +202,19 @@ const HD_BN = {
     const o = document.querySelector(`[data-bn-nx="${CSS.escape(x.key)}"]`), text = o ? o.value.trim() : '';
     el.disabled = true;
     try {
-      const r = await fetch(bnUrl()[x.repo] + '?' + new URLSearchParams({ admin: maQT(), act: 'nx', sh: x.sh, r: x.r, text, t: Date.now() }), { cache: 'no-store', redirect: 'follow' });
-      const j = await r.json(); if (!j.ok) throw new Error(j.error === 'row' ? 'Dòng trong Sheet đã đổi, Thầy bấm Tải bài mới rồi lưu lại' : (j.detail || j.error));
-      x.nx = text; await bnDanhDau([x.key], true); toast('Đã ghi nhận xét vào Sheet ✓'); ve();
+      let web = false, sheet = false;
+      if (typeof coSupa === 'function' && coSupa() && BN.coBang !== false && x.hv) {
+        const t = bnThoiGian(x);
+        const { error } = await DBX.sb.from('bai_lam').upsert({ khoa: x.key, hoc_vien_id: x.hv.id, sach: BN_SACH[x.repo], bai: x.bai, diem: x.diem, thoi_gian: x.tg, ngay: t > 1e10 ? new Date(t).toISOString() : null, sai: x.sai, ghi_am: x.ghiAm.map(a => a.u), nhan_xet: text, nx_luc: new Date().toISOString() }, { onConflict: 'khoa' });
+        if (!error) { web = true; BN.nxWeb[x.key] = text; } else if (/bai_lam|relation|schema cache/i.test(error.message || '')) BN.coBang = false; else throw error;
+      }
+      try {
+        const r = await fetch(bnUrl()[x.repo] + '?' + new URLSearchParams({ admin: maQT(), act: 'nx', sh: x.sh, r: x.r, text, t: Date.now() }), { cache: 'no-store', redirect: 'follow' });
+        const j = await r.json(); if (j.ok) { sheet = true; x.nx = text; }
+      } catch (e) { }
+      if (!web && !sheet) throw new Error('Chưa lưu được nhận xét, Thầy thử lại nhé');
+      await bnDanhDau([x.key], true);
+      toast(web ? 'Đã gửi nhận xét – học viên xem được trên trang Lớp của tôi ✓' : 'Đã ghi nhận xét vào Sheet ✓ (chạy file SQL 12 để học viên xem trên trang Lớp của tôi)'); ve();
     } catch (e) { baoLoi(e); } finally { el.disabled = false; }
   },
   'bn-ghep': el => {
