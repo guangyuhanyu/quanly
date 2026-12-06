@@ -29,11 +29,14 @@ const LUU_Y_LOP = [
 ];
 
 /* ---------- bản tóm tắt công khai của 1 lớp ---------- */
+function buoiCong(L, k, b, ddCong) {
+  return ({ id: b.id, ngay: b.ngay, gio: b.gio_bat_dau || '', phut: b.thoi_luong_phut || k.thoi_luong_phut || 90, tt: b.trang_thai, tinh: b.trang_thai === 'da_day' ? tinhBuoi(b) : undefined, nd: b.noi_dung || '', bt: b.bai_tap || '', link: b.link_bai || '', lydo: b.trang_thai === 'nghi' ? (b.ghi_chu || '').replace(/^Nghỉ:\s*/, '').split(' · ')[0] : '', tl: tlCuaLop(L.id).filter(t => t.buoi === b.id).map(t => t.id), bg: !b.link_bai && typeof linkBai === 'function' && b.trang_thai !== 'nghi' ? linkBai(L, soBaiTrong(b.noi_dung)) : '', vang: ddCong && b.trang_thai === 'da_day' ? (b.vang || []) : undefined });
+}
 function banTomTat(L) {
   const c = congCD()[L.id] || {}, k = khoaHienTai(L.id), t = k ? tk(k) : null, hn = homNay();
   const hv = hvCuaLop(L.id).map(h => ({ id: h.id, ten: h.ten_goi || h.ho_ten, thieu: [!h.sdt && 'sdt', !h.email && 'email', !h.ngay_sinh && 'ngay_sinh'].filter(Boolean) }));
   const ddCong = L.loai === 'nhom' && L.dd_cong !== false;
-  let khoa = null, buoi = [];
+  let khoa = null, buoi = [], khoaTruoc = null;
   if (k) {
     let hp;
     if (t.conNo <= 0) { const cuoi = t.tt[t.tt.length - 1]; hp = { xong: true, chu: `Đã nhận ✓${cuoi ? ` ngày ${ngayVN(cuoi.ngay)}` : ''}` }; }
@@ -41,12 +44,18 @@ function banTomTat(L) {
     else hp = { xong: false, chu: `Chưa đóng (${tien(k.hoc_phi)})` };
     const sau = t.conLai <= nguongGiaHan() ? (() => { const so = k.so_buoi || 8; return { so, tl: k.thoi_luong_phut || 90, hp: tien(goiYHocPhi(L.bang_gia_id, k.thoi_luong_phut || 90, so) || k.hoc_phi) }; })() : null;
     buoi = S.buoi_hoc.filter(b => b.lop_id === L.id && (b.khoa_id === k.id || (b.trang_thai === 'du_kien' && b.ngay >= hn)) && b.trang_thai !== 'huy').sort(soBuoi)
-      .map(b => ({ id: b.id, ngay: b.ngay, gio: b.gio_bat_dau || '', phut: b.thoi_luong_phut || k.thoi_luong_phut || 90, tt: b.trang_thai, tinh: b.trang_thai === 'da_day' ? tinhBuoi(b) : undefined, nd: b.noi_dung || '', bt: b.bai_tap || '', link: b.link_bai || '', lydo: b.trang_thai === 'nghi' ? (b.ghi_chu || '').replace(/^Nghỉ:\s*/, '').split(' · ')[0] : '', tl: tlCuaLop(L.id).filter(t => t.buoi === b.id).map(t => t.id), bg: !b.link_bai && typeof linkBai === 'function' && b.trang_thai !== 'nghi' ? linkBai(L, soBaiTrong(b.noi_dung)) : '', vang: ddCong && b.trang_thai === 'da_day' ? (b.vang || []) : undefined }));
+      .map(b => buoiCong(L, k, b, ddCong));
+    /* khoá trước: để học viên bấm xem lại (bài tập, link bài giảng buổi cuối…) */
+    const kt0 = (k.khoa_truoc_id && S.khoa_hoc.find(x => x.id === k.khoa_truoc_id)) || S.khoa_hoc.filter(x => x.lop_id === L.id && x.id !== k.id && (x.ngay_bat_dau || '') <= (k.ngay_bat_dau || '9')).sort((x, y) => (y.ngay_bat_dau || '').localeCompare(x.ngay_bat_dau || '') || y.id - x.id)[0];
+    if (kt0) {
+      const t0 = tk(kt0), bs0 = S.buoi_hoc.filter(b => b.lop_id === L.id && b.khoa_id === kt0.id && b.trang_thai !== 'huy' && b.trang_thai !== 'du_kien').sort(soBuoi).map(b => buoiCong(L, kt0, b, ddCong));
+      if (bs0.length) khoaTruoc = { ma: kt0.ma, bd: kt0.ngay_bat_dau || t0.ngayDau || '', kt: t0.ngayCuoi || bs0[bs0.length - 1].ngay, tong: t0.tong, da_hoc: t0.daHoc, buoi: bs0 };
+    }
     const duKien = buoi.filter(b => b.tt === 'du_kien');
     khoa = { ma: k.ma, giao_trinh: k.giao_trinh || '', muc_tieu: k.muc_tieu || '', bd: k.ngay_bat_dau || (t.ngayDau || ''), kt: duKien.length ? duKien[duKien.length - 1].ngay : (t.ngayCuoi || ''), tong: t.tong, da_hoc: t.daHoc, con_lai: Math.max(0, t.conLai), vuot: t.conLai < 0 ? -t.conLai : 0, tl: k.thoi_luong_phut || 90, theo_gio: !!t.theoGio, so_buoi_day: t.soBuoiDay, hoc_phi: tien(k.hoc_phi), hp, sau, lich: k.lich_hoc || (typeof chuLichLop === 'function' && lichLop(L.id).kieu === 'co_dinh' ? chuLichLop(lichLop(L.id)) : '') };
   }
   const off = (typeof dsOff === 'function' ? dsOff() : []).filter(o => (o.den || o.tu) >= hn).sort((a, b) => a.tu.localeCompare(b.tu)).slice(0, 6).map(o => ({ ten: o.ten, tu: o.tu, den: o.den || o.tu }));
-  return { bat: c.bat !== false, lop: L.ten, ma_lop: L.ma_lop || '', loai: L.loai, trinh_do: trinhDoCua(L, k) || '', hoc_vien: hv, khoa, buoi, off, zoom: c.zoom || '', zalo: '0358840411', tk: typeof TK_NGAN_HANG !== 'undefined' ? TK_NGAN_HANG : '', luu_y: LUU_Y_LOP, nguong: nguongGiaHan(), dd: ddCong, bai_giang: typeof repoCua === 'function' ? repoCua(L) : '', tai_lieu: tlCuaLop(L.id).map(t => ({ id: t.id, ten: t.ten, loai: t.loai, url: t.url, ghi: t.ghi || '', ngay: t.ngay, buoi: t.buoi || null })) };
+  return { bat: c.bat !== false, lop: L.ten, ma_lop: L.ma_lop || '', loai: L.loai, trinh_do: trinhDoCua(L, k) || '', hoc_vien: hv, khoa, khoa_truoc: khoaTruoc, buoi, off, zoom: c.zoom || '', zalo: '0358840411', tk: typeof TK_NGAN_HANG !== 'undefined' ? TK_NGAN_HANG : '', luu_y: LUU_Y_LOP, nguong: nguongGiaHan(), dd: ddCong, bai_giang: typeof repoCua === 'function' ? repoCua(L) : '', tai_lieu: tlCuaLop(L.id).map(t => ({ id: t.id, ten: t.ten, loai: t.loai, url: t.url, ghi: t.ghi || '', ngay: t.ngay, buoi: t.buoi || null })) };
 }
 
 /* ---------- đăng bản tóm tắt (tự động, sau mỗi thay đổi) ---------- */
