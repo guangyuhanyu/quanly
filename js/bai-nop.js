@@ -164,7 +164,7 @@ function vBaiNop() {
       <div class="dau-muc"><div><h3>${esc(h ? (h.ten_goi || h.ho_ten) : x.ten)} ${h ? '' : the('chưa ghép tên', 'vang')} <small class="mo">${L ? esc(tenLopIn(L)) : ''}</small></h3>
         <p class="mo nho">${the(BN_SACH[x.repo])} ${esc(x.bai)} · ${esc(x.tg)}</p></div>
         <b class="bn-diem">${esc(x.diem)}</b></div>
-      ${x.sai.length ? `<details ${x.sai.length <= 4 ? 'open' : ''}><summary>Câu sai (${x.sai.length})</summary><ul class="bn-sai">${x.sai.map(s => `<li>${esc(s)}</li>`).join('')}</ul></details>` : ''}
+      ${x.sai.length ? `<details ${x.sai.length <= 4 ? 'open' : ''}><summary>Câu sai (${x.sai.length})</summary><ul class="bn-sai">${x.sai.map(bnDongSai).join('')}</ul></details>` : ''}
       ${x.tu.length ? `<p class="nho">📒 Vào sổ từ: ${x.tu.map(t => `<b>${esc(t[0])}</b>`).join('、')}</p>` : ''}
       ${x.ghiAm.length ? `<p class="nhom-nut trai">${x.ghiAm.map(a => `<a class="nut nho" href="${esc(a.u)}" target="_blank" rel="noopener">${esc(a.nhan)}</a>`).join('')}</p>` : ''}
       ${h ? `<div class="bn-nx"><textarea rows="2" data-bn-nx="${esc(x.key)}" placeholder="Sửa bài / nhận xét của Thầy – học viên xem được trên trang Lớp của tôi">${esc(bnNx(x))}</textarea></div>` : ''}
@@ -244,3 +244,12 @@ const HD_BN = {
 };
 HD_THEM.push(HD_BN);
 
+
+/* Câu sai: tách "học viên chọn" (đỏ) và "đáp án đúng" (xanh) */
+function bnDongSai(s) {
+  let m = s.match(/^(.*?):?\s*chọn\s*[“"](.*?)[”"]\s*·\s*đúng:?\s*[“"](.*?)[”"]\s*$/);
+  if (!m) { const k = s.match(/^(.*?)\s*→\s*(.*?)\s*\(đúng:\s*(.*?)\)\s*$/); if (k) m = k; }
+  if (!m) { const g = s.match(/^Gõ câu\s*(.*?)\s*→\s*gõ:\s*(.*)$/); if (g) m = [s, 'Gõ câu', g[2], g[1], 'Gõ']; }
+  if (!m) return `<li>${esc(s)}</li>`;
+  return `<li><b>${esc(m[1])}</b><br><span class="do-chu">✗ ${m[4] || 'Chọn'}: ${esc(m[2] || '(bỏ trống)')}</span> · <span class="xanh-chu">✓ Đúng: ${esc(m[3])}</span></li>`;
+}
