@@ -5,7 +5,7 @@
    · Từ học viên quên/sai tự vào Sổ từ cần ôn của bạn đó.
    ========================================================= */
 const BN = { ds: null, dang: false, loi: {}, luc: 0, loc: 'chua' };
-const BN_SACH = { h1: 'HSK 1', h2: 'HSK 2', h3: 'HSK 3' };
+const BN_SACH = { h1: 'HSK 1', h2: 'HSK 2', h3: 'HSK 3', noi: 'Bài nói' };
 const bnUrl = () => caiDat('bai_nop_url', {}) || {};
 const bnXem = () => caiDat('bai_nop_xem', {}) || {};
 const bnTen = () => caiDat('bai_nop_ten', {}) || {};
@@ -32,12 +32,22 @@ function bnHv(ten, repo) {
   return null;
 }
 const bnThay = ten => BN_THAY.test(bnChuan(ten));
+/* bài nói gửi kèm mã học viên 8 số → ghép chắc chắn theo mã */
+function bnHvMa(ma) {
+  ma = String(ma || '').replace(/\D/g, ''); if (ma.length !== 8) return null;
+  return S.hoc_vien.find(h => h.ma_hv === ma || Object.values(h.ma_hv_ds || {}).includes(ma)) || null;
+}
+/* nghe ghi âm ngay trên trang (file Drive) */
+function bnPhat(u) {
+  const m = /\/d\/([\w-]{10,})/.exec(u) || /[?&]id=([\w-]{10,})/.exec(u);
+  return m ? `<audio controls preload="none" src="https://drive.google.com/uc?export=download&id=${m[1]}"></audio>` : '';
+}
 
 /* chuyển 1 dòng Sheet → bài nộp */
 function bnDoc(repo, sh, hd, row) {
   const c = re => hd.findIndex(h => re.test(h));
   const v = row.v, g = i => (i >= 0 ? String(v[i] || '').trim() : '');
-  const iTen = c(/(họ.*tên|học viên)/i), iBai = c(/^(bài|đề)/i), iDiem = c(/^điểm/i), iTong = c(/^tổng$/i), iTg = c(/(thời gian|dấu thời gian)/i);
+  const iTen = c(/(họ.*tên|học viên)/i), iBai = c(/^(bài|đề)/i), iDiem = c(/^(điểm|số ghi âm)/i), iMa = c(/^mã/i), iDe = c(/^đề tài/i), iTong = c(/^tổng$/i), iTg = c(/(thời gian|dấu thời gian)/i);
   const iSai = c(/câu sai/i), iQuen = c(/chưa nhớ/i), iNx = hd.findIndex(h => /nhận xét/i.test(h));
   const ten = g(iTen); if (!ten || /dòng thử/i.test(ten)) return null;
   const tu = [], sai = [];
@@ -57,7 +67,7 @@ function bnDoc(repo, sh, hd, row) {
   }
   const ghiAm = Object.entries(row.l || {}).map(([j, u]) => ({ nhan: v[j] || 'Nghe', u }));
   const key = `${repo}|${sh}|${g(iTg)}|${bnChuan(ten)}`;
-  return { repo, sh, r: row.r, key, ten, hv: bnHv(ten, repo), thay: bnThay(ten), bai: g(iBai), diem: g(iDiem) + (iTong >= 0 && g(iTong) ? '/' + g(iTong) : ''), tg: g(iTg), sai, tu, ghiAm, nx: iNx >= 0 ? g(iNx) : null, coNx: sh !== '' };
+  return { repo, sh, r: row.r, key, ten, hv: bnHvMa(g(iMa)) || bnHv(ten, repo), thay: bnThay(ten), bai: g(iBai) + (iDe >= 0 && g(iDe) ? ' · ' + g(iDe) : ''), diem: g(iDiem) + (iTong >= 0 && g(iTong) ? '/' + g(iTong) : ''), tg: g(iTg), sai, tu, ghiAm, nx: iNx >= 0 ? g(iNx) : null, coNx: sh !== '' };
 }
 
 async function taiBaiNop({ im } = {}) {
@@ -166,7 +176,7 @@ function vBaiNop() {
         <b class="bn-diem">${esc(x.diem)}</b></div>
       ${x.sai.length ? `<details ${x.sai.length <= 4 ? 'open' : ''}><summary>Câu sai (${x.sai.length})</summary><ul class="bn-sai">${x.sai.map(bnDongSai).join('')}</ul></details>` : ''}
       ${x.tu.length ? `<p class="nho">📒 Vào sổ từ: ${x.tu.map(t => `<b>${esc(t[0])}</b>`).join('、')}</p>` : ''}
-      ${x.ghiAm.length ? `<p class="nhom-nut trai">${x.ghiAm.map(a => `<a class="nut nho" href="${esc(a.u)}" target="_blank" rel="noopener">${esc(a.nhan)}</a>`).join('')}</p>` : ''}
+      ${x.ghiAm.length ? (x.repo === 'noi' ? `<div class="bn-ga">${x.ghiAm.map(a => `<div><span>${esc(a.nhan.replace(/^▶\s*/, ''))}</span>${bnPhat(a.u)}<a class="nut nho" href="${esc(a.u)}" target="_blank" rel="noopener">Mở</a></div>`).join('')}</div>` : `<p class="nhom-nut trai">${x.ghiAm.map(a => `<a class="nut nho" href="${esc(a.u)}" target="_blank" rel="noopener">${esc(a.nhan)}</a>`).join('')}</p>`) : ''}
       ${h ? `<div class="bn-nx"><textarea rows="2" data-bn-nx="${esc(x.key)}" placeholder="Sửa bài / nhận xét của Thầy – học viên xem được trên trang Lớp của tôi">${esc(bnNx(x))}</textarea></div>` : ''}
       <div class="nhom-nut trai">
         ${h ? `<button class="nut nho" data-act="bn-luu-nx" data-key="${esc(x.key)}">${bnNx(x) ? 'Lưu nhận xét' : 'Gửi nhận xét'}</button>` : ''}

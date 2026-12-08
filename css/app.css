@@ -1975,3 +1975,6 @@ small.vang{color:#A0703A}.ds-ma{display:flex;flex-wrap:wrap;gap:6px 18px}
 .n79-hd li{margin:.35rem 0}
 .tt-mau{font-size:.78rem;white-space:pre-wrap;background:rgba(0,0,0,.04);padding:.5rem;border-radius:8px;max-height:30vh;overflow:auto}
 .do-chu{color:#a33}
+
+/* bài nói: nghe từng ghi âm */
+.bn-ga{display:grid;gap:6px;margin:8px 0}.bn-ga>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bn-ga span{min-width:64px;font-weight:600;font-size:13px}.bn-ga audio{height:32px;flex:1 1 200px;max-width:360px}
