@@ -32,6 +32,14 @@ function bnHv(ten, repo) {
   return null;
 }
 const bnThay = ten => BN_THAY.test(bnChuan(ten));
+/* ghép bài với học viên: Thầy đã ghép tay → theo đó; có mã → CHỈ theo mã; bài cũ không mã → chỉ nhận họ tên khớp y hệt, duy nhất */
+function bnHvGhep(ma, ten, repo) {
+  const n = bnChuan(ten); if (!n || BN_THAY.test(n)) return null;
+  const gan = bnTen()[n]; if (gan === 0) return null; if (gan) return S.hoc_vien.find(h => h.id === gan) || null;
+  if (String(ma || '').replace(/\D/g, '').length === 8) return bnHvMa(ma);
+  const khop = S.hoc_vien.filter(h => [h.ho_ten, h.ten_goi].filter(Boolean).map(bnChuan).includes(n));
+  return khop.length === 1 ? khop[0] : null;
+}
 /* bài nói gửi kèm mã học viên 8 số → ghép chắc chắn theo mã */
 function bnHvMa(ma) {
   ma = String(ma || '').replace(/\D/g, ''); if (ma.length !== 8) return null;
@@ -49,7 +57,9 @@ function bnDoc(repo, sh, hd, row) {
   const v = row.v, g = i => (i >= 0 ? String(v[i] || '').trim() : '');
   const iTen = c(/(họ.*tên|học viên)/i), iBai = c(/^(bài|đề)/i), iDiem = c(/^(điểm|số ghi âm)/i), iMa = c(/^mã/i), iDe = c(/^đề tài/i), iTong = c(/^tổng$/i), iTg = c(/(thời gian|dấu thời gian)/i);
   const iSai = c(/câu sai/i), iQuen = c(/chưa nhớ/i), iNx = hd.findIndex(h => /nhận xét/i.test(h));
-  const ten = g(iTen); if (!ten || /dòng thử/i.test(ten)) return null;
+  /* từ 09/12/2026 trang bài gửi kèm mã học viên ở cuối tên: "Phương Thảo #81242229" → ghép theo MÃ, không đoán theo tên */
+  const tenGoc = g(iTen); if (!tenGoc || /dòng thử/i.test(tenGoc)) return null;
+  const mMa = /\s*#\s*(\d{8})\s*$/.exec(tenGoc), ten = mMa ? tenGoc.slice(0, mMa.index).trim() : tenGoc, maTen = mMa ? mMa[1] : '';
   const tu = [], sai = [];
   if (iQuen >= 0) g(iQuen).split(/\s*[|\n]\s*/).map(s => s.trim()).filter(Boolean).forEach(s => {
     const m = /^([\u4e00-\u9fff]{1,6})\s*(?:\(([^)]*)\))?\s*(?::\s*(.*))?$/.exec(s);
@@ -67,7 +77,7 @@ function bnDoc(repo, sh, hd, row) {
   }
   const ghiAm = Object.entries(row.l || {}).map(([j, u]) => ({ nhan: v[j] || 'Nghe', u }));
   const key = `${repo}|${sh}|${g(iTg)}|${bnChuan(ten)}`;
-  return { repo, sh, r: row.r, key, ten, hv: bnHvMa(g(iMa)) || bnHv(ten, repo), thay: bnThay(ten), bai: g(iBai) + (iDe >= 0 && g(iDe) ? ' · ' + g(iDe) : ''), diem: g(iDiem) + (iTong >= 0 && g(iTong) ? '/' + g(iTong) : ''), tg: g(iTg), sai, tu, ghiAm, nx: iNx >= 0 ? g(iNx) : null, coNx: sh !== '' };
+  return { repo, sh, r: row.r, key, ten, ma: maTen || g(iMa), hv: bnHvGhep(maTen || g(iMa), ten, repo), thay: bnThay(ten), bai: g(iBai) + (iDe >= 0 && g(iDe) ? ' · ' + g(iDe) : ''), diem: g(iDiem) + (iTong >= 0 && g(iTong) ? '/' + g(iTong) : ''), tg: g(iTg), sai, tu, ghiAm, nx: iNx >= 0 ? g(iNx) : null, coNx: sh !== '' };
 }
 
 async function taiBaiNop({ im } = {}) {
@@ -165,9 +175,12 @@ function bnChuaNop() {
   return ra.sort((a, b) => a.cuoi - b.cuoi);
 }
 function bnLuuChuaNop() {
+  if (!BN_CHUA_NOP) { try { localStorage.removeItem('gyq_bn_chua_nop'); } catch (e) { } return; }
   try { const ds = bnChuaNop() || [], gui = typeof daGui === 'function' ? daGui() : {}; localStorage.setItem('gyq_bn_chua_nop', String(ds.filter(x => !gui[x.key]).length)); } catch (e) { }
 }
+const BN_CHUA_NOP = false; /* Thầy tắt hẳn mục nhắc chưa nộp bài (09/12/2026) */
 function khoiChuaNop() {
+  if (!BN_CHUA_NOP) return '';
   const ds = bnChuaNop(); if (!ds) return '';
   const gui = typeof daGui === 'function' ? daGui() : {}, chua = ds.filter(x => !gui[x.key]).length;
   if (!ds.length) return `<section class="the-giay"><p class="mo nho" style="margin:0">✓ Tất cả học viên đang học đều đã nộp bài trong 7 ngày qua.</p></section>`;
@@ -278,7 +291,7 @@ const HD_BN = {
       nut: [{ chu: 'Huỷ', bam: () => {} }, { chu: 'Lưu', kieu: 'chinh', bam: async m => {
         const v = docForm(m).hv; if (v === '') return false;
         await luuCaiDat('bai_nop_ten', { ...bnTen(), [bnChuan(x.ten)]: Number(v) });
-        (BN.ds || []).forEach(y => { y.hv = bnHv(y.ten, y.repo); });
+        (BN.ds || []).forEach(y => { y.hv = bnHvGhep(y.ma, y.ten, y.repo); });
         if (Number(v) === 0) await bnDanhDau((BN.ds || []).filter(y => bnChuan(y.ten) === bnChuan(x.ten)).map(y => y.key), true);
         await bnNhapSoTu(); ve();
       } }] });
