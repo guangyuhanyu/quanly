@@ -5,6 +5,8 @@
    · Bốc thăm cố định theo khoá bài (băm), tải lại bao nhiêu lần cũng ra cùng kết quả.
    · Lưu ở bảng voucher (Supabase) – học viên xem trên "Lớp của tôi", Thầy trừ vào học phí khoá sau.
    ========================================================= */
+/* VC_BAT: công tắc cả tính năng – Thầy đang cân nhắc (lớp nhóm), tạm TẮT. Bật lại: đổi thành true và đặt VC_TU = ngày bật */
+const VC_BAT = false;
 const VC_TU = '2026-12-09', VC_TI_LE = 1 / 20, VC_TRAN = 10, VC_THANG = 6;
 const VC = { ds: null, co: null };
 
@@ -16,6 +18,7 @@ function vcTiLe(diem) {
   m = /(\d+(?:[.,]\d+)?)\s*%/.exec(s); return m ? +m[1].replace(',', '.') / 100 : null;
 }
 async function vcTai() {
+  if (!VC_BAT) { VC.ds = []; return null; }
   if (typeof coSupa !== 'function' || !coSupa()) return null;
   const { data, error } = await DBX.sb.from('voucher').select('*').order('ngay');
   if (error) { VC.co = !/voucher|relation|schema cache/i.test(error.message || ''); VC.ds = []; return null; }
@@ -29,6 +32,7 @@ const vcCuaBai = key => (VC.ds || []).find(v => v.khoa === key);
 
 /* bốc thăm cho các bài nộp mới – gọi sau khi tải bài nộp */
 async function vcBocTham() {
+  if (!VC_BAT) return;
   if (!BN.ds || !BN.ds.length) return;
   if (VC.ds === null) await vcTai();
   if (!VC.co) return;
@@ -80,6 +84,7 @@ function vcTinh(goc, pt, them) {
 }
 /* ô nhập voucher dùng chung (xuất PNG, tạo khoá mới). Ô có cả name="vc_*" để form đọc được */
 function oVoucher(hvs, chon, gia) {
+  if (!VC_BAT) return '';
   const co = hvs.filter(h => vcCon(h.id).length);
   const h0 = hvs.find(h => h.id === chon) || co[0] || hvs[0] || {};
   const g = gia || {};
