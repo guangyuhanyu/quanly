@@ -90,6 +90,7 @@ async function taiBaiNop({ im } = {}) {
   bnLuuChuaNop();
   await bnNhapSoTu();
   await bnDayLen();
+  if (typeof vcBocTham === 'function') { try { await vcBocTham(); } catch (e) { console.warn('voucher', e); } }
   if (!im || (location.hash || '').includes('bai-nop')) ve(); else if (typeof veCanLam === 'function') veCanLam();
 }
 function bnThoiGian(x) {
@@ -205,7 +206,7 @@ function vBaiNop() {
     return `<article class="the-giay bn-the ${xem[x.key] ? 'da-xem' : ''}">
       <div class="dau-muc"><div><h3>${esc(h ? (h.ten_goi || h.ho_ten) : x.ten)} ${h ? '' : the('chưa ghép tên', 'vang')} <small class="mo">${L ? esc(tenLopIn(L)) : ''}</small></h3>
         <p class="mo nho">${the(bnSach(x))} ${esc(x.bai)} · ${esc(x.tg)}</p></div>
-        <b class="bn-diem">${esc(x.diem)}</b></div>
+        <b class="bn-diem">${esc(x.diem)}</b>${typeof vcCuaBai === 'function' && vcCuaBai(x.key) ? `<span class="bn-vc" title="Bài này trúng voucher học tập">🎁 ${vcCuaBai(x.key).phan_tram}%</span>` : ''}</div>
       ${x.sai.length ? `<details ${x.sai.length <= 4 ? 'open' : ''}><summary>Câu sai (${x.sai.length})</summary><ul class="bn-sai">${x.sai.map(bnDongSai).join('')}</ul></details>` : ''}
       ${x.tu.length ? `<p class="nho">📒 Vào sổ từ: ${x.tu.map(t => `<b>${esc(t[0])}</b>`).join('、')}</p>` : ''}
       ${x.ghiAm.length ? (x.repo === 'noi' || x.ghiAm.some(a => a.nhan.includes('‖')) ? `<div class="bn-ga">${x.ghiAm.map(a => `<div><span>${esc(a.nhan.replace(/^▶\s*/, '')).replace(' ‖ ', '<br><small>').replace(/$/, a.nhan.includes('‖') ? '</small>' : '')}</span>${bnPhat(a.u)}<a class="nut nho" href="${esc(a.u)}" target="_blank" rel="noopener">Mở</a></div>`).join('')}</div>` : `<p class="nhom-nut trai">${x.ghiAm.map(a => `<a class="nut nho" href="${esc(a.u)}" target="_blank" rel="noopener">${esc(a.nhan)}</a>`).join('')}</p>`) : ''}
@@ -248,7 +249,7 @@ const HD_BN = {
       let web = false, sheet = false;
       if (typeof coSupa === 'function' && coSupa() && BN.coBang !== false && x.hv) {
         const t = bnThoiGian(x);
-        const { error } = await DBX.sb.from('bai_lam').upsert({ khoa: x.key, hoc_vien_id: x.hv.id, sach: BN_SACH[x.repo], bai: x.bai, diem: x.diem, thoi_gian: x.tg, ngay: t > 1e10 ? new Date(t).toISOString() : null, sai: x.sai, ghi_am: x.ghiAm.map(a => a.u), nhan_xet: text, nx_luc: new Date().toISOString() }, { onConflict: 'khoa' });
+        const { error } = await DBX.sb.from('bai_lam').upsert({ khoa: x.key, hoc_vien_id: x.hv.id, sach: bnSach(x), bai: x.bai, diem: x.diem, thoi_gian: x.tg, ngay: t > 1e10 ? new Date(t).toISOString() : null, sai: x.sai, ghi_am: bnGa(x), nhan_xet: text, nx_luc: new Date().toISOString() }, { onConflict: 'khoa' });
         if (!error) { web = true; BN.nxWeb[x.key] = text; } else if (/bai_lam|relation|schema cache/i.test(error.message || '')) BN.coBang = false; else throw error;
       }
       try {

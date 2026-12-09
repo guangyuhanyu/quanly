@@ -1,0 +1,119 @@
+/* =========================================================
+   VOUCHER HỌC TẬP BẤT NGỜ (bản 10.4)
+   · Mỗi bài nộp đạt từ 70% (lần nộp ĐẦU của bài đó, từ ngày VC_TU) được bốc thăm 1 lần:
+     khoảng 1/20 trúng; trúng thì phần lớn 1%, ít khi 2%; cộng dồn tối đa 10%; hạn 6 tháng.
+   · Bốc thăm cố định theo khoá bài (băm), tải lại bao nhiêu lần cũng ra cùng kết quả.
+   · Lưu ở bảng voucher (Supabase) – học viên xem trên "Lớp của tôi", Thầy trừ vào học phí khoá sau.
+   ========================================================= */
+const VC_TU = '2026-12-09', VC_TI_LE = 1 / 20, VC_TRAN = 10, VC_THANG = 6;
+const VC = { ds: null, co: null };
+
+function vcBam(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
+/* điểm dạng "14/20", "85%", "5/11" (số ghi âm) → tỉ lệ 0..1 */
+function vcTiLe(diem) {
+  const s = String(diem || ''); let m = /(\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)/.exec(s);
+  if (m && +m[2].replace(',', '.') > 0) return +m[1].replace(',', '.') / +m[2].replace(',', '.');
+  m = /(\d+(?:[.,]\d+)?)\s*%/.exec(s); return m ? +m[1].replace(',', '.') / 100 : null;
+}
+async function vcTai() {
+  if (typeof coSupa !== 'function' || !coSupa()) return null;
+  const { data, error } = await DBX.sb.from('voucher').select('*').order('ngay');
+  if (error) { VC.co = !/voucher|relation|schema cache/i.test(error.message || ''); VC.ds = []; return null; }
+  VC.co = true; VC.ds = data || []; return VC.ds;
+}
+const vcHetHan = v => v.het_han && v.het_han < homNay();
+/* voucher còn dùng được của 1 học viên */
+const vcCon = hvId => (VC.ds || []).filter(v => v.hoc_vien_id === hvId && !v.da_dung && !vcHetHan(v));
+const vcTong = hvId => Math.min(VC_TRAN, vcCon(hvId).reduce((s, v) => s + Number(v.phan_tram || 0), 0));
+const vcCuaBai = key => (VC.ds || []).find(v => v.khoa === key);
+
+/* bốc thăm cho các bài nộp mới – gọi sau khi tải bài nộp */
+async function vcBocTham() {
+  if (!BN.ds || !BN.ds.length) return;
+  if (VC.ds === null) await vcTai();
+  if (!VC.co) return;
+  const moc = s2d(VC_TU).getTime(), dau = {}, moi = [];
+  /* lần nộp đầu của mỗi (học viên, bộ, bài) */
+  BN.ds.filter(x => x.hv && !x.thay).forEach(x => {
+    const t = bnThoiGian(x), k = x.hv.id + '|' + x.repo + '|' + x.bai;
+    if (!dau[k] || t < dau[k].t) dau[k] = { t, x };
+  });
+  const cong = {};
+  Object.values(dau).forEach(({ t, x }) => {
+    if (!(t >= moc) || vcCuaBai(x.key)) return;
+    const tl = vcTiLe(x.diem); if (tl == null || tl < 0.7) return;
+    if (vcBam('gy-vc|' + x.key) >= VC_TI_LE) return;
+    let pt = vcBam('gy-pt|' + x.key) < 0.8 ? 1 : 2;
+    const da = vcTong(x.hv.id) + (cong[x.hv.id] || 0); pt = Math.min(pt, VC_TRAN - da); if (pt <= 0) return;
+    cong[x.hv.id] = (cong[x.hv.id] || 0) + pt;
+    const ngay = d2s(new Date(t)), hh = new Date(t); hh.setMonth(hh.getMonth() + VC_THANG);
+    moi.push({ hoc_vien_id: x.hv.id, khoa: x.key, sach: typeof bnSach === 'function' ? bnSach(x) : x.repo, bai: x.bai, phan_tram: pt, ngay, het_han: d2s(hh) });
+  });
+  if (!moi.length) return;
+  const { data, error } = await DBX.sb.from('voucher').upsert(moi, { onConflict: 'khoa', ignoreDuplicates: true }).select();
+  if (error) { console.warn('voucher', error); return; }
+  (data || []).forEach(v => { if (!vcCuaBai(v.khoa)) VC.ds.push(v); });
+  if ((data || []).length) toast(`🎁 ${data.length} bài nộp mới trúng voucher học tập`);
+}
+
+/* đánh dấu đã dùng khi trừ vào học phí một khoá */
+async function vcDung(hvId, khoaId) {
+  const ds = vcCon(hvId); if (!ds.length) return;
+  const ids = ds.map(v => v.id);
+  const { error } = await DBX.sb.from('voucher').update({ da_dung: true, dung_ngay: homNay(), dung_khoa_id: khoaId }).in('id', ids);
+  if (error) throw error;
+  ds.forEach(v => { v.da_dung = true; v.dung_ngay = homNay(); v.dung_khoa_id = khoaId; });
+}
+
+/* ---------- tính học phí sau giảm ---------- */
+/* them: "100000", "100.000", "5%" → số tiền giảm thêm */
+function vcThem(goc, them) {
+  const s = String(them || '').trim(); if (!s) return 0;
+  const m = /([\d.,]+)\s*%/.exec(s); if (m) return Math.round(goc * parseFloat(m[1].replace(',', '.')) / 100);
+  return Number(s.replace(/[^\d]/g, '')) || 0;
+}
+function vcTinh(goc, pt, them) {
+  goc = Number(goc) || 0; pt = Math.max(0, Math.min(VC_TRAN, Number(pt) || 0));
+  const giamVc = Math.round(goc * pt / 100), giamThem = vcThem(goc, them);
+  const thanh = Math.max(0, Math.floor((goc - giamVc - giamThem) / 1000) * 1000);
+  return { goc, pt, giamVc, giamThem, giam: goc - thanh, thanh };
+}
+/* ô nhập voucher dùng chung (xuất PNG, tạo khoá mới). Ô có cả name="vc_*" để form đọc được */
+function oVoucher(hvs, chon, gia) {
+  const co = hvs.filter(h => vcCon(h.id).length);
+  const h0 = hvs.find(h => h.id === chon) || co[0] || hvs[0] || {};
+  const g = gia || {};
+  return `<fieldset class="vc-o ca-dong" data-hv="${h0.id || ''}"><legend>🎁 Voucher & ưu đãi</legend>
+    ${hvs.length > 1 ? `<label>Voucher của<select data-vc-in="hv" name="vc_hv" data-chuoi>${hvs.map(h => `<option value="${h.id}" ${h.id === h0.id ? 'selected' : ''}>${esc(h.ten_goi || h.ho_ten)}${vcTong(h.id) ? ` · ${vcTong(h.id)}%` : ''}</option>`).join('')}</select></label>` : `<input type="hidden" name="vc_hv" value="${h0.id || ''}">`}
+    <label>Voucher học tập (%)<input data-vc-in="pt" name="vc_pt" data-chuoi inputmode="decimal" value="${g.pt != null ? g.pt : vcTong(h0.id) || ''}" placeholder="0"></label>
+    <p class="mo nho vc-ds">${vcDsChu(h0.id)}</p>
+    <div class="luoi-form"><label>Giảm thêm<input data-vc-in="them" name="vc_them" data-chuoi value="${esc(g.them || '')}" placeholder="VD: 100000 hoặc 5%"></label><label>Lý do<input data-vc-in="ly_do" name="vc_ly_do" data-chuoi value="${esc(g.ly_do || '')}" placeholder="VD: Giới thiệu bạn mới"></label></div>
+    <p class="vc-kq" data-vc-kq></p></fieldset>`;
+}
+const vcDsChu = hvId => (vcCon(hvId).length ? vcCon(hvId).map(v => `${esc(v.sach || '')} · ${esc(v.bai || '')} <b>${v.phan_tram}%</b> <small>(hạn ${ngayVN(v.het_han)})</small>`).join('<br>') + ` <button type="button" class="nut nho" data-vc-dung="${vcTong(hvId)}">Dùng ${vcTong(hvId)}%</button>` : '') || (VC.co === false ? 'Chưa chạy file SQL 14 nên chưa có voucher.' : 'Học viên chưa có voucher còn hạn.');
+const vcDoc = fs => ({ hv: Number((fs.querySelector('[data-vc-in=hv]') || fs.querySelector('[name=vc_hv]') || {}).value) || null, pt: (fs.querySelector('[data-vc-in=pt]') || {}).value || '', them: (fs.querySelector('[data-vc-in=them]') || {}).value || '', ly_do: (fs.querySelector('[data-vc-in=ly_do]') || {}).value || '' });
+/* cập nhật dòng kết quả "Học phí sau giảm" */
+function vcCapNhat(fs, goc) {
+  if (!fs) return null; const d = vcDoc(fs), r = vcTinh(goc, d.pt, d.them), kq = fs.querySelector('[data-vc-kq]');
+  if (kq) kq.innerHTML = !goc ? '' : r.giam ? `Học phí sau giảm: <b>${tien(r.thanh)}</b> <span class="mo">(gốc ${tien(r.goc)} − ${tien(r.giam)})</span>` : `<span class="mo">Không giảm · ${tien(r.goc)}</span>`;
+  return r;
+}
+document.addEventListener('input', e => {
+  const t = e.target; if (!t.matches || !t.matches('[data-vc-in], .form [name=hoc_phi]')) return;
+  const fs = t.closest('.vc-o') || (t.closest('.hop') || document).querySelector('.vc-o'); if (!fs) return;
+  if (t.dataset.vcIn === 'hv') { const id = Number(t.value); fs.querySelector('[data-vc-in=pt]').value = vcTong(id) || ''; fs.querySelector('.vc-ds').innerHTML = vcDsChu(id); }
+  const hp = (t.closest('.hop') || document).querySelector('.form [name=hoc_phi]');
+  vcCapNhat(fs, fs.dataset.goc ? Number(fs.dataset.goc) : hp ? Number(String(hp.value).replace(/\D/g, '')) : 0);
+}, true);
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-vc-dung]'); if (!b) return;
+  const fs = b.closest('.vc-o'), o = fs && fs.querySelector('[data-vc-in=pt]'); if (!o) return;
+  o.value = b.dataset.vcDung; o.dispatchEvent(new Event('input', { bubbles: true }));
+});
+document.addEventListener('change', e => { if (e.target.matches && e.target.matches('select[data-vc-in]')) e.target.dispatchEvent(new Event('input', { bubbles: true })); }, true);
+/* nhãn từng voucher để in */
+const vcNhan = v => [v.sach, String(v.bai || '').replace(/\s*·\s*Luyện tập$/i, '')].filter(Boolean).join(' · ');
+/* chuỗi ghi chú giảm để in */
+function vcGhiChu(r, lyDo) {
+  return [r.pt ? `Voucher học tập ${r.pt}%` : '', r.giamThem ? `${lyDo || 'Giảm thêm'} ${tien(r.giamThem)}` : ''].filter(Boolean).join(' · ');
+}

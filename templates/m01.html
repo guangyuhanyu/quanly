@@ -400,5 +400,58 @@
   };
 })();
 </script>
+<!-- ===== Voucher học tập & ưu đãi (bản 10.4): app gọi dienVc(v) sau dien(d) ===== -->
+<style>
+  .vc-goc{font-family:'Lora',serif;color:#9a927a;text-decoration:line-through;text-decoration-color:var(--chusa);text-decoration-thickness:1.3px}
+  .amount .vc-goc{display:block;font-size:11pt;margin-top:.8mm}
+  .amount.co-vc .vc-tem{right:35mm;top:50%;margin-top:-8mm}
+  .vc-tem{position:absolute;right:4mm;top:3mm;background:var(--chusa);color:#FFF6E6;border-radius:2mm;padding:1.6mm 4.5mm 1.8mm 5mm;text-align:center;transform:rotate(-4deg);
+    -webkit-mask:radial-gradient(circle 1.5mm at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 1.5mm at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat;
+            mask:radial-gradient(circle 1.5mm at 0 50%,#0000 98%,#000) left/51% 100% no-repeat,radial-gradient(circle 1.5mm at 100% 50%,#0000 98%,#000) right/51% 100% no-repeat}
+  .vc-tem .s{font-size:6pt;letter-spacing:.16em;text-transform:uppercase;font-weight:600}.vc-tem .p{font-family:'Lora',serif;font-weight:700;font-size:16pt;line-height:1.05}
+  .vc-tem .z{font-family:'Noto Serif SC',serif;font-size:6.5pt;letter-spacing:.08em}
+  .amount.co-vc{min-height:26mm}
+  .vc-chi{margin:2mm 0 0;padding:1.5mm 4.5mm 1.5mm;border:.6px dashed var(--vnhat);border-radius:2.5mm;font-size:8.6pt}
+  .vc-chi .vc-h{font-size:7pt;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--pinyin);margin:.5mm 0 .8mm}
+  .vc-chi .r{display:flex;justify-content:space-between;gap:4mm;padding:.7mm 0;color:var(--phu)}
+  .vc-chi .r span:last-child{font-family:'Lora',serif;font-weight:600;white-space:nowrap;color:var(--muc)}
+  .vc-chi .gi span:last-child,.vc-chi .vc-li span:last-child{color:var(--chusa)}
+  .vc-chi .tg{border-top:.5px dashed var(--vnhat);margin-top:.6mm;padding-top:1.2mm;font-weight:600}
+  .vc-vi{display:block;font-size:.82em;opacity:.75;font-weight:400}
+  .vc-chip{display:inline-block;background:var(--chusa);color:#FFF6E6;border-radius:999px;padding:0 8px;font-size:.82em;font-weight:600;line-height:1.6;vertical-align:1px}
+  .fill .vc-goc{font-size:.9em;margin-right:4px}.fill b.vc-x{font-family:'Lora',serif;color:var(--naudo)}
+  .vc-row .fill{font-size:12px;color:var(--phu)}.vc-row .fill i{font-style:normal;color:var(--chusa);font-weight:600}
+</style>
+<script>
+(function () {
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function dong(a, b, cls) { return '<div class="r ' + (cls || '') + '"><span>' + a + '</span><span>' + b + '</span></div>'; }
+  window.dienVc = function (v) {
+    [].forEach.call(document.querySelectorAll('.vc-x'), function (e) { e.remove(); });
+    [].forEach.call(document.querySelectorAll('.co-vc'), function (e) { e.classList.remove('co-vc'); });
+    if (!v || !(v.pt || v.them)) return;
+    var zh = v.zh, T = function (vi, z) { return zh ? z + '<span class="vc-vi">' + vi + '</span>' : vi; };
+    var ds = (v.ds || []).map(function (x) { return { t: '🎁 ' + (zh ? '学习奖励券 · ' : 'Voucher · ') + esc(x.nhan), p: x.pt + '%' }; });
+    if (!ds.length && v.pt) ds = [{ t: '🎁 ' + (zh ? '学习奖励券' : 'Voucher học tập'), p: v.pt + '%' }];
+    var amt = document.querySelector('.amount');
+    if (amt) {
+      amt.classList.add('co-vc');
+      amt.querySelector('.num').insertAdjacentHTML('beforebegin', '<span class="vc-x vc-goc">' + esc(v.goc) + '</span>');
+      if (v.pt) amt.insertAdjacentHTML('beforeend', '<div class="vc-x vc-tem"><div class="s">Voucher</div><div class="p">−' + v.pt + '%</div><div class="z">学习奖励</div></div>');
+      amt.insertAdjacentHTML('afterend', '<div class="vc-x vc-chi"><div class="vc-h">' + (zh ? '学费明细 · Chi tiết ưu đãi' : 'Chi tiết ưu đãi · 学费明细') + '</div>'
+        + dong(T('Học phí gốc', '原价'), esc(v.goc))
+        + ds.map(function (x) { return dong(x.t, x.p, 'vc-li'); }).join('')
+        + (v.them ? dong(esc(v.them.ly) || T('Giảm thêm', '额外优惠'), '− ' + esc(v.them.tien), 'gi') : '')
+        + dong(T('Tổng giảm', '合计优惠'), '− ' + esc(v.giam), 'gi tg') + '</div>');
+      return;
+    }
+    var el = document.querySelector('[data-k="' + (v.dich || 'hp') + '"]'); if (!el) return;
+    el.innerHTML = (v.truoc ? esc(v.truoc) : '') + '<s class="vc-x vc-goc">' + esc(v.goc) + '</s><b class="vc-x">' + esc(v.thanh) + '</b>' + (v.pt ? ' <span class="vc-x vc-chip">🎁 −' + v.pt + '%</span>' : '');
+    var r = el.closest('.row'); if (!r) return;
+    var ct = ds.map(function (x) { return x.t + ' <i>' + x.p + '</i>'; }).concat(v.them ? [(esc(v.them.ly) || (zh ? '额外优惠' : 'Giảm thêm')) + ' <i>− ' + esc(v.them.tien) + '</i>'] : []).join('<br>');
+    r.insertAdjacentHTML('afterend', '<div class="row vc-x vc-row"><span class="lbl">' + (zh ? '优惠<span class="vi-sub">Ưu đãi</span>' : 'Ưu đãi') + '</span><span class="fill">' + ct + '</span></div>');
+  };
+})();
+</script>
 </body>
 </html>
