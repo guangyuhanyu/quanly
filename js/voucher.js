@@ -7,6 +7,8 @@
    ========================================================= */
 /* VC_BAT: công tắc cả tính năng – Thầy đang cân nhắc (lớp nhóm), tạm TẮT. Bật lại: đổi thành true và đặt VC_TU = ngày bật */
 const VC_BAT = false;
+/* VC_PNG: ô Voucher (%) + Giảm thêm khi xuất PNG 01/02/03 và khi gia hạn khoá – BẬT (Thầy nhập % tay khi chưa bật bốc thăm) */
+const VC_PNG = true;
 const VC_TU = '2026-12-09', VC_TI_LE = 1 / 20, VC_TRAN = 10, VC_THANG = 6;
 const VC = { ds: null, co: null };
 
@@ -84,14 +86,14 @@ function vcTinh(goc, pt, them) {
 }
 /* ô nhập voucher dùng chung (xuất PNG, tạo khoá mới). Ô có cả name="vc_*" để form đọc được */
 function oVoucher(hvs, chon, gia) {
-  if (!VC_BAT) return '';
+  if (!VC_PNG) return '';
   const co = hvs.filter(h => vcCon(h.id).length);
   const h0 = hvs.find(h => h.id === chon) || co[0] || hvs[0] || {};
   const g = gia || {};
   return `<fieldset class="vc-o ca-dong" data-hv="${h0.id || ''}"><legend>🎁 Voucher & ưu đãi</legend>
-    ${hvs.length > 1 ? `<label>Voucher của<select data-vc-in="hv" name="vc_hv" data-chuoi>${hvs.map(h => `<option value="${h.id}" ${h.id === h0.id ? 'selected' : ''}>${esc(h.ten_goi || h.ho_ten)}${vcTong(h.id) ? ` · ${vcTong(h.id)}%` : ''}</option>`).join('')}</select></label>` : `<input type="hidden" name="vc_hv" value="${h0.id || ''}">`}
+    ${VC_BAT && hvs.length > 1 ? `<label>Voucher của<select data-vc-in="hv" name="vc_hv" data-chuoi>${hvs.map(h => `<option value="${h.id}" ${h.id === h0.id ? 'selected' : ''}>${esc(h.ten_goi || h.ho_ten)}${vcTong(h.id) ? ` · ${vcTong(h.id)}%` : ''}</option>`).join('')}</select></label>` : `<input type="hidden" name="vc_hv" value="${h0.id || ''}">`}
     <label>Voucher học tập (%)<input data-vc-in="pt" name="vc_pt" data-chuoi inputmode="decimal" value="${g.pt != null ? g.pt : vcTong(h0.id) || ''}" placeholder="0"></label>
-    <p class="mo nho vc-ds">${vcDsChu(h0.id)}</p>
+    ${VC_BAT ? `<p class="mo nho vc-ds">${vcDsChu(h0.id)}</p>` : ''}
     <div class="luoi-form"><label>Giảm thêm<input data-vc-in="them" name="vc_them" data-chuoi value="${esc(g.them || '')}" placeholder="VD: 100000 hoặc 5%"></label><label>Lý do<input data-vc-in="ly_do" name="vc_ly_do" data-chuoi value="${esc(g.ly_do || '')}" placeholder="VD: Giới thiệu bạn mới"></label></div>
     <p class="vc-kq" data-vc-kq></p></fieldset>`;
 }
@@ -106,7 +108,7 @@ function vcCapNhat(fs, goc) {
 document.addEventListener('input', e => {
   const t = e.target; if (!t.matches || !t.matches('[data-vc-in], .form [name=hoc_phi]')) return;
   const fs = t.closest('.vc-o') || (t.closest('.hop') || document).querySelector('.vc-o'); if (!fs) return;
-  if (t.dataset.vcIn === 'hv') { const id = Number(t.value); fs.querySelector('[data-vc-in=pt]').value = vcTong(id) || ''; fs.querySelector('.vc-ds').innerHTML = vcDsChu(id); }
+  if (t.dataset.vcIn === 'hv' && VC_BAT) { const id = Number(t.value); fs.querySelector('[data-vc-in=pt]').value = vcTong(id) || ''; fs.querySelector('.vc-ds').innerHTML = vcDsChu(id); }
   const hp = (t.closest('.hop') || document).querySelector('.form [name=hoc_phi]');
   vcCapNhat(fs, fs.dataset.goc ? Number(fs.dataset.goc) : hp ? Number(String(hp.value).replace(/\D/g, '')) : 0);
 }, true);
