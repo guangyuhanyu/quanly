@@ -86,21 +86,27 @@ async function taiBaiNop({ im } = {}) {
   if (!repos.length || !qt || BN.dang) return;
   BN.dang = true; BN.loi = {}; if (!im) ve();
   const out = [];
+  try {
   await Promise.all(repos.map(async repo => {
+    const ac = typeof AbortController === 'function' ? new AbortController() : null, hen = ac ? setTimeout(() => ac.abort(), 30000) : 0;
     try {
-      const r = await fetch(urls[repo] + (urls[repo].includes('?') ? '&' : '?') + new URLSearchParams({ admin: qt, act: 'list', n: 300, t: Date.now() }), { cache: 'no-store', redirect: 'follow' });
+      const r = await fetch(urls[repo] + (urls[repo].includes('?') ? '&' : '?') + new URLSearchParams({ admin: qt, act: 'list', n: 300, t: Date.now() }), { cache: 'no-store', redirect: 'follow', signal: ac ? ac.signal : undefined });
       const j = await r.json();
       if (!j.ok) throw new Error(j.error === 'admin' ? 'Sheet chưa dán đoạn BaoBai (hoặc sai mã quản trị)' : j.error === 'missing' ? 'đây là link của Sheet mã học viên, Thầy thay bằng link Sheet kết quả bài nộp (⚙ Link Sheet)' : (j.detail || j.error));
       j.sheets.forEach(s => s.rows.forEach(row => { const x = bnDoc(repo, s.sh, s.hd, row); if (x) out.push(x); }));
-    } catch (e) { BN.loi[repo] = e.message || String(e); }
+    } catch (e) { BN.loi[repo] = e && e.name === 'AbortError' ? 'Sheet không trả lời sau 30 giây (Google đang chậm) – bấm ⟳ Tải bài mới để thử lại' : (e.message || String(e)); }
+    finally { clearTimeout(hen); }
   }));
-  await taiTuVung();
+  } catch (e) { console.warn('bai-nop', e); }
+  const buoc = async (ten, fn) => { try { await fn(); } catch (e) { console.warn('bai-nop/' + ten, e); } };
+  await buoc('tu-vung', () => typeof taiTuVung === 'function' && taiTuVung());
   BN.ds = out.sort((a, b) => bnThoiGian(b) - bnThoiGian(a)); BN.luc = Date.now(); BN.dang = false;
   try { localStorage.setItem('gyq_bn_chua', String(bnChuaXem().length)); } catch (e) { }
-  bnLuuChuaNop();
-  await bnNhapSoTu();
-  await bnDayLen();
-  if (typeof vcBocTham === 'function') { try { await vcBocTham(); } catch (e) { console.warn('voucher', e); } }
+  if ((location.hash || '').includes('bai-nop')) { try { ve(); } catch (e) { } }   // hiện danh sách ngay, các bước đồng bộ chạy sau
+  await buoc('chua-nop', bnLuuChuaNop);
+  await buoc('so-tu', bnNhapSoTu);
+  await buoc('day-len', bnDayLen);
+  if (typeof vcBocTham === 'function') await buoc('voucher', vcBocTham);
   if (!im || (location.hash || '').includes('bai-nop')) ve(); else if (typeof veCanLam === 'function') veCanLam();
 }
 function bnThoiGian(x) {
