@@ -59,7 +59,7 @@ const AL = (() => {
   const CAN = ['Canh', 'Tân', 'Nhâm', 'Quý', 'Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ'];
   const CHI = ['Thân', 'Dậu', 'Tuất', 'Hợi', 'Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi'];
   const canChi = y => `${CAN[y % 10]} ${CHI[y % 12]}`;
-  const TEN_THANG = ['', 'Giêng', 'Hai', 'Ba', 'Tư', 'Năm', 'Sáu', 'Bảy', 'Tám', 'Chín', 'Mười', 'Một', 'Chạp'];
+  const TEN_THANG = ['', 'Giêng', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', 'Chạp'];
   function cua(ymd) { const [y, m, d] = ymd.split('-').map(Number); return doi(d, m, y); }
   function chu(ymd) { const a = cua(ymd); return `${a.ngay}/${a.thang}${a.nhuan ? ' nhuận' : ''} năm ${canChi(a.nam)}`; }
   /* nhắc mùng 1 / rằm: hôm nay hoặc ngày mai */
