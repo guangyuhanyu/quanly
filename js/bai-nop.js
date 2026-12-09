@@ -258,9 +258,11 @@ HD_THEM.push(HD_BN);
 /* Câu sai: tách "học viên chọn" (đỏ) và "đáp án đúng" (xanh) */
 function bnDongSai(s) {
   let m = s.match(/^(.*?):?\s*chọn\s*[“"](.*?)[”"]\s*·\s*đúng:?\s*[“"](.*?)[”"]\s*$/);
-  if (!m) { const k = s.match(/^(.*?)\s*→\s*(.*?)\s*\(đúng:\s*(.*?)\)\s*$/); if (k) m = k; }
+  if (!m) { const k = s.match(/^(.*?)\s*→\s*(.*?)\s*\((?:đúng|câu sai là):\s*(.*?)\)\s*$/); if (k) m = k; }
+  if (!m) { const v = s.match(/^\[(.+?)\]\s*(.*?)\s*→\s*(.+)$/); if (v) return `<li><b>${esc(v[1])}</b>${v[2] ? `<div class="bn-cau">${esc(v[2])}</div>` : '<br>'}<span>✎ ${esc(v[3])}</span></li>`; }
   if (!m) { const g = s.match(/^Gõ câu\s*(.*?)\s*→\s*gõ:\s*(.*)$/); if (g) m = [s, 'Gõ câu', g[2], g[1], 'Gõ']; }
   if (!m) return `<li>${esc(s)}</li>`;
-  const [nhan, ...cau] = String(m[1]).split(' ‖ ');
+  let [nhan, ...cau] = String(m[1]).split(' ‖ ');
+  const ng = !cau.length && nhan.match(/^\[(.+?)\]\s*(.+)$/); if (ng) { nhan = ng[1]; cau = [ng[2]]; }
   return `<li><b>${esc(nhan)}</b>${cau.length ? `<div class="bn-cau">${esc(cau.join(' · '))}</div>` : '<br>'}<span class="do-chu">✗ ${m[4] || 'Chọn'}: ${esc(m[2] || '(bỏ trống)')}</span> · <span class="xanh-chu">✓ Đúng: ${esc(m[3])}</span></li>`;
 }
