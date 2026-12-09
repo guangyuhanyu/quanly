@@ -122,6 +122,7 @@ let DON_DANG = false;
 /* đưa kết quả bài làm lên Supabase để học viên xem trên trang "Lớp của tôi" (cần file SQL 12) */
 BN.nxWeb = {}; BN.coBang = null;
 async function bnDayLen() {
+  BN.loiDay = '';
   if (typeof coSupa !== 'function' || !coSupa() || !BN.ds || BN.coBang === false) return;
   try {
     const { data, error } = await DBX.sb.from('bai_lam').select('khoa,nhan_xet,hoc_vien_id,diem,ghi_am,sach');
@@ -130,11 +131,19 @@ async function bnDayLen() {
     const rows = BN.ds.filter(x => x.hv && !x.thay).filter(x => { const c = cu[x.key]; return !c || c.hoc_vien_id !== x.hv.id || c.diem !== x.diem || (x.nx && x.nx !== c.nhan_xet) || c.sach !== bnSach(x) || JSON.stringify(c.ghi_am || []) !== JSON.stringify(bnGa(x)); }).map(x => {
       const t = bnThoiGian(x), r = { khoa: x.key, hoc_vien_id: x.hv.id, sach: bnSach(x), bai: x.bai, diem: x.diem, thoi_gian: x.tg, ngay: t > 1e10 ? new Date(t).toISOString() : null, sai: x.sai, ghi_am: bnGa(x) };
       r.nhan_xet = bnNx(x) || null; return r; });
-    for (let i = 0; i < rows.length; i += 100) { const { error: e2 } = await DBX.sb.from('bai_lam').upsert(rows.slice(i, i + 100), { onConflict: 'khoa' }); if (e2) throw e2; }
+    /* bỏ dòng trùng khoá (học viên bấm nộp 2 lần cùng phút) – trùng trong 1 lượt là cả lượt bị từ chối */
+    const theoKhoa = new Map(); rows.forEach(r => theoKhoa.set(r.khoa, r)); const ds = [...theoKhoa.values()];
+    for (let i = 0; i < ds.length; i += 100) {
+      const lo = ds.slice(i, i + 100), { error: e2 } = await DBX.sb.from('bai_lam').upsert(lo, { onConflict: 'khoa' });
+      if (!e2) continue;
+      console.warn('bai_lam lượt', e2);
+      /* lượt lỗi → gửi từng bài để 1 bài hỏng không chặn cả lớp */
+      for (const r of lo) { const { error: e3 } = await DBX.sb.from('bai_lam').upsert(r, { onConflict: 'khoa' }); if (e3) { console.warn('bai_lam', r.khoa, e3); BN.loiDay = (e3.message || String(e3)) + ' · ' + r.bai; } }
+    }
     /* bài đổi người (Thầy ghép lại tên) hoặc thành bài thử của Thầy → gỡ khỏi trang học viên cũ */
     const boDi = Object.keys(cu).filter(k => { const x = BN.ds.find(y => y.key === k); return x && (!x.hv || x.thay); });
     if (boDi.length) await DBX.sb.from('bai_lam').delete().in('khoa', boDi);
-  } catch (e) { console.warn('bai_lam', e); }
+  } catch (e) { console.warn('bai_lam', e); BN.loiDay = e.message || String(e); }
 }
 const bnNx = x => x.nx || BN.nxWeb[x.key] || '';
 /* HSK4 nộp chung Sheet HSK3 → nhận ra bằng tên bài */
@@ -222,6 +231,7 @@ function vBaiNop() {
     <div class="nhom-nut"><button class="nut" data-act="kt-mo" title="Rà trang hỏng, tranh/file thiếu trên 9 bộ bài">🩺 Kiểm tra web</button><button class="nut" data-act="bn-cai">⚙ Link Sheet</button><button class="nut chinh" data-act="bn-tai" ${BN.dang ? 'disabled' : ''}>${BN.dang ? 'Đang tải…' : '⟳ Tải bài mới'}</button></div></header>
   ${!maQT() ? `<section class="the-giay"><p class="canh-bao">Thầy dán mã quản trị ở trang <a href="#/ma-hv">Mã học viên</a> trước nhé.</p></section>` : ''}
   ${!coUrl ? `<section class="the-giay">${oTrong('Chưa nối Sheet nhận bài. Thầy dán đoạn BaoBai-HSKx.gs vào Apps Script của từng Sheet kết quả, triển khai, rồi dán link /exec vào đây.', '<button class="nut chinh" data-act="bn-cai">Dán link Sheet</button>')}</section>` : ''}
+  ${BN.loiDay ? `<p class="bao-loi">⚠ Có bài chưa đưa được lên trang Lớp của tôi: ${esc(BN.loiDay)} – Thầy chụp dòng này gửi em nhé.</p>` : ''}${BN.coBang === false ? `<p class="bao-loi">⚠ Chưa đưa được bài lên trang Lớp của tôi: Supabase chưa có bảng bai_lam (chạy file SQL 12).</p>` : ''}
   ${Object.keys(BN.loi).length ? `<p class="bao-loi">⚠ ${Object.entries(BN.loi).map(([r, m]) => `<b>${BN_SACH[r]}</b>: ${esc(m)}`).join('<br>')}</p>` : ''}
   ${khoiChuaNop()}
   ${BN.ds ? `<nav class="phan-doan">${[['chua', `Chưa xem (${chua})`], ['tat', `Tất cả (${BN.ds.length})`]].map(([v, c]) => `<button data-act="bn-loc" data-v="${v}" class="${BN.loc === v ? 'on' : ''}">${c}</button>`).join('')}
