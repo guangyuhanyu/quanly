@@ -176,7 +176,7 @@ function vBaiNop() {
         <b class="bn-diem">${esc(x.diem)}</b></div>
       ${x.sai.length ? `<details ${x.sai.length <= 4 ? 'open' : ''}><summary>Câu sai (${x.sai.length})</summary><ul class="bn-sai">${x.sai.map(bnDongSai).join('')}</ul></details>` : ''}
       ${x.tu.length ? `<p class="nho">📒 Vào sổ từ: ${x.tu.map(t => `<b>${esc(t[0])}</b>`).join('、')}</p>` : ''}
-      ${x.ghiAm.length ? (x.repo === 'noi' ? `<div class="bn-ga">${x.ghiAm.map(a => `<div><span>${esc(a.nhan.replace(/^▶\s*/, ''))}</span>${bnPhat(a.u)}<a class="nut nho" href="${esc(a.u)}" target="_blank" rel="noopener">Mở</a></div>`).join('')}</div>` : `<p class="nhom-nut trai">${x.ghiAm.map(a => `<a class="nut nho" href="${esc(a.u)}" target="_blank" rel="noopener">${esc(a.nhan)}</a>`).join('')}</p>`) : ''}
+      ${x.ghiAm.length ? (x.repo === 'noi' || x.ghiAm.some(a => a.nhan.includes('‖')) ? `<div class="bn-ga">${x.ghiAm.map(a => `<div><span>${esc(a.nhan.replace(/^▶\s*/, '')).replace(' ‖ ', '<br><small>').replace(/$/, a.nhan.includes('‖') ? '</small>' : '')}</span>${bnPhat(a.u)}<a class="nut nho" href="${esc(a.u)}" target="_blank" rel="noopener">Mở</a></div>`).join('')}</div>` : `<p class="nhom-nut trai">${x.ghiAm.map(a => `<a class="nut nho" href="${esc(a.u)}" target="_blank" rel="noopener">${esc(a.nhan)}</a>`).join('')}</p>`) : ''}
       ${h ? `<div class="bn-nx"><textarea rows="2" data-bn-nx="${esc(x.key)}" placeholder="Sửa bài / nhận xét của Thầy – học viên xem được trên trang Lớp của tôi">${esc(bnNx(x))}</textarea></div>` : ''}
       <div class="nhom-nut trai">
         ${h ? `<button class="nut nho" data-act="bn-luu-nx" data-key="${esc(x.key)}">${bnNx(x) ? 'Lưu nhận xét' : 'Gửi nhận xét'}</button>` : ''}
@@ -261,5 +261,6 @@ function bnDongSai(s) {
   if (!m) { const k = s.match(/^(.*?)\s*→\s*(.*?)\s*\(đúng:\s*(.*?)\)\s*$/); if (k) m = k; }
   if (!m) { const g = s.match(/^Gõ câu\s*(.*?)\s*→\s*gõ:\s*(.*)$/); if (g) m = [s, 'Gõ câu', g[2], g[1], 'Gõ']; }
   if (!m) return `<li>${esc(s)}</li>`;
-  return `<li><b>${esc(m[1])}</b><br><span class="do-chu">✗ ${m[4] || 'Chọn'}: ${esc(m[2] || '(bỏ trống)')}</span> · <span class="xanh-chu">✓ Đúng: ${esc(m[3])}</span></li>`;
+  const [nhan, ...cau] = String(m[1]).split(' ‖ ');
+  return `<li><b>${esc(nhan)}</b>${cau.length ? `<div class="bn-cau">${esc(cau.join(' · '))}</div>` : '<br>'}<span class="do-chu">✗ ${m[4] || 'Chọn'}: ${esc(m[2] || '(bỏ trống)')}</span> · <span class="xanh-chu">✓ Đúng: ${esc(m[3])}</span></li>`;
 }
