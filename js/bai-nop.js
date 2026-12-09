@@ -87,6 +87,7 @@ async function taiBaiNop({ im } = {}) {
   await taiTuVung();
   BN.ds = out.sort((a, b) => bnThoiGian(b) - bnThoiGian(a)); BN.luc = Date.now(); BN.dang = false;
   try { localStorage.setItem('gyq_bn_chua', String(bnChuaXem().length)); } catch (e) { }
+  bnLuuChuaNop();
   await bnNhapSoTu();
   await bnDayLen();
   if (!im || (location.hash || '').includes('bai-nop')) ve(); else if (typeof veCanLam === 'function') veCanLam();
@@ -122,11 +123,11 @@ BN.nxWeb = {}; BN.coBang = null;
 async function bnDayLen() {
   if (typeof coSupa !== 'function' || !coSupa() || !BN.ds || BN.coBang === false) return;
   try {
-    const { data, error } = await DBX.sb.from('bai_lam').select('khoa,nhan_xet,hoc_vien_id,diem');
+    const { data, error } = await DBX.sb.from('bai_lam').select('khoa,nhan_xet,hoc_vien_id,diem,ghi_am,sach');
     if (error) { BN.coBang = !/bai_lam|relation|schema cache/i.test(error.message || '') ; if (!BN.coBang) return; throw error; }
     BN.coBang = true; const cu = {}; data.forEach(r => { cu[r.khoa] = r; if (r.nhan_xet) BN.nxWeb[r.khoa] = r.nhan_xet; });
-    const rows = BN.ds.filter(x => x.hv && !x.thay).filter(x => { const c = cu[x.key]; return !c || c.hoc_vien_id !== x.hv.id || c.diem !== x.diem || (x.nx && x.nx !== c.nhan_xet); }).map(x => {
-      const t = bnThoiGian(x), r = { khoa: x.key, hoc_vien_id: x.hv.id, sach: BN_SACH[x.repo], bai: x.bai, diem: x.diem, thoi_gian: x.tg, ngay: t > 1e10 ? new Date(t).toISOString() : null, sai: x.sai, ghi_am: x.ghiAm.map(a => a.u) };
+    const rows = BN.ds.filter(x => x.hv && !x.thay).filter(x => { const c = cu[x.key]; return !c || c.hoc_vien_id !== x.hv.id || c.diem !== x.diem || (x.nx && x.nx !== c.nhan_xet) || c.sach !== bnSach(x) || JSON.stringify(c.ghi_am || []) !== JSON.stringify(bnGa(x)); }).map(x => {
+      const t = bnThoiGian(x), r = { khoa: x.key, hoc_vien_id: x.hv.id, sach: bnSach(x), bai: x.bai, diem: x.diem, thoi_gian: x.tg, ngay: t > 1e10 ? new Date(t).toISOString() : null, sai: x.sai, ghi_am: bnGa(x) };
       if (x.nx) { r.nhan_xet = x.nx; } return r; });
     for (let i = 0; i < rows.length; i += 100) { const { error: e2 } = await DBX.sb.from('bai_lam').upsert(rows.slice(i, i + 100), { onConflict: 'khoa' }); if (e2) throw e2; }
     /* bài đổi người (Thầy ghép lại tên) hoặc thành bài thử của Thầy → gỡ khỏi trang học viên cũ */
@@ -135,6 +136,37 @@ async function bnDayLen() {
   } catch (e) { console.warn('bai_lam', e); }
 }
 const bnNx = x => x.nx || BN.nxWeb[x.key] || '';
+/* HSK4 nộp chung Sheet HSK3 → nhận ra bằng tên bài */
+const bnSach = x => x.repo === 'h3' && /HSK\s*4/i.test(x.bai) ? 'HSK 4' : BN_SACH[x.repo];
+const bnGa = x => x.ghiAm.map(a => ({ u: a.u, n: a.nhan }));
+
+/* ---------- học viên chưa nộp bài trong 7 ngày (lớp đang học, có buổi trong 2 tuần qua) ---------- */
+function bnChuaNop() {
+  if (!BN.ds) return null;
+  const hn = homNay(), moc = s2d(congNgay(hn, -7)).getTime(), tu14 = congNgay(hn, -14), da = new Set(), ra = [];
+  S.lop.filter(L => L.dang_hoat_dong !== false && S.buoi_hoc.some(b => b.lop_id === L.id && b.trang_thai === 'da_day' && b.ngay >= tu14 && b.ngay <= hn)).forEach(L => {
+    hvCuaLop(L.id).forEach(h => {
+      if (!h || da.has(h.id)) return; da.add(h.id);
+      const ts = BN.ds.filter(x => x.hv && x.hv.id === h.id).map(bnThoiGian).filter(t => t > 1e10);
+      const cuoi = ts.length ? Math.max(...ts) : 0;
+      if (cuoi < moc) ra.push({ h, L, cuoi, key: `3.7:h${h.id}:${dauTuan(hn)}` });
+    });
+  });
+  return ra.sort((a, b) => a.cuoi - b.cuoi);
+}
+function bnLuuChuaNop() {
+  try { const ds = bnChuaNop() || [], gui = typeof daGui === 'function' ? daGui() : {}; localStorage.setItem('gyq_bn_chua_nop', String(ds.filter(x => !gui[x.key]).length)); } catch (e) { }
+}
+function khoiChuaNop() {
+  const ds = bnChuaNop(); if (!ds) return '';
+  const gui = typeof daGui === 'function' ? daGui() : {}, chua = ds.filter(x => !gui[x.key]).length;
+  if (!ds.length) return `<section class="the-giay"><p class="mo nho" style="margin:0">✓ Tất cả học viên đang học đều đã nộp bài trong 7 ngày qua.</p></section>`;
+  return `<section class="the-giay"><details ${chua ? 'open' : ''}><summary><b>⏰ Chưa nộp bài 7 ngày qua (${ds.length})</b> <span class="mo nho">${chua ? `${chua} bạn chưa nhắc tuần này` : 'đã nhắc hết tuần này'}</span></summary>
+    ${Object.keys(BN.loi).length ? `<p class="canh-bao nho">Có Sheet đang lỗi nên danh sách có thể thiếu bài.</p>` : ''}
+    <ul class="bn-cn">${ds.map(x => `<li><div><b>${esc(x.h.ten_goi || x.h.ho_ten)}</b> <small class="mo">${esc(tenLopIn(x.L))} · ${x.cuoi ? 'nộp lần cuối ' + ngayNgan(d2s(new Date(x.cuoi))) : 'chưa nộp bài nào'}</small></div>
+      ${gui[x.key] ? '<span class="mo nho">✓ đã nhắc</span>' : `<button class="nut nho chinh" data-act="tm-mo" data-id="3.7" data-lop="${x.L.id}" data-hv="${x.h.id}" data-key="${esc(x.key)}">Soạn tin nhắc</button>`}</li>`).join('')}</ul>
+    <p class="mo nho">Chỉ tính học viên của lớp đang học, có buổi trong 2 tuần qua. Tin nhắc tự điền tên và link bài giảng của lớp.</p></details></section>`;
+}
 async function bnNhapSoTu() {
   await donSoTuNham();
   if (typeof coSoTu !== 'function' || !coSoTu() || !BN.ds) return;
@@ -172,7 +204,7 @@ function vBaiNop() {
     const h = x.hv, L = h ? (S.lop_hoc_vien.filter(y => y.hoc_vien_id === h.id).map(y => lopTheoId(y.lop_id)).find(l => l && l.dang_hoat_dong !== false)) : null;
     return `<article class="the-giay bn-the ${xem[x.key] ? 'da-xem' : ''}">
       <div class="dau-muc"><div><h3>${esc(h ? (h.ten_goi || h.ho_ten) : x.ten)} ${h ? '' : the('chưa ghép tên', 'vang')} <small class="mo">${L ? esc(tenLopIn(L)) : ''}</small></h3>
-        <p class="mo nho">${the(BN_SACH[x.repo])} ${esc(x.bai)} · ${esc(x.tg)}</p></div>
+        <p class="mo nho">${the(bnSach(x))} ${esc(x.bai)} · ${esc(x.tg)}</p></div>
         <b class="bn-diem">${esc(x.diem)}</b></div>
       ${x.sai.length ? `<details ${x.sai.length <= 4 ? 'open' : ''}><summary>Câu sai (${x.sai.length})</summary><ul class="bn-sai">${x.sai.map(bnDongSai).join('')}</ul></details>` : ''}
       ${x.tu.length ? `<p class="nho">📒 Vào sổ từ: ${x.tu.map(t => `<b>${esc(t[0])}</b>`).join('、')}</p>` : ''}
@@ -186,10 +218,11 @@ function vBaiNop() {
   };
   return `
   <header class="dau-trang gon"><div><p class="mat-tren">Học viên làm bài trên web</p><h1>Bài nộp ${chua ? `<span class="dem-nho">${chua}</span>` : ''}</h1></div>
-    <div class="nhom-nut"><button class="nut" data-act="bn-cai">⚙ Link Sheet</button><button class="nut chinh" data-act="bn-tai" ${BN.dang ? 'disabled' : ''}>${BN.dang ? 'Đang tải…' : '⟳ Tải bài mới'}</button></div></header>
+    <div class="nhom-nut"><button class="nut" data-act="kt-mo" title="Rà trang hỏng, tranh/file thiếu trên 9 bộ bài">🩺 Kiểm tra web</button><button class="nut" data-act="bn-cai">⚙ Link Sheet</button><button class="nut chinh" data-act="bn-tai" ${BN.dang ? 'disabled' : ''}>${BN.dang ? 'Đang tải…' : '⟳ Tải bài mới'}</button></div></header>
   ${!maQT() ? `<section class="the-giay"><p class="canh-bao">Thầy dán mã quản trị ở trang <a href="#/ma-hv">Mã học viên</a> trước nhé.</p></section>` : ''}
   ${!coUrl ? `<section class="the-giay">${oTrong('Chưa nối Sheet nhận bài. Thầy dán đoạn BaoBai-HSKx.gs vào Apps Script của từng Sheet kết quả, triển khai, rồi dán link /exec vào đây.', '<button class="nut chinh" data-act="bn-cai">Dán link Sheet</button>')}</section>` : ''}
   ${Object.keys(BN.loi).length ? `<p class="bao-loi">⚠ ${Object.entries(BN.loi).map(([r, m]) => `<b>${BN_SACH[r]}</b>: ${esc(m)}`).join('<br>')}</p>` : ''}
+  ${khoiChuaNop()}
   ${BN.ds ? `<nav class="phan-doan">${[['chua', `Chưa xem (${chua})`], ['tat', `Tất cả (${BN.ds.length})`]].map(([v, c]) => `<button data-act="bn-loc" data-v="${v}" class="${BN.loc === v ? 'on' : ''}">${c}</button>`).join('')}
     ${chua ? `<button class="nut nho" data-act="bn-xem-het">✓ Đánh dấu đã xem hết</button>` : ''}</nav>
     ${ds.length ? ds.slice(0, 120).map(the1).join('') : `<section class="the-giay">${oTrong(BN.loc === 'chua' ? 'Không còn bài nào chưa xem 🎉' : 'Chưa có bài nộp.')}</section>`}` : ''}`;

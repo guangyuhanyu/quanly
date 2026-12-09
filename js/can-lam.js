@@ -34,6 +34,8 @@ function dsCanLam() {
   } catch (e) { console.error(e); }
   /* bài nộp chưa xem */
   try { const n = Number(localStorage.getItem('gyq_bn_chua') || 0); if (n && typeof vBaiNop === 'function') dong('bai-nop', `${n} bài học viên nộp chưa xem`, 'Xem câu sai, nghe ghi âm, viết nhận xét', `<a class="nut nho chinh" href="#/bai-nop">Xem</a>`); } catch (e) { }
+  try { const n = Number(localStorage.getItem('gyq_bn_chua_nop') || 0); if (n && typeof bnChuaNop === 'function') dong('bai-nop', `${n} học viên chưa nộp bài 7 ngày qua`, 'Soạn tin nhắc nhẹ từng bạn', `<a class="nut nho chinh" href="#/bai-nop">Xem</a>`); } catch (e) { }
+  try { const k = typeof ktKq === 'function' ? ktKq() : null; if (k && (k.loi || []).length) dong('cong-viec', `Web bài giảng: ${k.loi.length} lỗi`, 'Trang hỏng hoặc thiếu tranh / file nghe', `<button class="nut nho chinh" data-act="kt-mo">Xem</button>`); } catch (e) { }
   /* soát thiếu sót – sáng Chủ nhật */
   try { if (new Date().getDay() === 0 && typeof dsSoat === 'function') { const n = dsSoat().length; if (n) dong('cong-viec', `Soát thiếu sót: ${n} việc dễ quên`, 'Hồ sơ thiếu, buổi chưa ghi, lớp sắp hết khóa…', `<button class="nut nho chinh" data-act="soat-mo">Xem</button>`); } } catch (e) { console.error(e); }
   /* tổng kết tuần / tháng */
