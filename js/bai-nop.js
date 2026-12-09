@@ -129,7 +129,7 @@ async function bnDayLen() {
     BN.coBang = true; const cu = {}; data.forEach(r => { cu[r.khoa] = r; if (r.nhan_xet) BN.nxWeb[r.khoa] = r.nhan_xet; });
     const rows = BN.ds.filter(x => x.hv && !x.thay).filter(x => { const c = cu[x.key]; return !c || c.hoc_vien_id !== x.hv.id || c.diem !== x.diem || (x.nx && x.nx !== c.nhan_xet) || c.sach !== bnSach(x) || JSON.stringify(c.ghi_am || []) !== JSON.stringify(bnGa(x)); }).map(x => {
       const t = bnThoiGian(x), r = { khoa: x.key, hoc_vien_id: x.hv.id, sach: bnSach(x), bai: x.bai, diem: x.diem, thoi_gian: x.tg, ngay: t > 1e10 ? new Date(t).toISOString() : null, sai: x.sai, ghi_am: bnGa(x) };
-      if (x.nx) { r.nhan_xet = x.nx; } return r; });
+      r.nhan_xet = bnNx(x) || null; return r; });
     for (let i = 0; i < rows.length; i += 100) { const { error: e2 } = await DBX.sb.from('bai_lam').upsert(rows.slice(i, i + 100), { onConflict: 'khoa' }); if (e2) throw e2; }
     /* bài đổi người (Thầy ghép lại tên) hoặc thành bài thử của Thầy → gỡ khỏi trang học viên cũ */
     const boDi = Object.keys(cu).filter(k => { const x = BN.ds.find(y => y.key === k); return x && (!x.hv || x.thay); });
@@ -258,7 +258,7 @@ const HD_BN = {
       } catch (e) { }
       if (!web && !sheet) throw new Error('Chưa lưu được nhận xét, Thầy thử lại nhé');
       await bnDanhDau([x.key], true);
-      toast(web ? 'Đã gửi nhận xét – học viên xem được trên trang Lớp của tôi ✓' : 'Đã ghi nhận xét vào Sheet ✓ (chạy file SQL 12 để học viên xem trên trang Lớp của tôi)'); ve();
+      toast(web ? 'Đã gửi nhận xét – học viên xem được trên trang Lớp của tôi ✓' : !x.hv ? 'Đã ghi vào Sheet ✓ – nhưng bài này CHƯA GHÉP với học viên nên học viên chưa thấy. Bấm “Ghép với học viên…”' : 'Đã ghi nhận xét vào Sheet ✓ (chạy file SQL 12 để học viên xem trên trang Lớp của tôi)', !x.hv ? 'canh' : undefined); ve();
     } catch (e) { baoLoi(e); } finally { el.disabled = false; }
   },
   'bn-ghep': el => {
