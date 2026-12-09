@@ -206,3 +206,32 @@ function maSapHet(ngay = 7) {
   });
   return ra.sort((a, b) => a.han.localeCompare(b.han));
 }
+
+/* ---------- (10.6) cảnh báo mã bị dùng chung: 1 mã mở bài trên quá nhiều thiết bị trong 7 ngày ---------- */
+const TB = { ds: null, nguong: 5 };
+async function tbTai() {
+  if (typeof coSupa !== 'function' || !coSupa()) return;
+  const tu = new Date(Date.now() - 7 * 864e5).toISOString();
+  const { data, error } = await DBX.sb.from('thiet_bi').select('*').gte('lan_cuoi', tu);
+  TB.ds = error ? [] : (data || []);
+  if (typeof veCanLam === 'function') veCanLam(); else if ((location.hash || '#/').match(/^#\/?(hom-nay)?$/)) ve();
+}
+const hvTheoMa = ma => S.hoc_vien.find(h => h.ma_hv === ma || Object.values(h.ma_hv_ds || {}).includes(ma)) || null;
+function maDungChung() {
+  if (!TB.ds) return [];
+  const nhom = {}; TB.ds.forEach(r => (nhom[r.ma] = nhom[r.ma] || []).push(r));
+  const bo = (caiDat('tb_bo_qua', {}) || {});
+  return Object.entries(nhom).filter(([ma, ds]) => ds.length >= TB.nguong && !(bo[ma] >= ds.length))
+    .map(([ma, ds]) => ({ ma, ds: ds.sort((a, b) => b.lan_cuoi.localeCompare(a.lan_cuoi)), h: hvTheoMa(ma) }))
+    .sort((a, b) => b.ds.length - a.ds.length);
+}
+function moTbChiTiet(ma) {
+  const x = maDungChung().find(y => y.ma === ma) || { ma, ds: (TB.ds || []).filter(r => r.ma === ma), h: hvTheoMa(ma) };
+  moHop({ tieuDe: `🔐 Mã ${esc(ma)}${x.h ? ' · ' + esc(x.h.ho_ten || x.h.ten_goi) : ''}`,
+    noiDung: `<p class="mo nho">Trong 7 ngày qua, mã này mở bài trên <b>${x.ds.length} thiết bị / trình duyệt</b> khác nhau. Một người thường dùng 2–3 (điện thoại, máy tính, mở trong Zalo…). Nhiều hơn hẳn thì có thể mã đã được chia cho người khác.</p>
+      <table class="bang gon"><thead><tr><th>Thiết bị</th><th>Quyển</th><th>Lần đầu</th><th>Gần nhất</th><th class="phai">Số ngày</th></tr></thead><tbody>
+      ${x.ds.map(r => `<tr><td>${esc(r.nhan || '?')}</td><td>${esc((r.sach || '').toUpperCase())}</td><td>${new Date(r.lan_dau).toLocaleDateString('vi-VN')}</td><td>${new Date(r.lan_cuoi).toLocaleString('vi-VN')}</td><td class="phai">${r.so_ngay || 1}</td></tr>`).join('')}</tbody></table>
+      <p class="mo nho">Muốn khoá mã này: vào Sheet mã học viên của quyển đó, cột Trạng thái ghi "khoá" (hoặc đổi mã mới cho học viên).</p>`,
+    nut: [{ chu: 'Bỏ qua (người quen dùng nhiều máy)', trai: true, bam: async () => { const bo = { ...(caiDat('tb_bo_qua', {}) || {}) }; bo[ma] = x.ds.length + 2; await luuCaiDat('tb_bo_qua', bo); toast('Đã bỏ qua – chỉ báo lại nếu mã mở thêm thiết bị mới'); ve(); } }, { chu: 'Đóng', kieu: 'chinh', bam: () => { } }] });
+}
+HD_THEM.push({ 'tb-xem': el => moTbChiTiet(el.dataset.ma) });

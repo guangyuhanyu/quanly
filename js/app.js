@@ -625,12 +625,12 @@ async function vaoApp() {
     Object.assign(S, banSao.S); lamMoi(); ve(); $('#che-do').innerHTML = '<i class="cham" style="--mau:#B08A3E"></i>Đang cập nhật…';
     taiLai().then(() => {
       $('#che-do').innerHTML = CHI_DOC ? '<i class="cham" style="--mau:#B08A3E"></i>Đang xem bản lưu (mất mạng)' : '<i class="cham" style="--mau:#4F8A5B"></i>Đang lưu online';
-      tuSaoLuu(); if (typeof tuDongBoMa === "function" && !CHI_DOC) tuDongBoMa(); if (typeof tuDongTaiBaiNop === "function" && !CHI_DOC) setTimeout(tuDongTaiBaiNop, 4000); if (typeof ktTuDong === "function" && !CHI_DOC) ktTuDong(); if (typeof vcTai === "function" && !CHI_DOC) vcTai().catch(() => {}); if (typeof khoiTaoTruVi === "function" && !CHI_DOC) khoiTaoTruVi(); if (typeof nhacCoGiMoi === "function") { nhacCoGiMoi(); setTimeout(kiemTraBan, 8000); }
+      tuSaoLuu(); if (typeof tuDongBoMa === "function" && !CHI_DOC) tuDongBoMa(); if (typeof tuDongTaiBaiNop === "function" && !CHI_DOC) setTimeout(tuDongTaiBaiNop, 4000); if (typeof ktTuDong === "function" && !CHI_DOC) ktTuDong(); if (typeof vcTai === "function" && !CHI_DOC) vcTai().catch(() => {}); if (typeof tbTai === "function" && !CHI_DOC) setTimeout(() => tbTai().catch(() => {}), 6000); if (typeof khoiTaoTruVi === "function" && !CHI_DOC) khoiTaoTruVi(); if (typeof nhacCoGiMoi === "function") { nhacCoGiMoi(); setTimeout(kiemTraBan, 8000); }
     }).catch(e => manHinhDau('Không tải được dữ liệu mới: ' + e.message));
   } else $('#man-cho').classList.add('hien');
   if (!banSao) try {
     await taiLai();
-    tuSaoLuu(); if (typeof tuDongBoMa === "function" && !CHI_DOC) tuDongBoMa(); if (typeof tuDongTaiBaiNop === "function" && !CHI_DOC) setTimeout(tuDongTaiBaiNop, 4000); if (typeof ktTuDong === "function" && !CHI_DOC) ktTuDong(); if (typeof vcTai === "function" && !CHI_DOC) vcTai().catch(() => {}); if (typeof khoiTaoTruVi === "function" && !CHI_DOC) khoiTaoTruVi(); if (typeof nhacCoGiMoi === "function") { nhacCoGiMoi(); setTimeout(kiemTraBan, 8000); }
+    tuSaoLuu(); if (typeof tuDongBoMa === "function" && !CHI_DOC) tuDongBoMa(); if (typeof tuDongTaiBaiNop === "function" && !CHI_DOC) setTimeout(tuDongTaiBaiNop, 4000); if (typeof ktTuDong === "function" && !CHI_DOC) ktTuDong(); if (typeof vcTai === "function" && !CHI_DOC) vcTai().catch(() => {}); if (typeof tbTai === "function" && !CHI_DOC) setTimeout(() => tbTai().catch(() => {}), 6000); if (typeof khoiTaoTruVi === "function" && !CHI_DOC) khoiTaoTruVi(); if (typeof nhacCoGiMoi === "function") { nhacCoGiMoi(); setTimeout(kiemTraBan, 8000); }
     if (!caiDat('ngay_dung_web', null)) await luuCaiDat('ngay_dung_web', homNay());
     if (!S.lop.length && !location.hash) location.hash = '#/cai-dat';
     if (DBX.thieuBang && DBX.thieuBang.some(t => t !== 'so_tu')) toast('Có mục mới (Thói quen, Chi tiêu): Thầy chạy file SQL số 3 trên Supabase để dùng nhé', 'canh');
