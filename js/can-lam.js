@@ -34,7 +34,9 @@ function dsCanLam() {
   } catch (e) { console.error(e); }
   /* bài nộp chưa xem */
   try { const n = Number(localStorage.getItem('gyq_bn_chua') || 0); if (n && typeof vBaiNop === 'function') dong('bai-nop', `${n} bài học viên nộp chưa xem`, 'Xem câu sai, nghe ghi âm, viết nhận xét', `<a class="nut nho chinh" href="#/bai-nop">Xem</a>`); } catch (e) { }
-  try { const n = Number(localStorage.getItem('gyq_bn_chua_nop') || 0); if (n && typeof bnChuaNop === 'function') dong('bai-nop', `${n} học viên chưa nộp bài 7 ngày qua`, 'Soạn tin nhắc nhẹ từng bạn', `<a class="nut nho chinh" href="#/bai-nop">Xem</a>`); } catch (e) { }
+  /* chưa nộp bài: mất khi Thầy đã nhắc hết các bạn trong tuần, hoặc bấm × (ẩn tới hết tuần) */
+  try { const n = Number(localStorage.getItem('gyq_bn_chua_nop') || 0), an = localStorage.getItem('gyq_bn_cn_an') === dauTuan(homNay());
+    if (n && !an && typeof bnChuaNop === 'function') dong('bai-nop', `${n} học viên chưa nộp bài 7 ngày qua`, 'Soạn tin nhắc nhẹ từng bạn · bấm × để ẩn tới hết tuần', `<a class="nut nho chinh" href="#/bai-nop">Xem</a><button class="nut nho" data-act="cl-an-cn" title="Ẩn tới hết tuần">×</button>`); } catch (e) { }
   try { const k = typeof ktKq === 'function' ? ktKq() : null; if (k && (k.loi || []).length) dong('cong-viec', `Web bài giảng: ${k.loi.length} lỗi`, 'Trang hỏng hoặc thiếu tranh / file nghe', `<button class="nut nho chinh" data-act="kt-mo">Xem</button>`); } catch (e) { }
   /* soát thiếu sót – sáng Chủ nhật */
   try { if (new Date().getDay() === 0 && typeof dsSoat === 'function') { const n = dsSoat().length; if (n) dong('cong-viec', `Soát thiếu sót: ${n} việc dễ quên`, 'Hồ sơ thiếu, buổi chưa ghi, lớp sắp hết khóa…', `<button class="nut nho chinh" data-act="soat-mo">Xem</button>`); } } catch (e) { console.error(e); }
@@ -63,3 +65,5 @@ function khoiCanLam() {
     <ul class="cl-ds">${ds.map(x => `<li><i class="cl-ic">${ICON[x.icon] || ''}</i><span class="cl-chu"><b>${x.chu}</b>${x.phu ? `<small>${x.phu}</small>` : ''}</span><span class="cl-nut">${x.nut || ''}</span></li>`).join('')}</ul></section>`;
 }
 
+
+HD_THEM.push({ 'cl-an-cn': () => { try { localStorage.setItem('gyq_bn_cn_an', dauTuan(homNay())); } catch (e) { } if (typeof veCanLam === 'function') veCanLam(); else ve(); } });
