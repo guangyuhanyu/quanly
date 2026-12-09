@@ -35,6 +35,8 @@ function dsCanLam() {
   /* bài nộp chưa xem */
   try { const n = Number(localStorage.getItem('gyq_bn_chua') || 0); if (n && typeof vBaiNop === 'function') dong('bai-nop', `${n} bài học viên nộp chưa xem`, 'Xem câu sai, nghe ghi âm, viết nhận xét', `<a class="nut nho chinh" href="#/bai-nop">Xem</a>`); } catch (e) { }
   try { if (typeof slCanNhac === 'function' && slCanNhac()) dong('cong-viec', 'Hơn 35 ngày chưa sao lưu dữ liệu', 'Bấm để tải bản sao lưu (Excel + file khôi phục) về máy', `<button class="nut nho chinh" data-act="sao-luu-ngay">⤓ Sao lưu</button>`); } catch (e) { }
+  try { if (typeof maSapHet === 'function') { const ds = maSapHet(); if (ds.length) dong('hoc-vien', `${ds.length} mã mở bài sắp hết hạn trong 7 ngày`, ds.slice(0, 3).map(x => `${esc(x.h.ten_goi || x.h.ho_ten)} (${TEN_REPO[x.repo]}, ${ngayNgan(x.han)})`).join(' · ') + (ds.length > 3 ? ' …' : ''),
+    ds.slice(0, 4).map(x => `<button class="nut nho" data-act="tm-mo" data-id="3.8" data-lop="${x.L.id}" data-hv="${x.h.id}" data-key="${esc(x.key)}">Báo ${esc(x.h.ten_goi || x.h.ho_ten)}</button>`).join('')); } } catch (e) { }
   /* chưa nộp bài: mất khi Thầy đã nhắc hết các bạn trong tuần, hoặc bấm × (ẩn tới hết tuần) */
   try { const n = Number(localStorage.getItem('gyq_bn_chua_nop') || 0), an = localStorage.getItem('gyq_bn_cn_an') === dauTuan(homNay());
     if (n && !an && typeof BN_CHUA_NOP !== 'undefined' && BN_CHUA_NOP && typeof bnChuaNop === 'function') dong('bai-nop', `${n} học viên chưa nộp bài 7 ngày qua`, 'Soạn tin nhắc nhẹ từng bạn · bấm × để ẩn tới hết tuần', `<a class="nut nho chinh" href="#/bai-nop">Xem</a><button class="nut nho" data-act="cl-an-cn" title="Ẩn tới hết tuần">×</button>`); } catch (e) { }

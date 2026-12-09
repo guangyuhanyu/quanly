@@ -194,3 +194,15 @@ const HD_MA = {
 
 HD_THEM.push(HD_MA);
 
+
+/* mã mở bài của lớp đang học sắp hết hạn trong 7 ngày (chỉ quyển đang học; quyển cũ tự đóng là cố ý) */
+function maSapHet(ngay = 7) {
+  const hn = homNay(), moc = congNgay(hn, ngay), gui = typeof daGui === 'function' ? daGui() : {}, ra = [];
+  if (!maQT()) return ra;
+  S.lop.filter(L => L.ma_lop && L.dang_hoat_dong !== false).forEach(L => {
+    const r = repoLop(L); if (!r) return; const han = hanMaLop(L);
+    if (!han || han < hn || han > moc) return;
+    hvCuaLop(L.id).forEach(h => { const key = `3.8:h${h.id}:${han}`; if (!gui[key]) ra.push({ h, L, repo: r, han, key }); });
+  });
+  return ra.sort((a, b) => a.han.localeCompare(b.han));
+}
