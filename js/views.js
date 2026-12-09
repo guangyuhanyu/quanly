@@ -970,12 +970,12 @@ function vCaiDat() {
   </div>
   <div class="luoi-2">
     <section class="the-giay"><div class="dau-muc"><h2>Sao lưu dữ liệu</h2></div>
-      <p class="mo nho">${lan ? `Lần sao lưu gần nhất: ${ngayVN(lan.slice(0, 10))}` : 'Chưa sao lưu lần nào.'} Nên tải bản sao lưu mỗi tháng và cất vào Google Drive.</p>
-      <div class="nhom-nut trai"><button class="nut chinh" data-act="sao-luu">⤓ Tải bản sao lưu (.json)</button><button class="nut" data-act="sao-luu-csv">⤓ Xuất Excel (.csv)</button>
+      <p class="mo nho">${lan ? `Lần sao lưu gần nhất: ${ngayVN(lan.slice(0, 10))}` : 'Chưa sao lưu lần nào.'} Mỗi bản gồm file Excel (mở xem được) và file .json để khôi phục.</p>
+      <div class="nhom-nut trai"><button class="nut chinh" data-act="sao-luu-ngay">⤓ Sao lưu ngay (Excel + .json)</button><button class="nut" data-act="sao-luu-xlsx">⤓ Chỉ xuất Excel</button><button class="nut" data-act="sao-luu-csv">⤓ Buổi học (.csv)</button>
         <label class="nut">⤒ Khôi phục từ file<input type="file" accept=".json,application/json" hidden data-change="khoi-phuc"></label>
         <label class="nut">🧪 Thử khôi phục<input type="file" accept=".json,application/json" hidden data-thu-kp></label></div>
       <p class="mo nho">"Thử khôi phục" chỉ kiểm tra file sao lưu có dùng được không, không ghi đè gì. <button class="nut-chu" data-act="co-gi-moi">✨ Có gì mới ở bản 10.0</button></p>
-      <label class="hop-chon-dong"><input type="checkbox" data-act-change="tu-sao-luu" ${localStorage.getItem('gyq_tu_sao_luu') === 'tat' ? '' : 'checked'}> Tự tải bản sao lưu mỗi tuần khi mở web trên máy tính</label>
+      <label class="hop-chon-dong"><input type="checkbox" data-act-change="tu-sao-luu" ${localStorage.getItem('gyq_tu_sao_luu') === 'tat' ? '' : 'checked'}> Tự tải bản sao lưu đầu mỗi tháng khi mở web trên máy tính</label>
       <p class="mo nho">Dữ liệu Excel 2026 đã chuyển sẵn: <button class="nut-chu" data-act="nap-excel">nạp vào web</button> (sẽ thay toàn bộ dữ liệu hiện có).</p>
     </section>
     <section class="the-giay"><div class="dau-muc"><h2>Kết nối</h2></div>
