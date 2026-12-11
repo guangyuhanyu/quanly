@@ -289,9 +289,18 @@ function duLieuPNG(L, k, mau, opt) {
     ngay_list: daDay.map(b => (zh ? `${Number(b.ngay.slice(5, 7))}月${Number(b.ngay.slice(8))}日` : ngayNgan(b.ngay)) + (t.theoGio ? (zh ? `（${gioNgan(b.thoi_luong_phut || t.tl)}）` : ` (${gioNgan(b.thoi_luong_phut || t.tl)})`) : '')).join(zh ? '、' : ', '),
     buoi: daDay.map((b, i) => ({ stt: i + 1, ngay: zh ? `${Number(b.ngay.slice(5, 7))}月${Number(b.ngay.slice(8))}日（${TEN_THU_ZH[s2d(b.ngay).getDay()]}）` : `${THU_NGAN[s2d(b.ngay).getDay()]} ${ngayVN(b.ngay)}`, noi_dung: b.noi_dung || '', tl: t.theoGio || b.thoi_luong_phut !== (k.thoi_luong_phut || 90) ? (zh ? `${b.thoi_luong_phut}分钟` : thoiLuongChu(b.thoi_luong_phut)) : '' })),
     hien_noi_dung: opt.noiDung, tinh_trang: ttHocPhi,
-    khoa_sau: opt.khoaSau ? (t.theoGio ? `${gioChu(opt.soBuoiSau * t.tl, zh)}${zh ? '：' : ': '}${money(opt.hpSau)}` : zh ? `${opt.soBuoiSau} 次课：${money(opt.hpSau)}` : `${opt.soBuoiSau} buổi: ${money(opt.hpSau)}`) : '',
+    khoa_sau: opt.khoaSau ? (t.theoGio ? `${gioChu(opt.soBuoiSau * t.tl, zh)}${zh ? '：' : ': '}${money(opt.hpSau)}` : zh ? `${opt.soBuoiSau} 次课：${money(opt.hpSau)}` : `${opt.soBuoiSau} buổi: ${money(opt.hpSau)}`) + daNhanKe(k, zh) : '',
   };
 }
+/* khoá kế tiếp đã tạo sẵn (phụ huynh đóng sớm) → mặc định báo đúng số buổi/học phí khoá đó, kèm "Đã nhận ✓ ngày …" nếu đã đóng đủ */
+function khoaKe(k) { return k ? (S.khoa_hoc || []).filter(x => x.khoa_truoc_id === k.id).sort((a, b) => a.id - b.id)[0] || null : null; }
+function daNhanKe(k, zh) {
+  const ke = khoaKe(k); if (!ke) return '';
+  const t = tk(ke); if (!t.tt.length || t.conNo > 0) return '';
+  const d = t.tt[t.tt.length - 1].ngay;
+  return zh ? `（已收 ✓ ${Number(d.slice(0, 4))}年${Number(d.slice(5, 7))}月${Number(d.slice(8))}日）` : ` · Đã nhận ✓ ngày ${ngayVN(d)}`;
+}
+const keSoBuoi = ke => Math.round(((ke.so_buoi || 0) + (ke.buoi_chuyen_sang || 0)) * 100) / 100;
 /* ===== XUẤT PNG (bản 8.1): 5 mẫu mới của Thầy, tự điền dữ liệu; bản 中文 của mẫu 01/02 dùng mẫu cũ ===== */
 const MAU_PNG = [
   { id: '01', ten: 'Thông tin lớp', file: 'thong-tin-lop' },
@@ -390,7 +399,7 @@ function moXuatPNG(lopId, mau) {
   if (!ks.length) { toast('Lớp chưa có khoá học', 'loi'); return; }
   const k0 = khoaTheoId(CHON_KHOA[lopId]) || khoaHienTai(lopId), t0 = tk(k0), hv = hvCuaLop(lopId);
   const ttCua = kid => (S.thanh_toan || []).filter(x => x.khoa_id === kid).sort((a, b) => a.ngay < b.ngay ? 1 : -1);
-  const st = { mau, lang: L.ngon_ngu === 'zh' ? 'zh' : 'vi', khoa: k0.id, noiDung: false, khoaSau: t0.conLai <= nguongGiaHan(), soBuoiSau: k0.so_buoi, hpSau: k0.hoc_phi,
+  const st = { mau, lang: L.ngon_ngu === 'zh' ? 'zh' : 'vi', khoa: k0.id, noiDung: false, khoaSau: t0.conLai <= nguongGiaHan() || !!khoaKe(k0), soBuoiSau: khoaKe(k0) ? keSoBuoi(khoaKe(k0)) : k0.so_buoi, hpSau: khoaKe(k0) ? khoaKe(k0).hoc_phi : k0.hoc_phi,
     tt: (ttCua(k0.id)[0] || {}).id, du: t0.conNo <= 0, loai: 'le', hv: (hv[0] || {}).id };
   const optTT = kid => { const ds = ttCua(kid); return ds.length ? ds.map(x => `<option value="${x.id}">${ngayVN(x.ngay)} · ${tien(x.so_tien)}${x.hinh_thuc ? ' · ' + esc(x.hinh_thuc) : ''}</option>`).join('') : '<option value="">Khoá này chưa ghi khoản thanh toán</option>'; };
   const { nen } = moHop({
@@ -476,8 +485,9 @@ function moXuatPNG(lopId, mau) {
         st[k] = inp.type === 'checkbox' ? inp.checked : inp.dataset.chuoi != null ? inp.value : inp.dataset.so != null ? Number(inp.value.replace(/\D/g, '')) : Number(inp.value);
         if (k === 'tt') st.tt = Number(inp.value) || null;
         if (k === 'khoa') {
-          const kk = khoaTheoId(st.khoa); st.soBuoiSau = kk.so_buoi; st.hpSau = kk.hoc_phi; st.du = tk(kk).conNo <= 0;
-          const os = $('[data-xp-in=soBuoiSau]', n), og = $('[data-xp-in=gioSau]', n); if (os) os.value = kk.so_buoi; if (og) og.value = gioO(kk.so_buoi * (kk.thoi_luong_phut || 90)); $('[data-xp-in=hpSau]', n).value = NF.format(kk.hoc_phi);
+          const kk = khoaTheoId(st.khoa), ke = khoaKe(kk); st.soBuoiSau = ke ? keSoBuoi(ke) : kk.so_buoi; st.hpSau = ke ? ke.hoc_phi : kk.hoc_phi; st.du = tk(kk).conNo <= 0;
+          if (ke) { st.khoaSau = true; const cb = $('[data-xp-in=khoaSau]', n); if (cb) cb.checked = true; const ks = $('[data-khoa-sau]', n); if (ks) ks.style.display = ''; }
+          const os = $('[data-xp-in=soBuoiSau]', n), og = $('[data-xp-in=gioSau]', n); if (os) os.value = st.soBuoiSau; if (og) og.value = gioO(st.soBuoiSau * (kk.thoi_luong_phut || 90)); $('[data-xp-in=hpSau]', n).value = NF.format(st.hpSau);
           const s = $('[data-xp-in=tt]', n); s.innerHTML = optTT(kk.id); st.tt = (ttCua(kk.id)[0] || {}).id; $('[data-xp-in=du]', n).checked = st.du;
         }
         nap();
