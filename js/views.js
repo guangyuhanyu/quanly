@@ -709,6 +709,7 @@ function moGiaHan(lopId) {
       ${typeof oVoucher === 'function' ? oVoucher(hvCuaLop(L.id)) : ''}
       <label class="hop-chon-dong"><input type="checkbox" name="da_dong"> Đã nhận học phí hôm nay</label>
       ${cu && !cu.ket_thuc && chuyen !== 0 ? `<label class="ca-dong hop-chon-dong noi-bat"><input type="checkbox" name="chuyen" checked> ${chuyen > 0 ? `Chuyển <b>${luongChu(t, chuyen)} còn lại</b> (trị giá ${tien(chuyen * t.donGiaBuoi)}) sang khoá mới` : `Khoá cũ đã học vượt <b>${luongChu(t, -chuyen)}</b> – trừ vào khoá mới`}</label>` : ''}
+      ${cu && !cu.ket_thuc && chuyen > 0 ? `<label class="ca-dong hop-chon-dong"><input type="checkbox" name="hoc_not"> Chỉ ghi trước khoá kế tiếp: <b>học nốt ${luongChu(t, chuyen)}</b> ở khoá ${cu.ma}, xong mới sang khoá mới (vd. phụ huynh đóng tiền sớm)</label>` : ''}
       <label class="hai-cot">Giáo trình / tài liệu<input name="giao_trinh" value="${esc(cu ? cu.giao_trinh || '' : L.trinh_do || '')}"></label>
       <label>Lịch học<input name="lich_hoc" value="${esc(cu ? cu.lich_hoc || '' : '')}"></label>
       <label class="ca-dong">Mục tiêu khoá<input name="muc_tieu" value="${esc(cu ? cu.muc_tieu || '' : '')}"></label>
@@ -716,7 +717,7 @@ function moGiaHan(lopId) {
     nut: [{ chu: 'Huỷ', bam: () => {} }, { chu: 'Tạo khoá', kieu: 'chinh', bam: async (n) => {
       const f = docForm(n), gio = f._che === 'gio';
       if (gio) { const tong = docGio(f._gio_tong); if (!(tong > 0)) { toast('Tổng số giờ chưa đúng – VD: 12 · 12,5 · 12h30', 'canh'); return false; } f.so_buoi = lam2(tong / (Number(f.tl) || 90)); }
-      const c0 = f.chuyen ? chuyen : 0, c = t && gio && Number(f.tl) && Number(f.tl) !== t.tl ? lam2(c0 * t.tl / Number(f.tl)) : c0;
+      const hocNot = !!f.hoc_not && chuyen > 0, c0 = f.chuyen && !hocNot ? chuyen : 0, c = t && gio && Number(f.tl) && Number(f.tl) !== t.tl ? lam2(c0 * t.tl / Number(f.tl)) : c0;
       /* voucher học tập & giảm thêm: học phí lưu là số SAU giảm, giữ học phí gốc + chi tiết để in */
       const vr = typeof vcTinh === 'function' ? vcTinh(f.hoc_phi || 0, f.vc_pt, f.vc_them) : null, coGiam = vr && vr.giam > 0;
       if (coGiam && VC.co === false) { toast('Chưa chạy file SQL 14 nên chưa lưu được phần giảm – Thầy chạy file rồi thử lại', 'canh'); return false; }
@@ -725,13 +726,17 @@ function moGiaHan(lopId) {
       const moi = await luu('khoa_hoc', { lop_id: L.id, ngay_bat_dau: f.ngay, so_buoi: f.so_buoi, thoi_luong_phut: f.tl, hoc_phi: f.hoc_phi || 0, don_gia_gio: bg ? bg.don_gia_gio : null, buoi_chuyen_sang: c, gia_tri_chuyen_sang: Math.round(c0 * (t ? t.donGiaBuoi : 0)), khoa_truoc_id: cu ? cu.id : null, giao_trinh: f.giao_trinh, lich_hoc: f.lich_hoc, muc_tieu: f.muc_tieu,
         ...(coGiam ? { hoc_phi_goc: vr.goc, giam: { pt: vr.pt, vc: vcDs, them: vr.giamThem, ly_do: f.vc_ly_do || '' } } : {}) });
       if (coGiam && vr.pt && vcHv) { try { await vcDung(vcHv, moi.id); } catch (e) { toast('Chưa đánh dấu được voucher đã dùng: ' + e.message, 'canh'); } }
-      if (cu && !cu.ket_thuc) {
+      if (cu && !cu.ket_thuc && hocNot) {   // khoá cũ giữ đủ số buổi dự kiến còn lại, các buổi sau đó thuộc khoá mới
+        const dk = S.buoi_hoc.filter(b => b.khoa_id === cu.id && b.trang_thai === 'du_kien').sort((a, b) => (a.ngay + (a.gio_bat_dau || '')) < (b.ngay + (b.gio_bat_dau || '')) ? -1 : 1);
+        for (const b of dk.slice(Math.ceil(chuyen - 1e-9))) await luu('buoi_hoc', { khoa_id: moi.id }, b.id);
+      }
+      else if (cu && !cu.ket_thuc) {
         await luu('khoa_hoc', { ket_thuc: true, buoi_chuyen_di: c0 }, cu.id);
         for (const b of S.buoi_hoc.filter(b => b.khoa_id === cu.id && b.trang_thai === 'du_kien')) await luu('buoi_hoc', { khoa_id: moi.id }, b.id);
       }
       if (f.da_dong && f.hoc_phi) await luu('thanh_toan', { khoa_id: moi.id, lop_id: L.id, ngay: homNay(), so_tien: f.hoc_phi, hinh_thuc: 'Chuyển khoản' });
       if (!L.dang_hoat_dong) await luu('lop', { dang_hoat_dong: true }, L.id);
-      await datTheoGio(L.id, gio); CHON_KHOA[L.id] = moi.id; toast(`Đã tạo khoá ${moi.ma} ✓`); location.hash = '#/lop/' + L.id; ve(); setTimeout(() => { if (f.da_dong && f.hoc_phi) { sauThu(L.id, true); } else goiYXepSauGiaHan(L.id); }, 500);
+      await datTheoGio(L.id, gio); CHON_KHOA[L.id] = hocNot ? cu.id : moi.id; toast(`Đã tạo khoá ${moi.ma} ✓`); location.hash = '#/lop/' + L.id; ve(); setTimeout(() => { if (f.da_dong && f.hoc_phi) { sauThu(L.id, true); } else goiYXepSauGiaHan(L.id); }, 500);
     } }],
     khiMo: n => {
       ganOTien(n);
