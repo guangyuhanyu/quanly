@@ -48,8 +48,14 @@ function bnHvMa(ma) {
 /* nghe ghi âm ngay trên trang (file Drive) */
 function bnPhat(u) {
   const m = /\/d\/([\w-]{10,})/.exec(u) || /[?&]id=([\w-]{10,})/.exec(u);
-  return m ? `<audio controls preload="none" src="https://drive.google.com/uc?export=download&id=${m[1]}"></audio>` : '';
+  /* Safari không phát được link tải thẳng của Drive (báo "Lỗi") → bấm Nghe mới nạp trình phát của Drive ngay tại chỗ */
+  return m ? `<button class="nut nho bn-nghe" data-act="bn-nghe" data-id="${m[1]}">▶ Nghe</button>` : '';
 }
+HD_THEM.push({ 'bn-nghe': el => {
+  const f = document.createElement('iframe');
+  f.src = `https://drive.google.com/file/d/${el.dataset.id}/preview`; f.allow = 'autoplay'; f.className = 'bn-nghe-khung'; f.title = 'Ghi âm';
+  el.replaceWith(f);
+} });
 
 /* chuyển 1 dòng Sheet → bài nộp */
 function bnDoc(repo, sh, hd, row) {
