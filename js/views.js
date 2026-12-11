@@ -541,7 +541,7 @@ function vChiTietLop(id) {
   <section class="the-giay">
     <div class="dau-muc"><h2>Lịch sử khoá học</h2></div>
     <table class="bang gon"><thead><tr><th>Khoá</th><th>Bắt đầu</th><th>Giáo trình</th><th>Số buổi</th><th>Đã học</th><th class="phai">Học phí</th><th>Đóng</th><th></th></tr></thead>
-    <tbody>${ks.slice().reverse().map(x => { const y = tk(x); return `<tr><td class="ma">${x.ma}</td><td>${ngayVN(y.ngayDau || x.ngay_bat_dau)}</td><td>${esc(x.giao_trinh || '')}</td><td>${x.so_buoi}${x.buoi_chuyen_sang ? ` (${x.buoi_chuyen_sang > 0 ? '+' : ''}${x.buoi_chuyen_sang})` : ''}</td><td>${luongNgan(y, y.daHoc)}/${luongNgan(y, y.tong)}</td><td class="phai">${tien(x.hoc_phi)}</td><td>${y.conNo <= 0 ? '✓' : the('thiếu ' + tienGon(y.conNo), 'do')}</td><td class="phai"><button class="nut nho" data-act="chon-khoa-nut" data-lop="${L.id}" data-id="${x.id}">Xem</button></td></tr>`; }).join('')}</tbody></table>
+    <tbody>${ks.slice().reverse().map(x => { const y = tk(x); return `<tr><td class="ma">${x.ma}</td><td>${ngayVN(y.ngayDau || x.ngay_bat_dau)}</td><td>${esc(x.giao_trinh || '')}</td><td>${x.so_buoi}${x.buoi_chuyen_sang ? ` (${x.buoi_chuyen_sang > 0 ? '+' : ''}${x.buoi_chuyen_sang})` : ''}</td><td>${luongNgan(y, y.daHoc)}/${luongNgan(y, y.tong)}</td><td class="phai">${tien(x.hoc_phi)}</td><td>${y.conNo <= 0 ? '✓' : the('thiếu ' + tienGon(y.conNo), 'do')}</td><td class="phai">${coTheHuyGH(x) ? `<button class="nut nho" data-act="huy-gia-han" data-id="${x.id}" title="Lỡ bấm gia hạn sớm: mở lại khoá trước, khoá này giữ làm khoá kế tiếp">↩ Huỷ gia hạn</button> ` : ''}<button class="nut nho" data-act="chon-khoa-nut" data-lop="${L.id}" data-id="${x.id}">Xem</button></td></tr>`; }).join('')}</tbody></table>
   </section>` : ''}`;
 }
 const LOP_TAB = {};
@@ -658,6 +658,38 @@ function moFormLop(id) {
     },
   });
 }
+
+/* ---------- Huỷ gia hạn (lỡ bấm gia hạn khi khoá cũ còn buổi) ----------
+   Mở lại khoá trước (bỏ "kết thúc", trả lại buổi đã chuyển), khoá mới giữ nguyên tiền đã đóng làm khoá kế tiếp,
+   các buổi dự kiến sớm nhất trả về khoá trước cho đủ số buổi còn lại. Chỉ làm được khi khoá mới chưa dạy buổi nào. */
+function coTheHuyGH(x) {
+  if (!x || !x.khoa_truoc_id) return false;
+  const cu = khoaTheoId(x.khoa_truoc_id); if (!cu || !cu.ket_thuc) return false;
+  const ks = khoaCuaLop(x.lop_id); if (ks[ks.length - 1].id !== x.id) return false;
+  return tk(x).daHoc === 0 && (Number(cu.buoi_chuyen_di) || 0) > 0;
+}
+function moHuyGiaHan(id) {
+  const moi = khoaTheoId(id), cu = moi && khoaTheoId(moi.khoa_truoc_id); if (!coTheHuyGH(moi)) { toast('Khoá này không huỷ gia hạn được (đã dạy buổi nào đó hoặc không có buổi chuyển)', 'canh'); return; }
+  const tc = tk(cu), tm = tk(moi), tra = Number(cu.buoi_chuyen_di) || 0, goiY = Math.round(((moi.so_buoi || 0) + (moi.buoi_chuyen_sang || 0)) * 100) / 100;
+  moHop({
+    tieuDe: `↩ Huỷ gia hạn – ${cu.ma} → ${moi.ma}`,
+    noiDung: `<div class="form">
+      <p class="mo">Khoá <b>${cu.ma}</b> được mở lại: ${luongNgan(tc, tc.daHoc)}/${luongNgan(tc, tc.tong + tra)}${tc.theoGio ? '' : ' buổi'}, còn <b>${luongChu(tc, tc.tong + tra - tc.daHoc)}</b>. Buổi dự kiến gần nhất được trả về khoá ${cu.ma}.</p>
+      <p class="mo">Khoá <b>${moi.ma}</b> giữ làm khoá kế tiếp, giữ nguyên học phí ${tien(moi.hoc_phi)} và tiền đã nhận ${tien(tm.daDong)}.</p>
+      <label>Số buổi khoá ${moi.ma}<input type="number" name="so_buoi" value="${goiY}" min="1" step="0.5"></label>
+    </div>`,
+    nut: [{ chu: 'Thôi', bam: () => {} }, { chu: 'Huỷ gia hạn', kieu: 'chinh', bam: async n => {
+      const sb = Number($('[name=so_buoi]', n).value); if (!(sb > 0)) { toast('Số buổi chưa đúng', 'canh'); return false; }
+      await luu('khoa_hoc', { ket_thuc: false, buoi_chuyen_di: 0 }, cu.id);
+      await luu('khoa_hoc', { so_buoi: sb, buoi_chuyen_sang: 0, gia_tri_chuyen_sang: 0 }, moi.id);
+      const con = Math.ceil(tc.tong + tra - tc.daHoc - 1e-9);
+      const dk = S.buoi_hoc.filter(b => b.khoa_id === moi.id && b.trang_thai === 'du_kien').sort((a, b) => (a.ngay + (a.gio_bat_dau || '')) < (b.ngay + (b.gio_bat_dau || '')) ? -1 : 1);
+      for (const b of dk.slice(0, Math.max(0, con))) await luu('buoi_hoc', { khoa_id: cu.id }, b.id);
+      CHON_KHOA[cu.lop_id] = cu.id; toast(`Đã mở lại khoá ${cu.ma} ✓ · ${moi.ma} là khoá kế tiếp`); ve();
+    } }],
+  });
+}
+HD_THEM.push({ 'huy-gia-han': el => moHuyGiaHan(Number(el.dataset.id)) });
 
 /* ---------- Gia hạn / khoá mới ---------- */
 function moGiaHan(lopId) {
