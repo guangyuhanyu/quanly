@@ -2151,3 +2151,14 @@ body:not(.menu-toi) .thanh-ben { background: var(--kinh-dam); }
   .noi-dung-trang code { word-break: break-all; }
   .tab-gop { max-width: 100%; overflow-x: auto; }
 }
+/* (10.17) điện thoại: không phóng ô nhập, hộp nằm trên bàn phím, nút Lưu luôn thấy, nút ＋ tự ẩn */
+#nut-noi { transition: transform .22s, opacity .22s; }
+#nut-noi.an { transform: translateY(150%); opacity: 0; pointer-events: none; }
+@media (max-width: 760px) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]), select, textarea { font-size: 16px !important; }
+  body.dang-go #nut-noi, body.dang-go #nav-duoi { display: none; }
+  .hop-nen { top: var(--vv-t, 0) !important; bottom: auto !important; height: var(--vv-h, 100%) !important; }
+  .hop, .hop.rong, .hop.hop-xuat, .hop.hop-gd { max-height: calc(var(--vv-h, 100vh) - 10px); }
+  .hop-chan { position: sticky; bottom: calc(-1 * env(safe-area-inset-bottom)); z-index: 3; background: var(--kinh-dam); border-top: 1px solid var(--vien); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .noi-dung-trang { padding-bottom: 150px !important; }
+}
