@@ -56,8 +56,9 @@ function dsCanLam() {
   /* (30) bài nói / bài có ghi âm nộp quá 2 ngày mà Thầy chưa nhận xét */
   try {
     if (typeof BN !== 'undefined' && Array.isArray(BN.ds) && typeof bnNx === 'function') {
-      const bay = Date.now(), ds = BN.ds.filter(x => !x.thay && (x.ghiAm || []).length && !bnNx(x)).filter(x => { const tg = bnThoiGian(x); return tg && bay - tg > 2 * 864e5 && bay - tg < 30 * 864e5; });
-      if (ds.length) dong('bai-nop', `${ds.length} bài có ghi âm chưa nhận xét (quá 2 ngày)`, [...new Set(ds.map(x => x.ten).filter(Boolean))].slice(0, 4).map(esc).join(', '), `<a class="nut nho chinh" href="#/bai-nop">Nhận xét</a>`);
+      const bo = caiDat('bn_bo_nx', []) || [], bay = Date.now(), ds = BN.ds.filter(x => !x.thay && (x.ghiAm || []).length && !bnNx(x) && !bo.includes(x.key)).filter(x => { const tg = bnThoiGian(x); return tg && bay - tg > 2 * 864e5 && bay - tg < 30 * 864e5; });
+      if (ds.length) dong('bai-nop', `${ds.length} bài có ghi âm chưa nhận xét (quá 2 ngày)`, ds.slice(0, 3).map(x => `${esc(x.hv ? x.hv.ten_goi || x.hv.ho_ten : x.ten)} · ${esc(String(x.bai || '').split(/[·(]/)[0].trim().slice(0, 30))}${bnThoiGian(x) ? ' (' + ngayNgan(d2s(new Date(bnThoiGian(x)))) + ')' : ''}`).join(' · ') + (ds.length > 3 ? ' …' : '') + ' · mất khi Thầy bấm Gửi nhận xét trong Bài nộp',
+        `<a class="nut nho chinh" href="#/bai-nop">Nhận xét</a><button class="nut-tron nho" data-act="bn-bo-nx" data-keys="${esc(ds.map(x => x.key).join('|'))}" title="Đã sửa bài theo cách khác (trên lớp / Zalo) – ẩn">×</button>`);
     }
   } catch (e) { console.error(e); }
   /* chưa nộp bài: mất khi Thầy đã nhắc hết các bạn trong tuần, hoặc bấm × (ẩn tới hết tuần) */
@@ -109,6 +110,7 @@ function khoiNoiBen() {
 }
 HD_THEM.push({
   'bcq-xem': async el => { const ds = caiDat('bcq_da_xem', []) || []; ds.push(el.dataset.q); await luuCaiDat('bcq_da_xem', ds.slice(-20)); moBaoCaoQuy(el.dataset.q); if (typeof veCanLam === 'function') veCanLam(); },
+  'bn-bo-nx': async el => { const ds = caiDat('bn_bo_nx', []) || []; await luuCaiDat('bn_bo_nx', [...new Set([...ds, ...el.dataset.keys.split('|')])].slice(-300)); toast('Đã ẩn – các bài này coi như đã sửa'); ve(); },
   'kd-png': el => { CHON_KHOA[Number(el.dataset.lop)] = Number(el.dataset.id); moXuatPNG(Number(el.dataset.lop), '02'); },
   'kd-xong': async el => { const ds = caiDat('khoa_du_da_bao', []) || []; ds.push(Number(el.dataset.id)); await luuCaiDat('khoa_du_da_bao', ds.slice(-200)); if (typeof veCanLam === 'function') veCanLam(); else ve(); },
 });
