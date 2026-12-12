@@ -687,6 +687,12 @@ async function khoiDong() {
   if (che === 'local') { DBX = LocalDB; await DBX.init(); return vaoApp(); }
   if (che === 'supabase' && conn) {
     DBX = SupaDB;
+    /* đã đăng nhập trên máy này → mở ngay bản lưu, kiểm tra phiên ở phía sau (không bắt chờ mạng) */
+    if (localStorage.getItem('gyq_auth') && localStorage.getItem('gyq_ban_sao')) {
+      let p; try { p = DBX.init(conn); } catch (e) { return manHinhDau('Kết nối Supabase lỗi: ' + e.message); }
+      p.then(co => { if (!co) manHinhDau(); }).catch(e => manHinhDau('Kết nối Supabase lỗi: ' + e.message));
+      return vaoApp();
+    }
     try { const co = await DBX.init(conn); if (co) return vaoApp(); } catch (e) { return manHinhDau('Kết nối Supabase lỗi: ' + e.message); }
   }
   manHinhDau();

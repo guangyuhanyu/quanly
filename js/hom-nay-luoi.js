@@ -23,6 +23,13 @@ const mauHV = t => { const ds = ['#7C2C20', '#4F6B4A', '#3F6E8C', '#A0703A', '#7
 const zoomCua = L => { try { return (typeof congCD === 'function' ? (congCD()[L.id] || {}).zoom : '') || ''; } catch (e) { return ''; } };
 const oTrongNho = t => `<p class="mo nho lu-trong">${t}</p>`;
 
+/* cuộn khung "Hôm nay" tới buổi sắp tới (buổi đã xong vẫn ở trên, kéo lên là thấy) */
+function cuonToiBuoiSap() {
+  const c = document.querySelector('.lu-dt .lu-cuon'); if (!c) return;
+  const m = c.querySelector('.dt-dong.toi') || c.querySelector('.dt-bay-gio'); if (!m) return;
+  const lech = m.getBoundingClientRect().top - c.getBoundingClientRect().top + c.scrollTop - (m.classList.contains('toi') ? 44 : 6);
+  c.scrollTop = Math.max(0, lech);
+}
 /* ---------- dòng thời gian buổi hôm nay ---------- */
 function khoiDongThoiGian() {
   const hn = homNay(), bs = S.buoi_hoc.filter(b => b.ngay === hn && b.trang_thai !== 'huy').sort(soBuoi);
@@ -41,11 +48,12 @@ function khoiDongThoiGian() {
     return `${truoc}<div class="dt-dong ${la}"><div class="dt-gio">${(b.gio_bat_dau || '—').slice(0, 5)}</div><div class="dt-cot">
       <div class="dt-the" style="--c:${esc(L ? L.mau || '#56707A' : '#56707A')}">
         <div class="dt-dau"><b>${L ? tenLop(L) : '—'}</b>${b.trang_thai !== 'du_kien' ? the(TRANG_THAI[b.trang_thai].chu, 'st-' + b.trang_thai) : ''}</div>
-        <small>${[k ? `buổi ${thuTuBuoi(b)}/${t ? luongNgan(t, t.tong) : k.so_buoi} · ${k.ma}` : '', thoiLuongChu(b.thoi_luong_phut || (k && k.thoi_luong_phut) || 90)].filter(Boolean).join(' · ')}</small>
+        <small>${[k ? (b.trang_thai === 'nghi' || !thuTuBuoi(b) ? k.ma : `buổi ${thuTuBuoi(b)}/${t ? luongNgan(t, t.tong) : k.so_buoi} · ${k.ma}`) : '', thoiLuongChu(b.thoi_luong_phut || (k && k.thoi_luong_phut) || 90)].filter(Boolean).join(' · ')}</small>
         ${b.noi_dung ? `<p>${esc(b.noi_dung)}</p>` : baiTruoc && baiTruoc.noi_dung ? `<p class="mo">Bài trước: ${esc(baiTruoc.noi_dung)}</p>` : ''}
         ${b.trang_thai === 'du_kien' && !ngayKhac ? `<div class="dt-nut">${link ? `<a class="nut nho" href="${esc(link)}" target="_blank" rel="noopener">📖 Bài giảng</a>` : ''}${zoom ? `<button class="nut nho" data-act="copy-zoom" data-url="${esc(zoom)}">📋 Link Zoom</button>` : ''}<button class="nut nho chinh" data-act="mo-buoi" data-id="${b.id}" data-dat="da_day">Đã dạy</button><button class="nut nho" data-act="mo-buoi" data-id="${b.id}" data-dat="nghi">Nghỉ</button></div>` : ''}
       </div></div></div>`;
   }).join('') + (!daChen && ds.length ? vach : '');
+  setTimeout(cuonToiBuoiSap, 0);
   return `<section class="the-giay lu-o lu-dt"><div class="dau-muc"><h2>${tieuDe} <small class="zh-nho">今日课程</small></h2><a href="#/lich">Mở lịch →</a></div>
     <div class="lu-cuon">${ds.length ? (ngayKhac ? `<p class="mo nho">Hôm nay không có buổi dạy · buổi tiếp theo:</p>` : '') + dong : oTrongNho('Chưa có buổi nào sắp tới. <button class="lien-ket" data-act="them-buoi" data-ngay="' + hn + '">＋ Đặt buổi</button>')}</div></section>`;
 }
