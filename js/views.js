@@ -69,6 +69,7 @@ function dongViec(c) {
 
 /* ================= HÔM NAY ================= */
 function vHomNay() {
+  if (typeof dungLuoi === 'function' && dungLuoi()) return vHomNayLuoi();
   const hn = homNay(); const d = new Date();
   const buoiNay = S.buoi_hoc.filter(b => b.ngay === hn && b.trang_thai !== 'huy').sort(soBuoi);
   const tuNhac = viecTuNhac();

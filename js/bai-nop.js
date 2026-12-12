@@ -113,7 +113,8 @@ async function taiBaiNop({ im } = {}) {
   await buoc('so-tu', bnNhapSoTu);
   await buoc('day-len', bnDayLen);
   if (typeof vcBocTham === 'function') await buoc('voucher', vcBocTham);
-  if (!im || (location.hash || '').includes('bai-nop')) ve(); else if (typeof veCanLam === 'function') veCanLam();
+  const trg = (location.hash.replace(/^#\/?/, '') || 'hom-nay').split('/')[0];
+  if (!im || trg === 'bai-nop' || (trg === 'hom-nay' && !document.querySelector('#main input:focus, #main textarea:focus'))) ve(); else if (typeof veMenu === 'function') veMenu();
 }
 function bnThoiGian(x) {
   const s = x.tg; let m = /(\d{1,2}):(\d{2})(?::\d{2})?\s+(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(s);

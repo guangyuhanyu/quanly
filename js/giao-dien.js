@@ -14,7 +14,7 @@ const CHU_DE = [
 const MAU_NHAN = ['#7C2C20', '#A3445C', '#C0582E', '#9A5B1F', '#B08A3E', '#3F6B4F', '#2F7A73', '#2F5D86', '#6A4C93', '#2F3F46'];
 /* (10.14) màu giấy (nền các khung) – mỗi bên một màu */
 const GIAY = [['#FDFAF2', 'Giấy ngà'], ['#FBFBF7', 'Xuyến chỉ trắng'], ['#F6ECD2', 'Giấy tre vàng'], ['#EFE3CF', 'Giấy gai nâu'], ['#FCF1EE', 'Hồng đào'], ['#EEF4EC', 'Ngọc bích'], ['#ECF1F3', 'Lam khói'], ['#F1EDF6', 'Tử đằng']];
-const GD_MAC_DINH = { giay: '#FDFAF2', giayCa: '#FCF1EE', nhanCa: '#4F7A5B', style: 'co-phong', tranh: 0, chuDe: 'son-thuy', nhan: '#7C2C20', phu: '#FFF6E0', phuDo: 0, tron: 'color', kinh: .8, mo: 16, menu: 'sang', anMenu: true, anh: null };
+const GD_MAC_DINH = { luoi: true, ray: true, giay: '#FDFAF2', giayCa: '#FCF1EE', nhanCa: '#4F7A5B', style: 'co-phong', tranh: 0, chuDe: 'son-thuy', nhan: '#7C2C20', phu: '#FFF6E0', phuDo: 0, tron: 'color', kinh: .8, mo: 16, menu: 'sang', anMenu: true, anh: null };
 let GD = { ...GD_MAC_DINH };
 /* 4 phong cách (bản 7.7): tranh nền máy tính (pc) / điện thoại (dt), bộ icon, màu mặc định */
 const STYLE = {
@@ -55,7 +55,8 @@ function apDungGiaoDien() {
   r.setProperty('--nen-vt-dt', GD.anh ? 'center' : tr.vtDt || 'center');
   const b = document.body;
   b.classList.toggle('menu-toi', GD.menu === 'toi');
-  b.classList.toggle('an-menu', !!GD.anMenu && window.innerWidth > 760);
+  const ray = GD.ray !== false && window.innerWidth > 760; b.classList.toggle('ray', ray);
+  b.classList.toggle('an-menu', !ray && !!GD.anMenu && window.innerWidth > 760);
   const meta = document.querySelector('meta[name=theme-color]'); if (meta) meta.content = GD.menu === 'toi' ? '#2F3F46' : '#F3EDE0';
 }
 apDungGiaoDien();
@@ -116,7 +117,9 @@ function moGiaoDien() {
           ${GD.anh ? '<button class="nut nho" data-gd-bo-anh>Về tranh của phong cách</button>' : `<span class="mo nho">Đang dùng tranh “${(styleHien().tranh[GD.tranh] || styleHien().tranh[0]).ten}”</span>`}</div></div>
         <div><h4>Thanh menu</h4>
           <div class="phan-doan"><button data-menu="sang" class="${GD.menu === 'sang' ? 'on' : ''}">Sáng</button><button data-menu="toi" class="${GD.menu === 'toi' ? 'on' : ''}">Tối</button></div>
-          <label class="hop-chon-dong gd-an"><input type="checkbox" data-gd-an ${GD.anMenu ? 'checked' : ''}> Tự ẩn, chỉ hiện khi rê chuột sát mép trái</label></div>
+          <label class="hop-chon-dong gd-an"><input type="checkbox" data-gd-ray ${GD.ray !== false ? 'checked' : ''}> Thanh icon hẹp (rê chuột vào để hiện chữ)</label>
+          <label class="hop-chon-dong gd-an"><input type="checkbox" data-gd-an ${GD.anMenu ? 'checked' : ''}> Tự ẩn hẳn, chỉ hiện khi rê chuột sát mép trái (khi tắt thanh icon)</label>
+          <label class="hop-chon-dong gd-an"><input type="checkbox" data-gd-luoi ${GD.luoi !== false ? 'checked' : ''}> Trang Hôm nay (Dạy học) dạng lưới vừa 1 màn hình</label></div>
       </div>
     </div>`,
     nut: [{ chu: 'Về mặc định', trai: true, bam: () => { const st = GD.style; GD = { ...GD_MAC_DINH, style: st, nhan: STYLE[st].nhan, phu: STYLE[st].phu, phuDo: STYLE[st].phuDo, tron: STYLE[st].tron }; luuGD(); apDungGiaoDien(); moGiaoDien(); } }, { chu: 'Xong', kieu: 'chinh', bam: () => { } }],
@@ -136,6 +139,8 @@ function moGiaoDien() {
       });
       $$('[data-gd]', n).forEach(inp => inp.addEventListener('input', () => { const k = inp.dataset.gd; GD[k] = inp.type === 'range' ? Number(inp.value) : inp.value; if (k === 'phu' && !GD.phuDo) { GD.phuDo = .3; $('[data-gd=phuDo]', n).value = .3; } if (k === 'phu') GD.tron = 'color'; capNhat(); }));
       $('[data-gd-an]', n).addEventListener('change', e => { GD.anMenu = e.target.checked; capNhat(); });
+      $('[data-gd-ray]', n).addEventListener('change', e => { GD.ray = e.target.checked; capNhat(); });
+      $('[data-gd-luoi]', n).addEventListener('change', e => { GD.luoi = e.target.checked; capNhat(); if (typeof ve === 'function') ve(); });
       $('[data-gd-anh]', n).addEventListener('change', async e => {
         const f = e.target.files[0]; if (!f) return;
         try { GD.anh = await nenAnh(f); GD.phuDo = Math.min(GD.phuDo, .15); capNhat(); toast('Đã đổi ảnh nền ✓'); n.querySelector('[data-dong]').click(); moGiaoDien(); } catch (er) { baoLoi(er); }

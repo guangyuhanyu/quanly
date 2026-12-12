@@ -42,7 +42,7 @@ function veMenu() {
   const cd = menuCD(), an = cd.an || [];
   const dd = cd['duoi_' + BEN]; NAV_DUOI = (Array.isArray(dd) && dd.length === 3) ? dd : NAV_MD[BEN];
   const cong = `<div class="ben-cong">${['day', 'ca'].map(b => `<button type="button" data-act="doi-ben" data-ben="${b}" class="${BEN === b ? 'on' : ''}">${BEN_TEN[b][0]} ${BEN_TEN[b][1]}</button>`).join('')}</div>`;
-  $('#menu').innerHTML = cong + nhomMenu().map((g, gi) => { const ds = g.ds.filter(m => !an.includes(m[0])); if (!ds.length) return ''; return `<p class="menu-nhom">${g.ten}</p>` + ds.map(([k, c, z]) => `<a href="#/${k}" data-trang="${k}"><i class="mi">${ICON[k]}</i><span>${c}</span><small>${z}</small>${k === 'cong-viec' ? '<em id="dem-viec"></em>' : ''}</a>`).join(''); }).join('');
+  $('#menu').innerHTML = cong + nhomMenu().map((g, gi) => { const ds = g.ds.filter(m => !an.includes(m[0])); if (!ds.length) return ''; return `<p class="menu-nhom">${g.ten}</p>` + ds.map(([k, c, z]) => `<a href="#/${k}" data-trang="${k}" title="${esc(c)}"><i class="mi">${ICON[k]}</i>${k === 'bai-nop' && Number(localStorage.getItem('gyq_bn_chua') || 0) ? '<em class="cham-moi"></em>' : ''}<span>${c}</span><small>${z}</small>${k === 'cong-viec' ? '<em id="dem-viec"></em>' : ''}</a>`).join(''); }).join('');
   const kia = BEN === 'day' ? 'ca' : 'day';
   $('#nav-duoi').innerHTML = NAV_DUOI.map(k => { const m = MENU.find(x => x[0] === k); const nh = (NHAN_BEN[BEN] || {})[k]; return m ? `<a href="#/${k}" data-trang="${k}"><i>${ICON[k]}</i><span>${k === 'hom-nay' ? 'Hôm nay' : nh ? nh[0].split(' & ')[0] : m[1]}</span></a>` : ''; }).join('') + `<button class="nd-ben" data-act="doi-ben" data-ben="${kia}"><i>${BEN_TEN[kia][0]}</i><span>${BEN_TEN[kia][1]}</span></button><button data-act="mo-menu"><i>${ICON.menu}</i><span>Thêm</span></button>`;
   const tr = (location.hash.replace(/^#\/?/, '') || 'hom-nay').split('/')[0]; $$('.menu a, #nav-duoi a').forEach(a => a.classList.toggle('on', a.dataset.trang === dauGop(tr)));
@@ -114,6 +114,7 @@ function ve() {
   }
   const gop = GOP_TRANG[dauGop(trang === 'rut-tham' ? 'chiem-tinh' : trang)];
   if (gop) html = `<nav class="tab-gop">${gop.map(([k, t]) => `<a href="#/${k}" class="${k === trang || (trang === 'rut-tham' && k === 'chiem-tinh') ? 'on' : ''}">${t}</a>`).join('')}</nav>` + html;
+  if (typeof thanhTren === 'function') html = thanhTren() + html;
   main.innerHTML = `<div class="noi-dung-trang">${html}</div>`;
   main.dataset.trang = location.hash;
   if (giuCuon) main.scrollTop = cuon; else main.scrollTop = 0;
