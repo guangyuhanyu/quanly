@@ -39,6 +39,22 @@ function dsCanLam() {
     ds.slice(0, 4).map(x => `<button class="nut nho" data-act="tm-mo" data-id="3.8" data-lop="${x.L.id}" data-hv="${x.h.id}" data-key="${esc(x.key)}">Báo ${esc(x.h.ten_goi || x.h.ho_ten)}</button>`).join('')); } } catch (e) { }
   try { if (typeof maDungChung === 'function') maDungChung().slice(0, 3).forEach(x => dong('hoc-vien', `Mã ${x.ma}${x.h ? ' · ' + esc(x.h.ten_goi || x.h.ho_ten) : ''} mở trên ${x.ds.length} thiết bị trong 7 ngày`, 'Có thể mã đang bị dùng chung – bấm xem chi tiết', `<button class="nut nho chinh" data-act="tb-xem" data-ma="${x.ma}">Xem</button>`)); } catch (e) { }
   try { if (typeof CH !== 'undefined' && CH.ds && CH.ds.length) { const ten = [...new Set(CH.ds.map(r => { const h = hvTheoId(r.hoc_vien_id); return h ? h.ten_goi || h.ho_ten : ''; }).filter(Boolean))]; dong('bai-nop', `${CH.ds.length} chỗ học viên chưa hiểu`, ten.slice(0, 4).join(' · ') + (ten.length > 4 ? ' …' : '') + ' – xem trước buổi học', `<button class="nut nho chinh" data-act="ch-mo">Xem</button>`); } } catch (e) { }
+  /* (27) khoá vừa đủ buổi trong 14 ngày qua → nhắc gửi bảng theo dõi buổi & học phí cho học viên / phụ huynh */
+  try {
+    const daBao = caiDat('khoa_du_da_bao', []) || [], tu = congNgay(hn, -14);
+    S.lop.filter(L => L.dang_hoat_dong !== false).forEach(L => khoaCuaLop(L.id).forEach(k => {
+      const t = tk(k); if (!t || !t.tong || t.daHoc < t.tong || !t.ngayCuoi || t.ngayCuoi < tu || daBao.includes(k.id)) return;
+      dong('png', `${esc(L.ten)} · khoá ${k.ma} vừa đủ ${luongChu(t, t.tong)}`, `học xong ngày ${ngayNgan(t.ngayCuoi)} · gửi bảng theo dõi buổi & học phí`,
+        `<button class="nut nho chinh" data-act="kd-png" data-lop="${L.id}" data-id="${k.id}">Xuất PNG 02</button><button class="nut-tron nho" data-act="kd-xong" data-id="${k.id}" title="Đã gửi – ẩn">×</button>`);
+    }));
+  } catch (e) { console.error(e); }
+  /* (30) bài nói / bài có ghi âm nộp quá 2 ngày mà Thầy chưa nhận xét */
+  try {
+    if (typeof BN !== 'undefined' && Array.isArray(BN.ds) && typeof bnNx === 'function') {
+      const bay = Date.now(), ds = BN.ds.filter(x => !x.thay && (x.ghiAm || []).length && !bnNx(x)).filter(x => { const tg = bnThoiGian(x); return tg && bay - tg > 2 * 864e5 && bay - tg < 30 * 864e5; });
+      if (ds.length) dong('bai-nop', `${ds.length} bài có ghi âm chưa nhận xét (quá 2 ngày)`, [...new Set(ds.map(x => x.ten).filter(Boolean))].slice(0, 4).map(esc).join(', '), `<a class="nut nho chinh" href="#/bai-nop">Nhận xét</a>`);
+    }
+  } catch (e) { console.error(e); }
   /* chưa nộp bài: mất khi Thầy đã nhắc hết các bạn trong tuần, hoặc bấm × (ẩn tới hết tuần) */
   try { const n = Number(localStorage.getItem('gyq_bn_chua_nop') || 0), an = localStorage.getItem('gyq_bn_cn_an') === dauTuan(homNay());
     if (n && !an && typeof BN_CHUA_NOP !== 'undefined' && BN_CHUA_NOP && typeof bnChuaNop === 'function') dong('bai-nop', `${n} học viên chưa nộp bài 7 ngày qua`, 'Soạn tin nhắc nhẹ từng bạn · bấm × để ẩn tới hết tuần', `<a class="nut nho chinh" href="#/bai-nop">Xem</a><button class="nut nho" data-act="cl-an-cn" title="Ẩn tới hết tuần">×</button>`); } catch (e) { }
@@ -71,4 +87,8 @@ function khoiCanLam() {
 }
 
 
+HD_THEM.push({
+  'kd-png': el => { CHON_KHOA[Number(el.dataset.lop)] = Number(el.dataset.id); moXuatPNG(Number(el.dataset.lop), '02'); },
+  'kd-xong': async el => { const ds = caiDat('khoa_du_da_bao', []) || []; ds.push(Number(el.dataset.id)); await luuCaiDat('khoa_du_da_bao', ds.slice(-200)); if (typeof veCanLam === 'function') veCanLam(); else ve(); },
+});
 HD_THEM.push({ 'cl-an-cn': () => { try { localStorage.setItem('gyq_bn_cn_an', dauTuan(homNay())); } catch (e) { } if (typeof veCanLam === 'function') veCanLam(); else ve(); } });
