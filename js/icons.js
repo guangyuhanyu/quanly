@@ -58,6 +58,9 @@ const ICON = {
   'chuong': _i('<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0M12 3v2"/>'),
 };
 
+/* (10.14) bên Dạy học dùng bộ nét mảnh, bên Cá nhân dùng icon màu */
+const ICON_NET = { ...ICON };
+const benHien = () => { try { return localStorage.getItem('gyq_ben') === 'ca' ? 'ca' : 'day'; } catch (e) { return 'day'; } };
 /* ===== Bộ icon pastel (bản 4.8) — ảnh màu thay cho icon nét ===== */
 const _a = n => `<img class="ic ic-anh" src="assets/icons/${n}.webp?v=7.1" alt="" aria-hidden="true" draggable="false">`;
 Object.assign(ICON, {

@@ -12,7 +12,9 @@ const CHU_DE = [
   { id: 'dem-trang', ten: 'Đêm trăng', nhan: '#B07F2A', phu: '#26344F', phuDo: .55, tron: 'multiply', menu: 'toi' },
 ];
 const MAU_NHAN = ['#7C2C20', '#A3445C', '#C0582E', '#9A5B1F', '#B08A3E', '#3F6B4F', '#2F7A73', '#2F5D86', '#6A4C93', '#2F3F46'];
-const GD_MAC_DINH = { style: 'co-phong', tranh: 0, chuDe: 'son-thuy', nhan: '#7C2C20', phu: '#FFF6E0', phuDo: 0, tron: 'color', kinh: .8, mo: 16, menu: 'sang', anMenu: true, anh: null };
+/* (10.14) màu giấy (nền các khung) – mỗi bên một màu */
+const GIAY = [['#FDFAF2', 'Giấy ngà'], ['#FBFBF7', 'Xuyến chỉ trắng'], ['#F6ECD2', 'Giấy tre vàng'], ['#EFE3CF', 'Giấy gai nâu'], ['#FCF1EE', 'Hồng đào'], ['#EEF4EC', 'Ngọc bích'], ['#ECF1F3', 'Lam khói'], ['#F1EDF6', 'Tử đằng']];
+const GD_MAC_DINH = { giay: '#FDFAF2', giayCa: '#FCF1EE', nhanCa: '#4F7A5B', style: 'co-phong', tranh: 0, chuDe: 'son-thuy', nhan: '#7C2C20', phu: '#FFF6E0', phuDo: 0, tron: 'color', kinh: .8, mo: 16, menu: 'sang', anMenu: true, anh: null };
 let GD = { ...GD_MAC_DINH };
 /* 4 phong cách (bản 7.7): tranh nền máy tính (pc) / điện thoại (dt), bộ icon, màu mặc định */
 const STYLE = {
@@ -39,6 +41,10 @@ function apDungGiaoDien() {
   r.setProperty('--phu-do', GD.phuDo);
   r.setProperty('--phu-tron', GD.tron || 'color');
   r.setProperty('--kinh-a', GD.kinh);
+  const ben = typeof benHien === 'function' ? benHien() : 'day', gi = (ben === 'ca' ? GD.giayCa || '#FCF1EE' : GD.giay || '#FDFAF2').replace('#', '');
+  const rgb = [0, 2, 4].map(i => parseInt(gi.slice(i, i + 2), 16) || 250).join(',');
+  r.setProperty('--kinh', `rgba(${rgb},${GD.kinh})`); r.setProperty('--kinh-dam', `rgba(${rgb},.94)`); r.setProperty('--giay', '#' + gi);
+  if (ben === 'ca' && GD.nhanCa) r.setProperty('--nhan', GD.nhanCa);
   const mo = GD.mo == null ? 16 : GD.mo; r.setProperty('--mo-kinh', mo ? `blur(${mo}px) saturate(1.1)` : 'none');
   const st = styleHien(), tr = st.tranh[GD.tranh] || st.tranh[0];
   document.documentElement.dataset.style = GD.style in STYLE ? GD.style : 'co-phong';
@@ -90,6 +96,11 @@ function moGiaoDien() {
       <h4>Màu chủ đề</h4>
       <div class="gd-chu-de">${CHU_DE.map(cd => `<button class="gd-the ${GD.chuDe === cd.id ? 'on' : ''}" data-cd="${cd.id}">
         <span class="gd-xem" style="${nenThu(cd)}"><i style="background:${cd.menu === 'toi' ? '#2F3F46' : 'rgba(255,252,244,.85)'}"></i><b style="background:${cd.nhan}"></b></span>${cd.ten}</button>`).join('')}</div>
+      <div class="gd-giay">
+        <div><h4>🏮 Màu giấy bên Dạy học</h4><div class="gd-mau gd-giay-ds">${GIAY.map(([m, t]) => `<button data-giay="giay" data-v="${m}" title="${t}" style="--m:${m}" class="${(GD.giay || '#FDFAF2').toLowerCase() === m.toLowerCase() ? 'on' : ''}"></button>`).join('')}<label class="gd-tu-chon" title="Tự chọn màu giấy"><input type="color" data-gd="giay" value="${GD.giay || '#FDFAF2'}"><span>+</span></label></div></div>
+        <div><h4>🌿 Màu giấy bên Cá nhân</h4><div class="gd-mau gd-giay-ds">${GIAY.map(([m, t]) => `<button data-giay="giayCa" data-v="${m}" title="${t}" style="--m:${m}" class="${(GD.giayCa || '#FCF1EE').toLowerCase() === m.toLowerCase() ? 'on' : ''}"></button>`).join('')}<label class="gd-tu-chon" title="Tự chọn màu giấy"><input type="color" data-gd="giayCa" value="${GD.giayCa || '#FCF1EE'}"><span>+</span></label></div>
+          <h4>🌿 Màu nhấn bên Cá nhân</h4><div class="gd-mau">${['#4F7A5B', '#A3445C', '#2F7A73', '#6A4C93', '#9A5B1F'].map(m => `<button data-nhan-ca="${m}" style="--m:${m}" class="${GD.nhanCa === m ? 'on' : ''}"></button>`).join('')}<button data-nhan-ca="" title="Giống bên Dạy học" class="gd-giong ${GD.nhanCa ? '' : 'on'}">=</button><label class="gd-tu-chon"><input type="color" data-gd="nhanCa" value="${GD.nhanCa || '#4F7A5B'}"><span>+</span></label></div></div>
+      </div>
       <div class="gd-luoi">
         <div><h4>Màu nhấn <small class="mo">(nút, tiêu đề, số liệu)</small></h4>
           <div class="gd-mau">${MAU_NHAN.map(m => `<button data-nhan="${m}" style="--m:${m}" class="${GD.nhan === m ? 'on' : ''}"></button>`).join('')}<label class="gd-tu-chon" title="Tự chọn màu"><input type="color" data-gd="nhan" value="${GD.nhan}"><span>+</span></label></div></div>
@@ -117,6 +128,8 @@ function moGiaoDien() {
         if (e.target.closest('[data-act=ngam-tranh]')) { n.querySelector('[data-dong]') && n.querySelector('[data-dong]').click(); }
         const tb = e.target.closest('[data-tranh]'); if (tb) { GD.tranh = Number(tb.dataset.tranh); GD.anh = null; capNhat(); $$('[data-tranh]', n).forEach(x => x.classList.toggle('chinh', x === tb)); return; }
         const cd = e.target.closest('[data-cd]'); if (cd) { const c = CHU_DE.find(x => x.id === cd.dataset.cd); Object.assign(GD, { chuDe: c.id, nhan: c.nhan, phu: c.phu, phuDo: c.phuDo, tron: c.tron, menu: c.menu }); capNhat(); $$('[data-cd]', n).forEach(x => x.classList.toggle('on', x === cd)); $('[data-gd=phu]', n).value = c.phu; $('[data-gd=phuDo]', n).value = c.phuDo; $$('[data-menu]', n).forEach(x => x.classList.toggle('on', x.dataset.menu === c.menu)); $$('[data-nhan]', n).forEach(x => x.classList.toggle('on', x.dataset.nhan === c.nhan)); return; }
+        const gb = e.target.closest('[data-giay]'); if (gb) { GD[gb.dataset.giay] = gb.dataset.v; capNhat(); $$(`[data-giay=${gb.dataset.giay}]`, n).forEach(x => x.classList.toggle('on', x === gb)); return; }
+        const nc = e.target.closest('[data-nhan-ca]'); if (nc) { GD.nhanCa = nc.dataset.nhanCa; capNhat(); $$('[data-nhan-ca]', n).forEach(x => x.classList.toggle('on', x === nc)); return; }
         const mn = e.target.closest('[data-nhan]'); if (mn) { GD.nhan = mn.dataset.nhan; capNhat(); $$('[data-nhan]', n).forEach(x => x.classList.toggle('on', x === mn)); return; }
         const me = e.target.closest('[data-menu]'); if (me) { GD.menu = me.dataset.menu; capNhat(); $$('[data-menu]', n).forEach(x => x.classList.toggle('on', x === me)); return; }
         if (e.target.closest('[data-gd-bo-anh]')) { GD.anh = null; capNhat(); n.querySelector('[data-dong]').click(); moGiaoDien(); }

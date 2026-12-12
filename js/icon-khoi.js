@@ -68,4 +68,4 @@ const ICON_KHOI = {
 };
 /* ---------- đổi bộ icon theo style ---------- */
 const ICON_GOC = { ...ICON };
-function apDungBoIcon(khoi) { Object.assign(ICON, khoi ? ICON_KHOI : ICON_GOC); }
+function apDungBoIcon(khoi) { Object.assign(ICON, khoi ? ICON_KHOI : ICON_GOC); if (benHien() === 'day' && typeof ICON_NET !== 'undefined') Object.assign(ICON, ICON_NET); }

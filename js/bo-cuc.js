@@ -7,30 +7,30 @@
 const goiHam = (ten, ...a) => (typeof window[ten] === 'function' ? window[ten](...a) : '');
 const GOP_CAN_LAM = ['nhac-toi', 'tin', 'tong-ket-lop', 'hoc-vien', 'sao-luu', 'chi-thang', 'tien-nong', 'tong-ket-tuan'];
 const KHOI_HN = [
-  { id: 'can-lam', ten: 'Cần làm hôm nay (gộp mọi lời nhắc)', khung: 'ca', f: () => goiHam('khoiCanLam') },
-  { id: 'nhac-toi', ten: 'Nhắc buổi tối (thói quen, chi tiêu)', khung: 'ca', an: true, f: () => goiHam('nhacToiHomNay') },
-  { id: 'tin', ten: 'Gợi ý tin nhắn cần gửi', khung: 'ca', an: true, f: () => goiHam('tinHomNay') },
-  { id: 'dem-nguoc', ten: 'Đếm ngược', khung: 'ca', f: () => goiHam('theDemNguoc') },
-  { id: 'lich', ten: 'Lịch dạy hôm nay & 7 ngày tới', khung: 'ca', f: () => khoiLichHomNay() },
-  { id: 'tong-ket-lop', ten: 'Tổng kết lớp / gia hạn', khung: 'ca', an: true, f: () => goiHam('theTongKetHomNay') },
-  { id: 'hoc-vien', ten: 'Học viên (sinh nhật, lời nhắn…)', khung: 'ca', an: true, f: () => goiHam('hsHomNay') },
-  { id: 'chiem-tinh', ten: 'Chiêm tinh hôm nay', khung: 'ca', f: () => goiHam('theChiemTinhHomNay') },
-  { id: 'o-so', ten: 'Ô số liệu (buổi tuần, thu nhập…)', khung: 'ca', f: () => khoiOSoHomNay() },
-  { id: 'viec', ten: 'Việc cần làm', khung: 'trai', f: () => khoiViecHomNay() },
-  { id: 'thoi-quen', ten: 'Thói quen hôm nay', khung: 'phai', f: () => khoiThoiQuenHomNay() },
-  { id: 'sao-luu', ten: 'Nhắc sao lưu dữ liệu', khung: 'phai', an: true, f: () => goiHam('nhacSaoLuu') },
-  { id: 'chi-thang', ten: 'Tổng kết chi tiêu tháng trước', khung: 'phai', an: true, f: () => goiHam('ctHomNay') },
-  { id: 'tien-nong', ten: 'Tiền nong cần để ý (chi cố định, đáo hạn)', khung: 'phai', an: true, f: () => goiHam('viHomNay') },
-  { id: 'manifest', ten: 'Manifest', khung: 'phai', f: () => goiHam('mfHomNay') },
-  { id: 'ky-niem', ten: 'Kỷ niệm', khung: 'phai', f: () => goiHam('knHomNay') },
-  { id: 'tong-ket-tuan', ten: 'Tổng kết tuần', khung: 'phai', an: true, f: () => goiHam('tongKetHomNay') },
-  { id: 'muc-tieu', ten: 'Mục tiêu', khung: 'phai', f: () => goiHam('mtHomNay') },
-  { id: 'quy', ten: 'Quỹ tiết kiệm', khung: 'phai', f: () => goiHam('quyHomNay') },
-  { id: 'outfit', ten: 'Gợi ý trang phục', khung: 'phai', f: () => goiHam('stOutfitHomNay') },
+  { id: 'can-lam', ben: 'chung', ten: 'Cần làm hôm nay (gộp mọi lời nhắc)', khung: 'ca', f: () => goiHam('khoiCanLam') },
+  { id: 'nhac-toi', ben: 'ca', ten: 'Nhắc buổi tối (thói quen, chi tiêu)', khung: 'ca', an: true, f: () => goiHam('nhacToiHomNay') },
+  { id: 'tin', ben: 'day', ten: 'Gợi ý tin nhắn cần gửi', khung: 'ca', an: true, f: () => goiHam('tinHomNay') },
+  { id: 'dem-nguoc', ben: 'ca', ten: 'Đếm ngược', khung: 'ca', f: () => goiHam('theDemNguoc') },
+  { id: 'lich', ben: 'day', ten: 'Lịch dạy hôm nay & 7 ngày tới', khung: 'ca', f: () => khoiLichHomNay() },
+  { id: 'tong-ket-lop', ben: 'day', ten: 'Tổng kết lớp / gia hạn', khung: 'ca', an: true, f: () => goiHam('theTongKetHomNay') },
+  { id: 'hoc-vien', ben: 'day', ten: 'Học viên (sinh nhật, lời nhắn…)', khung: 'ca', an: true, f: () => goiHam('hsHomNay') },
+  { id: 'chiem-tinh', ben: 'ca', ten: 'Chiêm tinh hôm nay', khung: 'ca', f: () => goiHam('theChiemTinhHomNay') },
+  { id: 'o-so', ben: 'day', ten: 'Ô số liệu (buổi tuần, thu nhập…)', khung: 'ca', f: () => khoiOSoHomNay() },
+  { id: 'viec', ben: 'day', ten: 'Việc cần làm', khung: 'trai', f: () => khoiViecHomNay() },
+  { id: 'thoi-quen', ben: 'ca', ten: 'Thói quen hôm nay', khung: 'phai', f: () => khoiThoiQuenHomNay() },
+  { id: 'sao-luu', ben: 'day', ten: 'Nhắc sao lưu dữ liệu', khung: 'phai', an: true, f: () => goiHam('nhacSaoLuu') },
+  { id: 'chi-thang', ben: 'ca', ten: 'Tổng kết chi tiêu tháng trước', khung: 'phai', an: true, f: () => goiHam('ctHomNay') },
+  { id: 'tien-nong', ben: 'ca', ten: 'Tiền nong cần để ý (chi cố định, đáo hạn)', khung: 'phai', an: true, f: () => goiHam('viHomNay') },
+  { id: 'manifest', ben: 'ca', ten: 'Manifest', khung: 'phai', f: () => goiHam('mfHomNay') },
+  { id: 'ky-niem', ben: 'ca', ten: 'Kỷ niệm', khung: 'phai', f: () => goiHam('knHomNay') },
+  { id: 'tong-ket-tuan', ben: 'ca', ten: 'Tổng kết tuần', khung: 'phai', an: true, f: () => goiHam('tongKetHomNay') },
+  { id: 'muc-tieu', ben: 'ca', ten: 'Mục tiêu', khung: 'phai', f: () => goiHam('mtHomNay') },
+  { id: 'quy', ben: 'ca', ten: 'Quỹ tiết kiệm', khung: 'phai', f: () => goiHam('quyHomNay') },
+  { id: 'outfit', ben: 'ca', ten: 'Gợi ý trang phục', khung: 'phai', f: () => goiHam('stOutfitHomNay') },
   /* khối thêm, mặc định ẩn */
-  { id: 'vi-tien', ten: 'Ví & tiền thật của Thầy', khung: 'ca', an: true, f: () => goiHam('theViTaiSan') },
-  { id: 'chi-co-dinh', ten: 'Chi cố định tháng này', khung: 'phai', an: true, f: () => goiHam('theCoDinh', homNay().slice(0, 7)) },
-  { id: 'tai-san', ten: 'Biểu đồ tài sản', khung: 'ca', an: true, f: () => goiHam('bieuDoTaiSan') },
+  { id: 'vi-tien', ben: 'ca', ten: 'Ví & tiền thật của Thầy', khung: 'ca', an: true, f: () => goiHam('theViTaiSan') },
+  { id: 'chi-co-dinh', ben: 'ca', ten: 'Chi cố định tháng này', khung: 'phai', an: true, f: () => goiHam('theCoDinh', homNay().slice(0, 7)) },
+  { id: 'tai-san', ben: 'ca', ten: 'Biểu đồ tài sản', khung: 'ca', an: true, f: () => goiHam('bieuDoTaiSan') },
 ];
 const khoiTheoId = id => KHOI_HN.find(k => k.id === id);
 function boCucHN() {
@@ -44,14 +44,16 @@ function boCucHN() {
   return { ds, an };
 }
 function veBoCucHN() {
-  const { ds } = boCucHN(), ra = []; let nhom = null;
+  const { ds } = boCucHN(), ra = []; let nhom = null, ben = typeof BEN !== 'undefined' ? BEN : 'day';
   const chay = k => { try { return k.f() || ''; } catch (e) { console.error(k.id, e); return ''; } };
   ds.forEach(x => {
-    const k = khoiTheoId(x.id), h = chay(k); if (!h.trim()) return;
+    const k = khoiTheoId(x.id); if (k.ben && k.ben !== 'chung' && k.ben !== ben) return;
+    const h = chay(k); if (!h.trim()) return;
     if (x.khung === 'ca') { if (nhom) { ra.push(nhom); nhom = null; } ra.push(`<div class="bc-khoi" data-khoi="${k.id}">${h}</div>`); }
     else { nhom = nhom || { trai: [], phai: [] }; nhom[x.khung === 'trai' ? 'trai' : 'phai'].push(`<div class="bc-khoi" data-khoi="${k.id}">${h}</div>`); }
   });
   if (nhom) ra.push(nhom);
+  const noi = typeof khoiNoiBen === 'function' ? khoiNoiBen() : ''; if (noi) ra.push(noi);
   return ra.map(r => typeof r === 'string' ? r : !r.trai.length || !r.phai.length ? `<div class="bc-mot">${[...r.trai, ...r.phai].join('')}</div>` : `<div class="luoi-2 bc-hai"><div class="bc-cot">${r.trai.join('')}</div><div class="bc-cot">${r.phai.join('')}</div></div>`).join('');
 }
 
@@ -60,7 +62,7 @@ function moSapXepHN() {
   let { ds, an } = boCucHN(); ds = ds.map(x => ({ ...x })); an = [...an];
   const KH = [['ca', 'Cả hàng'], ['trai', 'Cột trái'], ['phai', 'Cột phải']];
   const ve = n => {
-    $('.bc-ds', n).innerHTML = ds.map((x, i) => `<li class="bc-dong" draggable="true" data-i="${i}"><span class="bc-keo" title="Kéo để đổi chỗ">⠿</span><b>${esc(khoiTheoId(x.id).ten)}</b>
+    $('.bc-ds', n).innerHTML = ds.map((x, i) => `<li class="bc-dong" draggable="true" data-i="${i}"><span class="bc-keo" title="Kéo để đổi chỗ">⠿</span><b>${({ day: '🏮 ', ca: '🌿 ' })[khoiTheoId(x.id).ben] || ''}${esc(khoiTheoId(x.id).ten)}</b>
       <select data-khung="${i}" aria-label="Khung">${KH.map(([v, t]) => `<option value="${v}" ${x.khung === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
       <span class="bc-nut"><button type="button" class="nut-tron nho" data-len="${i}" ${i ? '' : 'disabled'} aria-label="Lên">↑</button><button type="button" class="nut-tron nho" data-xuong="${i}" ${i < ds.length - 1 ? '' : 'disabled'} aria-label="Xuống">↓</button><button type="button" class="nut nho" data-an="${i}">Ẩn</button></span></li>`).join('');
     $('.bc-an', n).innerHTML = an.length ? an.map(id => `<li class="bc-dong an"><b>${esc(khoiTheoId(id).ten)}</b><button type="button" class="nut nho chinh" data-hien="${esc(id)}">＋ Thêm</button></li>`).join('') : '<li class="mo nho">Không có khối nào đang ẩn.</li>';

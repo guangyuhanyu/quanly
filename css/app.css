@@ -2009,3 +2009,40 @@ small.vang{color:#A0703A}.ds-ma{display:flex;flex-wrap:wrap;gap:6px 18px}
 .bcq h3{margin:18px 0 8px;font-size:16px}
 .bcq-cot{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;height:150px;align-items:end;padding:0 6px}
 .bcq-cot>div{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}.bcq-cot i{width:60%;border-radius:8px 8px 0 0;background:linear-gradient(#7f9bb5,#56707a);min-height:0}.bcq-cot b{font-size:13px}.bcq-cot small{font-size:12px;opacity:.7}
+
+/* =========================================================
+   (10.14) 2 KHÔNG GIAN · 🏮 Dạy học (giản lược) / 🌿 Cá nhân
+   ========================================================= */
+.ben-cong { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--vien); border-radius: 99px; padding: 3px; margin: 2px 4px 6px; }
+.ben-cong button { border: 0; background: none; border-radius: 99px; padding: 7px 4px; font: inherit; font-size: 13px; font-weight: 700; color: var(--ink-soft); cursor: pointer; white-space: nowrap; }
+.ben-cong button.on { background: var(--nhan); color: #fff; }
+.menu-toi .ben-cong button { color: rgba(245,238,220,.75); } .menu-toi .ben-cong { border-color: rgba(225,201,137,.3); }
+.tab-gop { display: inline-flex; gap: 2px; border: 1px solid var(--vien); border-radius: 99px; padding: 3px; margin: 0 0 14px; background: var(--kinh); backdrop-filter: var(--mo-kinh); -webkit-backdrop-filter: var(--mo-kinh); }
+.tab-gop a { padding: 6px 16px; border-radius: 99px; text-decoration: none; color: var(--ink-soft); font-weight: 600; font-size: 13.5px; }
+.tab-gop a.on { background: var(--nhan); color: #fff; }
+.noi-ben { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border: 1px dashed var(--vien); border-radius: 12px; padding: 10px 14px; margin: 4px 0 18px; font-size: 13.5px; color: var(--ink-soft); background: color-mix(in srgb, var(--kinh) 70%, transparent); }
+.noi-ben span { flex: 1; min-width: 200px; } .noi-ben .nut { margin-left: auto; }
+.noi-ca { border-color: rgba(79,122,91,.45); color: #3f6449; } .noi-day { border-color: color-mix(in srgb, #7C2C20 40%, transparent); color: #7C2C20; }
+#nav-duoi .nd-ben i { font-style: normal; font-size: 19px; line-height: 22px; }
+#nav-duoi .nd-ben { color: var(--ink-soft); }
+
+/* 🏮 bên Dạy học: giản lược — viền giấy mảnh, bỏ bóng, bỏ khung vàng trong, tiêu đề chỉ còn ◆ */
+body[data-ben=day] .the-giay, body[data-ben=day] .o-so-the { box-shadow: none; border-radius: 8px; }
+body[data-ben=day] .the-giay::before { display: none; }
+body[data-ben=day] .dau-muc h2 .ic, body[data-ben=day] .dau-muc h2 img.ic-anh, body[data-ben=day] .dau-muc h2 .ic-khoi { display: none; }
+body[data-ben=day] .o-so { gap: 0; border: 1px solid var(--vien); border-radius: 8px; overflow: hidden; background: var(--kinh); backdrop-filter: var(--mo-kinh); -webkit-backdrop-filter: var(--mo-kinh); }
+body[data-ben=day] .o-so-the { border: 0; border-left: 1px solid var(--vien); border-radius: 0; background: transparent !important; backdrop-filter: none; -webkit-backdrop-filter: none; }
+body[data-ben=day] .o-so-the:first-child { border-left: 0; }
+body[data-ben=day] .o-so-icon { display: none; }
+body[data-ben=day] .cl-ic { width: 8px; } body[data-ben=day] .cl-ic > * { display: none; }
+body[data-ben=day] .cl-ic::before { content: ""; display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--nhan); margin-top: 7px; }
+body[data-ben=day] .menu .mi img.ic-anh { display: none; }
+@media (max-width: 760px) { body[data-ben=day] .o-so { grid-template-columns: 1fr 1fr; } body[data-ben=day] .o-so-the:nth-child(n+3) { border-top: 1px solid var(--vien); } body[data-ben=day] .o-so-the:nth-child(3) { border-left: 0; } }
+/* (10.14) màu giấy */
+.gd-giay { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 22px; margin: 6px 0 10px; padding: 12px 14px; border: 1px dashed var(--vien); border-radius: 12px; }
+.gd-giay-ds button { box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+.gd-giong { font-weight: 700; color: var(--ink-soft); background: #fff !important; }
+@media (max-width: 760px) { .gd-giay { grid-template-columns: 1fr; } }
+body:not(.menu-toi) .thanh-ben { background: var(--kinh-dam); }
+@media (max-width: 760px) { #nav-duoi { background: var(--kinh-dam); } }
+.gd-giay-ds button.on { box-shadow: 0 0 0 2.5px var(--nhan); }

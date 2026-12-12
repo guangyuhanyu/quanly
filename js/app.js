@@ -9,42 +9,63 @@ const MENU = [
   ['-', ''], ['cai-dat', 'Cài đặt', '设置'],
 ];
 let NAV_DUOI = ['hom-nay', 'lich', 'lop', 'thoi-quen'];
-/* menu tuỳ chỉnh theo từng máy: ẩn mục, đổi thứ tự trong nhóm, chọn 4 mục cho thanh dưới (điện thoại) */
+/* (10.14) 2 không gian: 🏮 Dạy học · 🌿 Cá nhân — mỗi bên menu, trang Hôm nay, Cần làm, thanh dưới riêng */
+const BEN_DS = { day: ['hom-nay', 'lich', 'lop', 'hoc-vien', 'bai-nop', 'tai-chinh', 'tin-mau'], ca: ['hom-nay', 'thoi-quen', 'muc-tieu', 'chi-tieu', 'quy', 'tong-ket', 'style', 'ky-niem'] };
+const BEN_CHUNG = ['cong-viec', 'cai-dat'];
+const BEN_TEN = { day: ['🏮', 'Dạy học', '教学'], ca: ['🌿', 'Cá nhân', '生活'] };
+/* trang gộp thành tab trong 1 mục menu */
+const GOP_TRANG = { 'hoc-vien': [['hoc-vien', 'Học viên'], ['ma-hv', 'Mã học viên']], 'bai-nop': [['bai-nop', 'Bài nộp'], ['so-tu', 'Sổ từ']], 'muc-tieu': [['muc-tieu', 'Mục tiêu'], ['manifest', 'Manifest'], ['nen-79', 'Ảnh nền 7–9']], 'ky-niem': [['ky-niem', 'Kỷ niệm'], ['chiem-tinh', 'Chiêm tinh']] };
+const NHAN_BEN = { day: { 'tai-chinh': ['Học phí & báo cáo', '财务'] }, ca: { 'hom-nay': ['Hôm nay của tôi', '今日'], 'muc-tieu': ['Mục tiêu & Manifest', '目标'], 'ky-niem': ['Kỷ niệm & Chiêm tinh', '回忆'] } };
+let BEN = benHien();
+const dauGop = k => Object.keys(GOP_TRANG).find(h => GOP_TRANG[h].some(x => x[0] === k)) || k;
+const benCuaTrang = k => { const h = dauGop(k === 'rut-tham' ? 'chiem-tinh' : k); return BEN_DS.day.includes(h) && h !== 'hom-nay' ? 'day' : BEN_DS.ca.includes(h) && h !== 'hom-nay' ? 'ca' : null; };
+const NAV_MD = { day: ['hom-nay', 'lich', 'lop'], ca: ['hom-nay', 'thoi-quen', 'chi-tieu'] };
+function datBen(b, giuTrang) {
+  BEN = b === 'ca' ? 'ca' : 'day'; try { localStorage.setItem('gyq_ben', BEN); } catch (e) { }
+  document.body.dataset.ben = BEN; if (typeof apDungGiaoDien === 'function') apDungGiaoDien();
+  veMenu();
+  const tr = (location.hash.replace(/^#\/?/, '') || 'hom-nay').split('/')[0], bt = benCuaTrang(tr);
+  if (!giuTrang && bt && bt !== BEN) location.hash = '#/hom-nay'; else ve();
+}
+document.body.dataset.ben = BEN;
+/* menu tuỳ chỉnh theo từng máy: ẩn mục, đổi thứ tự trong nhóm, chọn mục cho thanh dưới (điện thoại) */
 const MENU_CO_DINH = ['hom-nay', 'cai-dat'];
 const menuCD = () => { try { return JSON.parse(localStorage.getItem('gyq_menu') || '{}'); } catch (e) { return {}; } };
 function nhomMenu() {
-  const nhom = []; let cur = { ten: '', ds: [] }; nhom.push(cur);
-  MENU.forEach(m => { if (m[0] === '-') { cur = { ten: m[1], ds: [] }; nhom.push(cur); } else cur.ds.push(m); });
+  const lay = k => { const m = MENU.find(x => x[0] === k); if (!m) return null; const nh = (NHAN_BEN[BEN] || {})[k]; return nh ? [k, nh[0], nh[1]] : m; };
+  const nhom = [{ ten: BEN_TEN[BEN][1], ds: BEN_DS[BEN].map(lay).filter(Boolean) }, { ten: '', ds: BEN_CHUNG.map(lay).filter(Boolean) }];
   const cd = menuCD(), tt = cd.thu_tu || {};
   nhom.forEach(g => { const o = tt[g.ten]; if (o) g.ds.sort((a, b) => (o.indexOf(a[0]) + 1 || 99) - (o.indexOf(b[0]) + 1 || 99)); });
   return nhom;
 }
 function veMenu() {
   const cd = menuCD(), an = cd.an || [];
-  NAV_DUOI = (cd.duoi && cd.duoi.length === 4) ? cd.duoi : ['hom-nay', 'lich', 'lop', 'thoi-quen'];
-  $('#menu').innerHTML = nhomMenu().map((g, gi) => { const ds = g.ds.filter(m => !an.includes(m[0])); if (!ds.length) return ''; return (gi > 0 ? `<p class="menu-nhom">${g.ten}</p>` : '<p class="menu-nhom">Công việc</p>') + ds.map(([k, c, z]) => `<a href="#/${k}" data-trang="${k}"><i class="mi">${ICON[k]}</i><span>${c}</span><small>${z}</small>${k === 'cong-viec' ? '<em id="dem-viec"></em>' : ''}</a>`).join(''); }).join('');
-  $('#nav-duoi').innerHTML = NAV_DUOI.map(k => { const m = MENU.find(x => x[0] === k); return m ? `<a href="#/${k}" data-trang="${k}"><i>${ICON[k]}</i><span>${m[1]}</span></a>` : ''; }).join('') + `<button data-act="mo-menu"><i>${ICON.menu}</i><span>Thêm</span></button>`;
-  const tr = (location.hash.replace(/^#\/?/, '') || 'hom-nay').split('/')[0]; $$('.menu a, #nav-duoi a').forEach(a => a.classList.toggle('on', a.dataset.trang === tr));
+  const dd = cd['duoi_' + BEN]; NAV_DUOI = (Array.isArray(dd) && dd.length === 3) ? dd : NAV_MD[BEN];
+  const cong = `<div class="ben-cong">${['day', 'ca'].map(b => `<button type="button" data-act="doi-ben" data-ben="${b}" class="${BEN === b ? 'on' : ''}">${BEN_TEN[b][0]} ${BEN_TEN[b][1]}</button>`).join('')}</div>`;
+  $('#menu').innerHTML = cong + nhomMenu().map((g, gi) => { const ds = g.ds.filter(m => !an.includes(m[0])); if (!ds.length) return ''; return `<p class="menu-nhom">${g.ten}</p>` + ds.map(([k, c, z]) => `<a href="#/${k}" data-trang="${k}"><i class="mi">${ICON[k]}</i><span>${c}</span><small>${z}</small>${k === 'cong-viec' ? '<em id="dem-viec"></em>' : ''}</a>`).join(''); }).join('');
+  const kia = BEN === 'day' ? 'ca' : 'day';
+  $('#nav-duoi').innerHTML = NAV_DUOI.map(k => { const m = MENU.find(x => x[0] === k); const nh = (NHAN_BEN[BEN] || {})[k]; return m ? `<a href="#/${k}" data-trang="${k}"><i>${ICON[k]}</i><span>${k === 'hom-nay' ? 'Hôm nay' : nh ? nh[0].split(' & ')[0] : m[1]}</span></a>` : ''; }).join('') + `<button class="nd-ben" data-act="doi-ben" data-ben="${kia}"><i>${BEN_TEN[kia][0]}</i><span>${BEN_TEN[kia][1]}</span></button><button data-act="mo-menu"><i>${ICON.menu}</i><span>Thêm</span></button>`;
+  const tr = (location.hash.replace(/^#\/?/, '') || 'hom-nay').split('/')[0]; $$('.menu a, #nav-duoi a').forEach(a => a.classList.toggle('on', a.dataset.trang === dauGop(tr)));
 }
 function moSapMenu() {
   const luuCD = cd => { localStorage.setItem('gyq_menu', JSON.stringify(cd)); veMenu(); };
   const ve2 = n => {
     const cd = menuCD(), an = cd.an || [];
     n.querySelector('.sm-ds').innerHTML = nhomMenu().map(g => `<div class="sm-nhom"><h4>${g.ten || 'Công việc'}</h4>${g.ds.map(([k, c], i) => `<div class="sm-dong ${an.includes(k) ? 'tat' : ''}"><label><input type="checkbox" data-sm-an="${k}" ${an.includes(k) ? '' : 'checked'} ${MENU_CO_DINH.includes(k) ? 'disabled' : ''}><i class="mi">${ICON[k]}</i>${c}</label><span><button type="button" data-sm-len="${k}" data-g="${g.ten}" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" data-sm-xuong="${k}" data-g="${g.ten}" ${i === g.ds.length - 1 ? 'disabled' : ''}>↓</button></span></div>`).join('')}</div>`).join('');
-    const duoi = (cd.duoi && cd.duoi.length === 4) ? cd.duoi : ['hom-nay', 'lich', 'lop', 'thoi-quen'];
-    n.querySelector('.sm-duoi').innerHTML = duoi.map((k, i) => `<select data-sm-duoi="${i}">${MENU.filter(m => m[0] !== '-').map(m => `<option value="${m[0]}" ${m[0] === k ? 'selected' : ''}>${m[1]}</option>`).join('')}</select>`).join('');
+    const duoi = (Array.isArray(cd['duoi_' + BEN]) && cd['duoi_' + BEN].length === 3) ? cd['duoi_' + BEN] : NAV_MD[BEN];
+    n.querySelector('.sm-duoi').innerHTML = duoi.map((k, i) => `<select data-sm-duoi="${i}">${MENU.filter(m => [...BEN_DS[BEN], ...BEN_CHUNG, ...(GOP_TRANG[m[0]] ? [] : [])].includes(m[0])).map(m => `<option value="${m[0]}" ${m[0] === k ? 'selected' : ''}>${m[1]}</option>`).join('')}</select>`).join('');
   };
   moHop({
     tieuDe: '⇅ Sắp xếp menu', rong: true,
-    noiDung: `<div class="sm"><p class="mo nho">Bỏ tick để ẩn mục ít dùng · bấm ↑ ↓ để đổi thứ tự trong nhóm. Mỗi máy nhớ riêng (MacBook và iPhone có thể khác nhau).</p><div class="sm-ds"></div>
-      <h4>4 mục trên thanh dưới (điện thoại)</h4><div class="sm-duoi"></div></div>`,
+    noiDung: `<div class="sm"><p class="mo nho">Đang sắp menu bên <b>${BEN_TEN[BEN][0]} ${BEN_TEN[BEN][1]}</b> (đổi bên ở công tắc trên menu để sắp bên kia). Bỏ tick để ẩn mục ít dùng · bấm ↑ ↓ để đổi thứ tự. Mỗi máy nhớ riêng.</p><div class="sm-ds"></div>
+      <h4>3 mục trên thanh dưới (điện thoại) · bên ${BEN_TEN[BEN][1]}</h4><div class="sm-duoi"></div></div>`,
     nut: [{ chu: 'Về mặc định', trai: true, bam: n => { localStorage.removeItem('gyq_menu'); veMenu(); ve2(n); return false; } }, { chu: 'Xong', kieu: 'chinh', bam: () => { } }],
     khiMo: n => {
       ve2(n);
       n.addEventListener('change', e => {
         const cd = menuCD(), t = e.target;
         if (t.dataset.smAn) { const an = new Set(cd.an || []); t.checked ? an.delete(t.dataset.smAn) : an.add(t.dataset.smAn); cd.an = [...an]; luuCD(cd); ve2(n); }
-        if (t.dataset.smDuoi != null) { const d = [...((cd.duoi && cd.duoi.length === 4) ? cd.duoi : ['hom-nay', 'lich', 'lop', 'thoi-quen'])]; d[Number(t.dataset.smDuoi)] = t.value; cd.duoi = d; luuCD(cd); }
+        if (t.dataset.smDuoi != null) { const k = 'duoi_' + BEN, d = [...((Array.isArray(cd[k]) && cd[k].length === 3) ? cd[k] : NAV_MD[BEN])]; d[Number(t.dataset.smDuoi)] = t.value; cd[k] = d; luuCD(cd); }
       });
       n.addEventListener('click', e => {
         const b = e.target.closest('[data-sm-len],[data-sm-xuong]'); if (!b) return;
@@ -63,7 +84,8 @@ function ve() {
   const [trang, id] = (location.hash.replace(/^#\/?/, '') || 'hom-nay').split('/');
   const thieuTV = (CAN_TV[trang] || []).filter(k => !THU_VIEN[k][1]());
   if (thieuTV.length) { $('#main').innerHTML = '<p class="mo" style="padding:2rem">Đang tải…</p>'; Promise.all(thieuTV.map(napTV)).then(() => ve()); return; }
-  $$('.menu a, #nav-duoi a').forEach(a => a.classList.toggle('on', a.dataset.trang === trang));
+  const bt = benCuaTrang(trang); if (bt && bt !== BEN) { BEN = bt; try { localStorage.setItem('gyq_ben', BEN); } catch (e) { } document.body.dataset.ben = BEN; if (typeof apDungGiaoDien === 'function') apDungGiaoDien(); veMenu(); }
+  $$('.menu a, #nav-duoi a').forEach(a => a.classList.toggle('on', a.dataset.trang === dauGop(trang)));
   const main = $('#main'); const cuon = main.scrollTop;
   const giuCuon = main.dataset.trang === location.hash;
   let html;
@@ -90,6 +112,8 @@ function ve() {
     case 'tin-mau': html = vTinMau(); break;
     default: html = vHomNay();
   }
+  const gop = GOP_TRANG[dauGop(trang === 'rut-tham' ? 'chiem-tinh' : trang)];
+  if (gop) html = `<nav class="tab-gop">${gop.map(([k, t]) => `<a href="#/${k}" class="${k === trang || (trang === 'rut-tham' && k === 'chiem-tinh') ? 'on' : ''}">${t}</a>`).join('')}</nav>` + html;
   main.innerHTML = `<div class="noi-dung-trang">${html}</div>`;
   main.dataset.trang = location.hash;
   if (giuCuon) main.scrollTop = cuon; else main.scrollTop = 0;
@@ -126,6 +150,7 @@ const HD = {
   'chi-tiet-so': el => moChiTietSo(el.dataset.loai, el.dataset.tu, el.dataset.den, el.dataset.ten),
   'giao-dien': () => moGiaoDien(),
   'mo-menu': () => moMenu(),
+  'doi-ben': el => { datBen(el.dataset.ben); if (window.innerWidth <= 760 && typeof dongMenu === 'function') dongMenu(0); },
   'rt-cd': el => { RT.cd = el.dataset.v; ve(); },
   'rut-tham': () => rutTham(),
   'rt-tab': el => { RT.tab = el.dataset.v; ve(); },
