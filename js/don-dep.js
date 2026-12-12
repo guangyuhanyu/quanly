@@ -22,7 +22,18 @@ async function donGhiChu(epBuoc) {
       const del = await sb.from('ghi_chu_buoi').delete().in('id', lo.map(x => x.id));
       if (del.error) throw del.error;
     }
+    /* giọng nói sửa bài (kho 'nhan-xet', thư mục theo tháng YYYY-MM) */
+    let am = 0;
+    try {
+      const th = moc.slice(0, 7), ls = await sb.storage.from('nhan-xet').list('', { limit: 200 });
+      for (const tm of (ls.data || []).filter(o => /^\d{4}-\d{2}$/.test(o.name) && o.name < th)) {
+        const f = await sb.storage.from('nhan-xet').list(tm.name, { limit: 1000 });
+        const ps = (f.data || []).filter(o => o.id).map(o => tm.name + '/' + o.name);
+        for (let i = 0; i < ps.length; i += 100) { const rm = await sb.storage.from('nhan-xet').remove(ps.slice(i, i + 100)); if (!rm.error) am += Math.min(100, ps.length - i); }
+      }
+    } catch (e) { }
     await luuCaiDat('lan_don_ghi_chu', new Date().toISOString());
+    if (am) toast(`🧹 Đã dọn ${am} đoạn giọng nói sửa bài cũ hơn ${DD_THANG} tháng`);
     if (ds.length) toast(`🧹 Đã dọn ${ds.length} ảnh ghi chú bài giảng cũ hơn ${DD_THANG} tháng (trước ${ngayVN(moc)})`);
   } catch (e) { console.warn('don-ghi-chu', e); }
 }

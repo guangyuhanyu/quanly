@@ -167,6 +167,7 @@ async function bnDayLen() {
     if (boDi.length) await DBX.sb.from('bai_lam').delete().in('khoa', boDi);
   } catch (e) { console.warn('bai_lam', e); BN.loiDay = e.message || String(e); }
 }
+const BN_THU = { rec: null };
 const bnNx = x => x.nx || BN.nxWeb[x.key] || '';
 /* HSK4 nộp chung Sheet HSK3 → nhận ra bằng tên bài */
 const bnSach = x => x.repo === 'h3' && /HSK\s*4/i.test(x.bai) ? 'HSK 4' : BN_SACH[x.repo];
@@ -246,7 +247,7 @@ function vBaiNop() {
       ${x.ghiAm.length ? (x.repo === 'noi' || x.ghiAm.some(a => a.nhan.includes('‖')) ? `<div class="bn-ga">${x.ghiAm.map(a => `<div><span>${esc(a.nhan.replace(/^▶\s*/, '')).replace(' ‖ ', '<br><small>').replace(/$/, a.nhan.includes('‖') ? '</small>' : '')}</span>${bnPhat(a.u)}<a class="nut nho" href="${esc(a.u)}" target="_blank" rel="noopener">Mở</a></div>`).join('')}</div>` : `<p class="nhom-nut trai">${x.ghiAm.map(a => `<a class="nut nho" href="${esc(a.u)}" target="_blank" rel="noopener">${esc(a.nhan)}</a>`).join('')}</p>`) : ''}
       ${h ? `<div class="bn-nx"><textarea rows="2" data-bn-nx="${esc(x.key)}" placeholder="Sửa bài / nhận xét của Thầy – học viên xem được trên trang Lớp của tôi">${esc(bnNx(x))}</textarea></div>` : ''}
       <div class="nhom-nut trai">
-        ${h ? `<button class="nut nho" data-act="bn-luu-nx" data-key="${esc(x.key)}">${bnNx(x) ? 'Lưu nhận xét' : 'Gửi nhận xét'}</button>` : ''}
+        ${h ? `<button class="nut nho" data-act="bn-luu-nx" data-key="${esc(x.key)}">${bnNx(x) ? 'Lưu nhận xét' : 'Gửi nhận xét'}</button><button class="nut nho" data-act="bn-thu" data-key="${esc(x.key)}" title="Thu giọng Thầy sửa bài (tối đa 3 phút) – gửi kèm nhận xét">🎙 Thu giọng</button>` : ''}
         ${!h ? `<button class="nut nho" data-act="bn-ghep" data-key="${esc(x.key)}">Ghép với học viên…</button>` : `<button class="nut nho" data-act="so-tu" data-hv="${h.id}">📒 Sổ từ</button>`}
         <button class="nut nho ${xem[x.key] ? '' : 'chinh'}" data-act="bn-xem" data-key="${esc(x.key)}">${xem[x.key] ? '↺ Đánh dấu chưa xem' : '✓ Đã xem / đã sửa'}</button>
       </div></article>`;
@@ -273,6 +274,38 @@ async function bnDanhDau(keys, co) {
 
 const HD_BN = {
   'bn-tai': () => taiBaiNop(),
+  /* (29) nhận xét bằng giọng nói: thu → tải lên kho 'nhan-xet' → chèn dòng "🎙 link" vào nhận xét → tự gửi */
+  'bn-thu': async el => {
+    const x = (BN.ds || []).find(y => y.key === el.dataset.key); if (!x) return;
+    if (BN_THU.rec) { BN_THU.rec.stop(); return; }
+    if (!(typeof coSupa === 'function' && coSupa())) { toast('Cần đăng nhập Supabase mới gửi được giọng nói', 'canh'); return; }
+    let st;
+    try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+    catch (e) { toast('Safari chưa cho dùng micro – Thầy bấm Cho phép khi Safari hỏi nhé', 'canh'); return; }
+    const kieu = ['audio/mp4', 'audio/aac', 'audio/webm;codecs=opus', 'audio/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+    const rec = new MediaRecorder(st, kieu ? { mimeType: kieu, audioBitsPerSecond: 48000 } : undefined), phan = [], bd = Date.now();
+    BN_THU.rec = rec; el.classList.add('chinh');
+    const dem = setInterval(() => { const g = Math.round((Date.now() - bd) / 1000); el.textContent = `⏹ Dừng · ${Math.floor(g / 60)}:${String(g % 60).padStart(2, '0')}`; if (g >= 180) rec.stop(); }, 250);
+    rec.ondataavailable = e => { if (e.data && e.data.size) phan.push(e.data); };
+    rec.onstop = async () => {
+      clearInterval(dem); st.getTracks().forEach(t => t.stop()); BN_THU.rec = null; el.classList.remove('chinh');
+      if (Date.now() - bd < 1500) { el.textContent = '🎙 Thu giọng'; toast('Đoạn thu ngắn quá, Thầy thu lại nhé', 'canh'); return; }
+      el.disabled = true; el.textContent = 'Đang gửi giọng…';
+      try {
+        const loai = (rec.mimeType || kieu || 'audio/mp4').split(';')[0], duoi = /webm/.test(loai) ? 'webm' : 'm4a';
+        const path = `${homNay().slice(0, 7)}/${x.hv ? x.hv.id : 'chua-ghep'}-${Date.now()}.${duoi}`;
+        const up = await DBX.sb.storage.from('nhan-xet').upload(path, new Blob(phan, { type: loai }), { contentType: loai });
+        if (up.error) throw new Error(/bucket|not found/i.test(up.error.message || '') ? 'Chưa có kho giọng nói – Thầy chạy file SQL 20 trước nhé' : up.error.message);
+        const url = DBX.sb.storage.from('nhan-xet').getPublicUrl(path).data.publicUrl;
+        const o = document.querySelector(`[data-bn-nx="${CSS.escape(x.key)}"]`);
+        if (o) o.value = (o.value.trim() ? o.value.trim() + '\n' : '') + '🎙 ' + url;
+        const nut = document.querySelector(`[data-act="bn-luu-nx"][data-key="${CSS.escape(x.key)}"]`);
+        if (nut) await HD_BN['bn-luu-nx'](nut);
+      } catch (e) { baoLoi(e); }
+      finally { el.disabled = false; el.textContent = '🎙 Thu giọng'; }
+    };
+    rec.start(1000);
+  },
   'bn-loc': el => { BN.loc = el.dataset.v; ve(); },
   'bn-xem': async el => { const k = el.dataset.key; await bnDanhDau([k], !bnXem()[k]); ve(); },
   'bn-xem-het': async () => { await bnDanhDau(bnChuaXem().map(x => x.key), true); toast('Đã đánh dấu xem hết ✓'); ve(); },
