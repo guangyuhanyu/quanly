@@ -2141,3 +2141,13 @@ body:not(.menu-toi) .thanh-ben { background: var(--kinh-dam); }
 .tnh-dong.on { background: color-mix(in srgb, var(--nhan) 12%, white); }
 .tnh-trong { padding: 16px 20px; color: var(--ink-faint); }
 .tnh-chan { margin: 0; padding: 8px 20px; border-top: 1px solid var(--vien); font-size: 12px; color: var(--ink-faint); }
+/* (10.16) rà soát: thanh trên trang Lịch, bảng/tab tràn trên điện thoại */
+.noi-dung-trang:has(.lich-bo) .thanh-tren { margin: -20px -22px 14px; padding: 10px 22px; }
+@media (max-width: 760px) {
+  .st-tabs { flex-wrap: nowrap !important; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; max-width: 100%; }
+  .st-tabs::-webkit-scrollbar { display: none; }
+  .st-tabs button { flex: none; white-space: nowrap; }
+  .bang-gia { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; max-width: 100%; white-space: nowrap; }
+  .noi-dung-trang code { word-break: break-all; }
+  .tab-gop { max-width: 100%; overflow-x: auto; }
+}
