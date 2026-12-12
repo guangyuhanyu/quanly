@@ -14,11 +14,13 @@ function khungTrongNgay(n, cd = ktCD()) {
   const ban = S.buoi_hoc.filter(b => b.ngay === n && b.gio_bat_dau && ['du_kien', 'da_day'].includes(b.trang_thai))
     .map(b => { const s = gio2phut(b.gio_bat_dau); return { s, e: s + (b.thoi_luong_phut || 90), b }; }).sort((a, b) => a.s - b.s);
   const off = ngayOff(n);
-  if (off || (cd.nghi || []).includes(d)) return { ban, trong: [], off: off ? off.ten : 'Ngày nghỉ hằng tuần' };
+  const rieng = gioRiengNgay(n).map(r => ({ s: gio2phut(r.tu), e: gio2phut(r.den), r }));
+  if (off || (cd.nghi || []).includes(d)) return { ban, rieng, trong: [], off: off ? off.ten : 'Ngày nghỉ hằng tuần' };
+  const chan = [...ban.map(x => ({ s: x.s - cd.dem, e: x.e + cd.dem })), ...rieng.map(x => ({ s: x.s, e: x.e }))].sort((a, b) => a.s - b.s);
   const trong = []; let c = tu;
-  ban.forEach(x => { const s = x.s - cd.dem; if (s - c >= cd.it) trong.push([c, Math.min(s, den)]); c = Math.max(c, x.e + cd.dem); });
+  chan.forEach(x => { if (x.s - c >= cd.it) trong.push([c, Math.min(x.s, den)]); c = Math.max(c, x.e); });
   if (den - c >= cd.it) trong.push([c, den]);
-  return { ban, trong: trong.filter(([a, b]) => b - a >= cd.it), off: null };
+  return { ban, rieng, trong: trong.filter(([a, b]) => b - a >= cd.it), off: null };
 }
 function lichTrong() {
   const cd = ktCD(), a = dauTuan(LICH.moc), hn = homNay();
@@ -32,8 +34,9 @@ function lichTrong() {
       <div class="gt-ds">${k.off ? `<p class="gt-off">🏮 ${esc(k.off)}</p>` : ''}
       ${!k.off && !k.trong.length ? '<p class="gt-kin">Kín lịch</p>' : ''}
       ${[...k.trong.map(([x, y]) => ({ s: x, h: `<button class="gt-trong" ${qua ? 'disabled' : `data-act="them-buoi" data-ngay="${n}" data-gio="${p2g(x)}"`} title="Bấm để đặt buổi lúc ${p2g(x)}"><b>${p2g(x)} – ${p2g(y)}</b><small>trống ${gioNgan(y - x)}</small></button>` })),
+         ...(k.rieng || []).map(x => ({ s: x.s, h: `<button class="gt-rieng" data-act="gr-mo" data-id="${x.r.id}" data-ngay="${n}" title="Giờ giữ riêng – không hiện trên trang lịch trống"><b>🔒 ${x.r.tu}–${x.r.den}</b> ${esc(x.r.ghi || 'Việc riêng')}${x.r.thu != null ? ' · mỗi tuần' : ''}</button>` })),
          ...k.ban.map(x => { const L = lopTheoId(x.b.lop_id); return { s: x.s, h: `<div class="gt-ban" data-act="mo-buoi" data-id="${x.b.id}" style="--mau:${L ? L.mau || 'var(--maroon)' : 'var(--maroon)'}" title="${esc(L ? L.ten : '')}"><b>${p2g(x.s)}–${p2g(x.e)}</b> ${esc(L ? L.ten : '')}</div>` }; })]
-        .sort((a, b) => a.s - b.s).map(x => x.h).join('')}</div>
+        .sort((a, b) => a.s - b.s).map(x => x.h).join('')}${qua ? '' : `<button class="gt-giu" data-act="gr-mo" data-ngay="${n}">＋ Giữ giờ riêng</button>`}</div>
     </div>`;
   }).join('');
   return `<section class="the-giay gt">
@@ -44,7 +47,7 @@ function lichTrong() {
       <label>Nghỉ giữa 2 buổi<select data-act-change="kt-cd" data-k="dem">${[0, 10, 15, 30, 45, 60].map(m => `<option value="${m}" ${cd.dem === m ? 'selected' : ''}>${m ? m + ' phút' : 'Không'}</option>`).join('')}</select></label>
       <div class="gt-thu"><span>Nghỉ hằng tuần</span>${[1, 2, 3, 4, 5, 6, 0].map(t => `<button class="${(cd.nghi || []).includes(t) ? 'on' : ''}" data-act="kt-nghi" data-v="${t}">${THU_NGAN[t]}</button>`).join('')}</div>
     </div>
-    <div class="gt-tom"><span>Tuần này còn trống <b>${gioChu(tongTrong)}</b> (chưa tính các ngày đã qua) · bấm khung xanh để đặt buổi</span>
+    <div class="gt-tom"><span>Tuần này còn trống <b>${gioChu(tongTrong)}</b> (chưa tính các ngày đã qua) · bấm khung xanh để đặt buổi · ＋ Giữ giờ riêng để chặn giờ bận</span>
       <span class="nhom-nut"><button class="nut nho" data-act="tim-ngay-nghi">🗓 Tìm ngày nghỉ</button><button class="nut nho" data-act="kt-chep">⧉ Chép khung trống gửi học viên</button><button class="nut nho chinh" data-act="lich-trong-cong">🌐 Trang lịch trống</button></span></div>
     <div class="gt-luoi">${cot}</div>
   </section>`;

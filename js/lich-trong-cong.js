@@ -30,7 +30,7 @@ function henDayLichTrong() { clearTimeout(LT_HEN); LT_HEN = setTimeout(() => day
 setTimeout(() => { const l = Number(localStorage.getItem('gyq_lt_luc') || 0); if (Date.now() - l > 2 * 3600e3) dayLichTrong(false); }, 20000);
 (function () {
   if (typeof luu === 'function') { const g = luu; luu = async function (t, row, id) { const r = await g(t, row, id); if (t === 'buoi_hoc') henDayLichTrong(); return r; }; }
-  if (typeof luuCaiDat === 'function') { const g2 = luuCaiDat; luuCaiDat = async function (k, v) { const r = await g2(k, v); if (k === 'khung_trong' || k === 'ngay_off') henDayLichTrong(); return r; }; }
+  if (typeof luuCaiDat === 'function') { const g2 = luuCaiDat; luuCaiDat = async function (k, v) { const r = await g2(k, v); if (k === 'khung_trong' || k === 'ngay_off' || k === 'gio_rieng') henDayLichTrong(); return r; }; }
 })();
 function moLichTrongCong() {
   moHop({
