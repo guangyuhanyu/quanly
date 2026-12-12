@@ -2162,3 +2162,6 @@ body:not(.menu-toi) .thanh-ben { background: var(--kinh-dam); }
   .hop-chan { position: sticky; bottom: calc(-1 * env(safe-area-inset-bottom)); z-index: 3; background: var(--kinh-dam); border-top: 1px solid var(--vien); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
   .noi-dung-trang { padding-bottom: 150px !important; }
 }
+.o-so-tong { font-size: 15px; color: var(--ink-faint); font-weight: 500; }
+.luoi-hn { height: max(600px, calc(100vh - 210px)) !important; }
+@media (max-width: 1300px) { .luoi-hn { height: auto !important; } }

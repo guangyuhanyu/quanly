@@ -11,6 +11,7 @@ function tnMuc() {
   them('Thao tác', '✓', 'Thêm việc', '', 'them viec cong viec todo', () => goiAct('them-viec'));
   them('Thao tác', '🧾', 'Chi tiêu: ghi nhanh', '', 'chi tieu ghi chi', () => goiAct('nhanh-mo', { loai: 'chi' }));
   them('Thao tác', '📈', 'Báo cáo quý', '', 'bao cao quy giu chan', () => typeof moBaoCaoQuy === 'function' && moBaoCaoQuy());
+  them('Thao tác', '🌐', 'Trang lịch trống công khai', '', 'lich trong gio trong cong khai tuyen sinh dang ky', () => typeof moLichTrongCong === 'function' && moLichTrongCong());
   them('Thao tác', '🎨', 'Giao diện · màu giấy', '', 'giao dien mau giay nen', () => moGiaoDien());
   them('Thao tác', '⤓', 'Sao lưu dữ liệu', '', 'sao luu backup', () => goiAct('sao-luu-ngay'));
   them('Thao tác', '🌿', 'Sang bên Cá nhân', '', 'ca nhan sang ben', () => datBen('ca'));

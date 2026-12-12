@@ -88,7 +88,6 @@ function vHomNayLuoi() {
   const cl = typeof khoiCanLam === 'function' ? khoiCanLam() : '';
   return `<header class="dau-trang lu-dau"><div><h1>${loiChao().chu} <span class="chao-zh">${loiChao().zh}</span></h1><p class="mat-tren">${THU[d.getDay()]}, ${ngayVN(hn)} · ${al}${ngayOff(hn) ? ` · 🏮 Off: ${esc(ngayOff(hn).ten)}` : ''} · ${bn.length} buổi dạy hôm nay</p></div>
     <div class="nhom-nut"><button class="nut" data-act="them-viec">＋ Việc</button><button class="nut chinh" data-act="them-buoi" data-ngay="${hn}">＋ Đặt buổi học</button></div></header>
-  ${khoiOSoHomNay()}
   <div class="luoi-hn">
     <div class="lu-a">${khoiDongThoiGian()}</div>
     <div class="lu-b">${cl || `<section class="the-giay lu-o"><div class="dau-muc"><h2>Cần làm <small class="zh-nho">待办</small></h2></div>${oTrongNho('Không còn việc nào cần làm ✓')}</section>`}</div>
@@ -96,6 +95,7 @@ function vHomNayLuoi() {
     <div class="lu-d">${khoiBaiNopMoi()}</div>
     <div class="lu-e">${khoiViecHomNay()}</div>
   </div>
+  ${khoiOSoHomNay()}
   ${typeof khoiNoiBen === 'function' ? khoiNoiBen() : ''}
   <div class="hn-cuoi"><button class="nut nho" data-act="luoi-tat" title="Về bố cục cũ (sắp xếp được từng khối)">↺ Dùng bố cục cũ</button></div>`;
 }

@@ -45,7 +45,7 @@ function lichTrong() {
       <div class="gt-thu"><span>Nghỉ hằng tuần</span>${[1, 2, 3, 4, 5, 6, 0].map(t => `<button class="${(cd.nghi || []).includes(t) ? 'on' : ''}" data-act="kt-nghi" data-v="${t}">${THU_NGAN[t]}</button>`).join('')}</div>
     </div>
     <div class="gt-tom"><span>Tuần này còn trống <b>${gioChu(tongTrong)}</b> (chưa tính các ngày đã qua) · bấm khung xanh để đặt buổi</span>
-      <span class="nhom-nut"><button class="nut nho" data-act="tim-ngay-nghi">🗓 Tìm ngày nghỉ</button><button class="nut nho" data-act="kt-chep">⧉ Chép khung trống gửi học viên</button></span></div>
+      <span class="nhom-nut"><button class="nut nho" data-act="tim-ngay-nghi">🗓 Tìm ngày nghỉ</button><button class="nut nho" data-act="kt-chep">⧉ Chép khung trống gửi học viên</button><button class="nut nho chinh" data-act="lich-trong-cong">🌐 Trang lịch trống</button></span></div>
     <div class="gt-luoi">${cot}</div>
   </section>`;
 }

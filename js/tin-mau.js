@@ -19,6 +19,17 @@ function linkBaiGiang(L) {
   const b = S.buoi_hoc.filter(x => x.lop_id === L.id && x.link_bai).sort(soBuoi).pop();
   return b ? b.link_bai.replace(/[^/]*$/, '') : '';
 }
+/* (43) Gửi Zalo 1 chạm: chép tin (đồng bộ, để Safari cho phép) rồi mở thẳng khung chat Zalo của số điện thoại */
+function chepNgay(t) {
+  try { const a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px'; document.body.appendChild(a); a.select(); a.setSelectionRange(0, t.length); const ok = document.execCommand('copy'); a.remove(); if (ok) return true; } catch (e) { }
+  try { navigator.clipboard.writeText(t); return true; } catch (e) { return false; }
+}
+function guiZalo(t, sdt) {
+  chepNgay(t);
+  const so = String(sdt || '').replace(/\D/g, '').replace(/^84/, '0');
+  if (so) { window.open('https://zalo.me/' + so, '_blank'); toast('Đã chép tin ✓ – trong Zalo chỉ cần dán (giữ ô chat → Dán) rồi gửi'); }
+  else { window.open('https://chat.zalo.me/', '_blank'); toast('Đã chép tin ✓ – mở nhóm Zalo của lớp, dán rồi gửi'); }
+}
 const tm = s => s == null || s === '' ? '[…]' : s;
 const xhLop = L => { const r = ((caiDat('xung_ho', {}) || {})[L && L.id]) || {}; return { tu: r.tu || 'mình', goi: r.goi || 'ten' }; };
 const THU_DAI_TM = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
@@ -154,9 +165,9 @@ function moTin(id, lopId, hvId, key) {
     noiDung: `<p class="mo nho">Đã điền sẵn từ dữ liệu lớp${L ? ` · xưng "${esc(c.X)}", gọi "${esc(c.G)}"` : ''}. Chỗ […] Thầy điền thêm; sửa thẳng trong ô được.</p>
       <textarea class="o-tin tm-o" rows="16">${esc(txt)}</textarea>`,
     nut: [
-      ...(sdt ? [{ chu: 'Mở Zalo', trai: true, bam: () => { window.open('https://zalo.me/' + sdt.replace(/\D/g, ''), '_blank'); return false; } }] : []),
-      ...(key ? [{ chu: '✓ Đã gửi', bam: async () => { await danhDauGui(key); toast('Đã đánh dấu đã gửi'); ve(); } }] : []),
-      { chu: '⧉ Chép tin nhắn', kieu: 'chinh', bam: async n => { await navigator.clipboard.writeText($('.tm-o', n).value); if (key) await danhDauGui(key); toast('Đã chép – dán vào Zalo nhé ✓'); ve(); } }],
+      ...(key ? [{ chu: '✓ Đã gửi', trai: true, bam: async () => { await danhDauGui(key); toast('Đã đánh dấu đã gửi'); ve(); } }] : []),
+      { chu: '⧉ Chép', bam: async n => { chepNgay($('.tm-o', n).value); if (key) await danhDauGui(key); toast('Đã chép – dán vào Zalo nhé ✓'); ve(); } },
+      { chu: sdt ? `💬 Gửi Zalo · ${esc(hv ? hv.ten_goi || hv.ho_ten : 'học viên')}` : '💬 Chép & mở Zalo', kieu: 'chinh', bam: n => { guiZalo($('.tm-o', n).value, sdt); if (key) danhDauGui(key).then(() => ve()); } }],
   });
 }
 
@@ -244,7 +255,7 @@ function vTinMau() {
       ${!L && T.lop !== false ? '<p class="mo nho">Chọn lớp để web tự điền tên, lịch, link, học phí…</p>' : ''}
       <h3 class="tm-tieu">${T.id} ${esc(T.ten)}</h3>
       <textarea class="o-tin tm-o" id="tm-o" rows="18">${esc(T.f(c))}</textarea>
-      <div class="nhom-nut"><button class="nut chinh" data-act="tm-chep">⧉ Chép tin nhắn</button>${c.sdt ? `<a class="nut" href="https://zalo.me/${esc(c.sdt.replace(/\D/g, ''))}" target="_blank" rel="noopener">Mở Zalo</a>` : ''}</div>
+      <div class="nhom-nut"><button class="nut" data-act="tm-chep">⧉ Chép</button><button class="nut chinh" data-act="tm-zalo" data-sdt="${esc(c.sdt || '')}">💬 ${c.sdt ? 'Gửi Zalo' : 'Chép & mở Zalo'}</button></div>
     </section>
   </div>`;
 }
@@ -253,6 +264,7 @@ const HD_TM = {
   'tm-mo': el => moTin(el.dataset.id, Number(el.dataset.lop) || null, Number(el.dataset.hv) || null, el.dataset.key),
   'tm-bo': async el => { await danhDauGui(el.dataset.key); ve(); },
   'tm-chon': el => { TM.chon = el.dataset.id; ve(); },
+  'tm-zalo': el => guiZalo($('#tm-o').value, el.dataset.sdt),
   'tm-chep': async () => { await navigator.clipboard.writeText($('#tm-o').value); toast('Đã chép – dán vào Zalo nhé ✓'); },
 };
 const HD_TM_DOI = {

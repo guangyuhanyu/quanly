@@ -101,12 +101,12 @@ function khoiLichHomNay() {
 }
 function khoiOSoHomNay() {
   const hn = homNay(), d = new Date(), tuan = dauTuan(hn);
-  const soTuan = S.buoi_hoc.filter(b => b.ngay >= tuan && b.ngay <= congNgay(tuan, 6) && b.trang_thai !== 'huy' && b.trang_thai !== 'nghi').length;
+  const bTuan = S.buoi_hoc.filter(b => b.ngay >= tuan && b.ngay <= congNgay(tuan, 6) && b.trang_thai !== 'huy' && b.trang_thai !== 'nghi'), soTuan = bTuan.length, daTuan = bTuan.filter(b => b.trang_thai === 'da_day').length;
   const thang = tongKy(hn.slice(0, 8) + '01', hn.slice(0, 8) + '31'), ht = tongHienTai();
   return `<div class="o-so">
-    <div class="o-so-the bam" data-act="chi-tiet-so" data-loai="buoi_tuan" data-tu="${tuan}" data-den="${congNgay(tuan, 6)}"><i class="o-so-icon">${ICON['den-long']}</i><span>Buổi dạy tuần này</span><b>${soTuan}</b><small>${ngayNgan(tuan)} – ${ngayNgan(congNgay(tuan, 6))}</small></div>
+    <div class="o-so-the bam" data-act="chi-tiet-so" data-loai="buoi_tuan" data-tu="${tuan}" data-den="${congNgay(tuan, 6)}"><i class="o-so-icon">${ICON['den-long']}</i><span>Buổi dạy tuần này</span><b>${daTuan}<small class="o-so-tong"> / ${soTuan}</small></b><small>đã dạy ${daTuan} · còn ${soTuan - daTuan} buổi · ${ngayNgan(tuan)} – ${ngayNgan(congNgay(tuan, 6))}</small></div>
     <div class="o-so-the bam" data-act="chi-tiet-so" data-loai="thuc_nhan" data-tu="${hn.slice(0, 8)}01" data-den="${hn.slice(0, 8)}31" data-ten="Tháng ${d.getMonth() + 1}"><i class="o-so-icon">${ICON['tai-chinh']}</i><span>Thực nhận tháng ${d.getMonth() + 1}</span><b>${tienGon(thang.thucNhan)}</b><small>${tien(thang.thucNhan)}</small></div>
-    <div class="o-so-the bam" data-act="chi-tiet-so" data-loai="doanh_thu" data-tu="${hn.slice(0, 8)}01" data-den="${hn.slice(0, 8)}31" data-ten="Tháng ${d.getMonth() + 1}"><i class="o-so-icon">${ICON['ban-tinh']}</i><span>Doanh thu đã dạy tháng ${d.getMonth() + 1}</span><b>${tienGon(thang.doanhThu)}</b><small>${thang.buoi.length} buổi</small></div>
+    <div class="o-so-the bam" data-act="chi-tiet-so" data-loai="doanh_thu" data-tu="${hn.slice(0, 8)}01" data-den="${hn.slice(0, 8)}31" data-ten="Tháng ${d.getMonth() + 1}"><i class="o-so-icon">${ICON['ban-tinh']}</i><span>Doanh thu đã dạy tháng ${d.getMonth() + 1}</span><b>${tienGon(thang.doanhThu)}</b><small>${thang.buoi.length} buổi đã dạy từ 1/${d.getMonth() + 1}</small></div>
     <div class="o-so-the canh bam" data-act="chi-tiet-so" data-loai="chua_thu"><i class="o-so-icon">${ICON['tui-gam']}</i><span>Học phí chưa thu</span><b>${tienGon(ht.chuaThu)}</b><small>${tien(ht.chuaThu)}</small></div>
   </div>`;
 }
