@@ -48,6 +48,8 @@ function dsCanLam() {
         `<button class="nut nho chinh" data-act="kd-png" data-lop="${L.id}" data-id="${k.id}">Xuất PNG 02</button><button class="nut-tron nho" data-act="kd-xong" data-id="${k.id}" title="Đã gửi – ẩn">×</button>`);
     }));
   } catch (e) { console.error(e); }
+  /* (21) 10 ngày đầu quý → xem báo cáo giữ chân quý vừa qua */
+  try { const th = Number(hn.slice(5, 7)), ng = Number(hn.slice(8)); if (typeof moBaoCaoQuy === 'function' && [1, 4, 7, 10].includes(th) && ng <= 10) { const q = quyLui(quyCua(hn)); if (!(caiDat('bcq_da_xem', []) || []).includes(q)) dong('tong-ket', `Báo cáo giữ chân ${q.replace(/(\d{4})-Q(\d)/, 'quý $2/$1')}`, 'Tỉ lệ học viên ở lại, gia hạn, ai đã nghỉ', `<button class="nut nho chinh" data-act="bcq-xem" data-q="${q}">Xem</button>`); } } catch (e) { }
   /* (30) bài nói / bài có ghi âm nộp quá 2 ngày mà Thầy chưa nhận xét */
   try {
     if (typeof BN !== 'undefined' && Array.isArray(BN.ds) && typeof bnNx === 'function') {
@@ -88,6 +90,7 @@ function khoiCanLam() {
 
 
 HD_THEM.push({
+  'bcq-xem': async el => { const ds = caiDat('bcq_da_xem', []) || []; ds.push(el.dataset.q); await luuCaiDat('bcq_da_xem', ds.slice(-20)); moBaoCaoQuy(el.dataset.q); if (typeof veCanLam === 'function') veCanLam(); },
   'kd-png': el => { CHON_KHOA[Number(el.dataset.lop)] = Number(el.dataset.id); moXuatPNG(Number(el.dataset.lop), '02'); },
   'kd-xong': async el => { const ds = caiDat('khoa_du_da_bao', []) || []; ds.push(Number(el.dataset.id)); await luuCaiDat('khoa_du_da_bao', ds.slice(-200)); if (typeof veCanLam === 'function') veCanLam(); else ve(); },
 });

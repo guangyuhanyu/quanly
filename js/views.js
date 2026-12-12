@@ -420,7 +420,7 @@ function vLop() {
   return `
   <header class="dau-trang gon">
     <div><p class="mat-tren">Danh sách lớp</p><h1>Lớp học</h1></div>
-    <div class="nhom-nut"><button class="nut chinh" data-act="lop-moi">＋ Học viên / lớp mới</button></div>
+    <div class="nhom-nut"><button class="nut" data-act="bao-cao-quy">📈 Báo cáo quý</button><button class="nut chinh" data-act="lop-moi">＋ Học viên / lớp mới</button></div>
   </header>
   ${lopChuaChuan().length ? `<div class="bao-nhe"><b>${lopChuaChuan().length} lớp chưa có mã lớp / trình độ chuẩn.</b> <button class="nut nho chinh" data-act="chuyen-ma-lop">Chuyển ngay</button></div>` : ''}
   <div class="thanh-loc">
