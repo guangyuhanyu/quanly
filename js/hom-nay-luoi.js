@@ -50,7 +50,7 @@ function khoiDongThoiGian() {
         <div class="dt-dau"><b>${L ? tenLop(L) : '—'}</b>${b.trang_thai !== 'du_kien' ? the(TRANG_THAI[b.trang_thai].chu, 'st-' + b.trang_thai) : ''}</div>
         <small>${[k ? (b.trang_thai === 'nghi' || !thuTuBuoi(b) ? k.ma : `buổi ${thuTuBuoi(b)}/${t ? luongNgan(t, t.tong) : k.so_buoi} · ${k.ma}`) : '', thoiLuongChu(b.thoi_luong_phut || (k && k.thoi_luong_phut) || 90)].filter(Boolean).join(' · ')}</small>
         ${b.noi_dung ? `<p>${esc(b.noi_dung)}</p>` : baiTruoc && baiTruoc.noi_dung ? `<p class="mo">Bài trước: ${esc(baiTruoc.noi_dung)}</p>` : ''}
-        ${b.trang_thai === 'du_kien' && !ngayKhac ? `<div class="dt-nut">${link ? `<a class="nut nho" href="${esc(link)}" target="_blank" rel="noopener">📖 Bài giảng</a>` : ''}${zoom ? `<button class="nut nho" data-act="copy-zoom" data-url="${esc(zoom)}">📋 Link Zoom</button>` : ''}<button class="nut nho chinh" data-act="mo-buoi" data-id="${b.id}" data-dat="da_day">Đã dạy</button><button class="nut nho" data-act="mo-buoi" data-id="${b.id}" data-dat="nghi">Nghỉ</button></div>` : ''}
+        ${b.trang_thai === 'du_kien' && !ngayKhac ? `<div class="dt-nut">${link ? `<a class="nut nho" href="${esc(link)}" target="_blank" rel="noopener">📖 Bài giảng</a>` : ''}${L ? `<button class="nut nho${typeof daGui === 'function' && daGui()[`3.1:b${b.id}`] ? ' da-chep' : ''}" data-act="copy-zoom" data-lop="${L.id}" data-b="${b.id}" data-url="${esc(zoom)}" title="Chép tin gửi link Zoom cho lớp">📋 ${typeof daGui === 'function' && daGui()[`3.1:b${b.id}`] ? 'Đã chép tin Zoom' : 'Tin Zoom'}</button>` : ''}<button class="nut nho chinh" data-act="mo-buoi" data-id="${b.id}" data-dat="da_day">Đã dạy</button><button class="nut nho" data-act="mo-buoi" data-id="${b.id}" data-dat="nghi">Nghỉ</button></div>` : ''}
       </div></div></div>`;
   }).join('') + (!daChen && ds.length ? vach : '');
   setTimeout(cuonToiBuoiSap, 0);
@@ -109,6 +109,13 @@ function vHomNayLuoi() {
 }
 
 HD_THEM.push({
-  'copy-zoom': async el => { try { await navigator.clipboard.writeText(el.dataset.url); toast('Đã copy link Zoom ✓ – dán vào Zalo cho lớp'); } catch (e) { prompt('Copy link Zoom:', el.dataset.url); } },
+  /* 1 chạm: chép nguyên tin "Gửi link Zoom đầu buổi" (mẫu 3.1, đã điền xưng hô + link của lớp) và tắt nhắc gửi Zoom của buổi này */
+  'copy-zoom': el => {
+    const L = lopTheoId(Number(el.dataset.lop)), T = typeof tinTheoId === 'function' ? tinTheoId('3.1') : null;
+    let txt = el.dataset.url;
+    if (L && T) { try { txt = T.f(ctxNguoiMoi(T, ctxTin(L, null))); } catch (e) { } }
+    chepNgay(txt); toast('Đã chép tin Zoom ✓ – dán vào Zalo lớp');
+    if (el.dataset.b && typeof danhDauGui === 'function') danhDauGui(`3.1:b${el.dataset.b}`).then(() => ve());
+  },
   'luoi-tat': () => { GD.luoi = false; luuGD(); ve(); toast('Đã về bố cục cũ · bật lại trong Giao diện'); },
 });
