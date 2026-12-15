@@ -193,7 +193,7 @@ function moHop({ tieuDe, noiDung, rong = false, nut = [], khiMo }) {
   nut.forEach((n, i) => nen.querySelector(`[data-nut="${i}"]`).onclick = async (ev) => {
     const btn = ev.currentTarget; if (btn.disabled) return;
     btn.disabled = true;
-    try { const kq = await n.bam(nen, dong); if (kq !== false) dong(); } catch (e) { if (e && e.message) baoLoi(e); }
+    try { const kq = typeof n.bam === "function" ? await n.bam(nen, dong) : undefined; if (kq !== false) dong(); } catch (e) { if (e && e.message) baoLoi(e); }
     finally { btn.disabled = false; }
   });
   if (khiMo) khiMo(nen, dong);
