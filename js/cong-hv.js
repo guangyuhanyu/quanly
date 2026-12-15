@@ -156,7 +156,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) taiH
 
 /* ---------- KHO TÀI LIỆU (bản 6.6) ----------
    cai_dat 'kho_tl' = [{ id, ten, loai, url, ghi, lop: 'all' | [lopId], buoi: buoiId|null, ngay }] */
-const LOAI_TL = { gt: ['📘', 'Giáo trình'], audio: ['🎧', 'Audio'], tv: ['🗂', 'Từ vựng'], de: ['📝', 'Đề luyện'], video: ['🎬', 'Video'], khac: ['📎', 'Khác'] };
+const LOAI_TL = { note: ['🖊', 'Bài note'], gt: ['📘', 'Giáo trình'], audio: ['🎧', 'Audio'], tv: ['🗂', 'Từ vựng'], de: ['📝', 'Đề luyện'], video: ['🎬', 'Video'], khac: ['📎', 'Khác'] };
 const khoTL = () => caiDat('kho_tl', []) || [];
 const tlCuaLop = id => khoTL().filter(t => t.lop === 'all' || (Array.isArray(t.lop) && t.lop.includes(id)));
 function nhanBuoi(b, L) {
@@ -186,12 +186,36 @@ function moSuaTL(lopId, id) {
     noiDung: `<form class="form">
       <label>Tên tài liệu<input name="ten" required value="${esc(v.ten || '')}" placeholder="VD: Audio bài 1–10"></label>
       <label>Loại<select name="loai">${Object.entries(LOAI_TL).map(([k2, [ic, n]]) => `<option value="${k2}" ${v.loai === k2 ? 'selected' : ''}>${ic} ${n}</option>`).join('')}</select></label>
-      <label>Link <small class="mo">(Google Drive, web bài giảng, YouTube…)</small><input name="url" type="url" required value="${esc(v.url || '')}" placeholder="https://"></label>
+      <label>Link <small class="mo">(Google Drive, web bài giảng, YouTube… hoặc tải file lên)</small><input name="url" type="url" required value="${esc(v.url || '')}" placeholder="https://"></label>
+      <div class="tl-up"><label class="nut nho tl-up-nut">📎 Tải file PDF / ảnh lên<input type="file" name="tl_file" accept="application/pdf,.pdf,image/*" hidden></label><small class="mo tl-up-tt">${v.file ? '✓ File đã tải lên kho' : 'tối đa 50 MB · học viên bấm là mở xem / tải về'}</small></div>
       <label>Ghi chú ngắn <small class="mo">(không bắt buộc)</small><input name="ghi" value="${esc(v.ghi || '')}" placeholder="VD: PDF · in A4 · có đáp án"></label>
       <label>Dùng cho<select name="pham_vi"><option value="lop">Riêng lớp ${esc(L.ten)}</option><option value="all" ${v.lop === 'all' ? 'selected' : ''}>Tất cả lớp</option></select></label>
       <label>Gắn vào buổi <small class="mo">(không bắt buộc)</small><select name="buoi"><option value="">— Không gắn —</option>${bs.map(b => `<option value="${b.id}" ${v.buoi === b.id ? 'selected' : ''}>${esc(nhanBuoi(b))}</option>`).join('')}</select></label>
     </form>`,
-    nut: [...(t ? [{ chu: 'Xoá', trai: true, bam: async () => { if (!(await hoi(`Xoá tài liệu "${esc(t.ten)}"?`, 'Xoá', 'nguy'))) return false; await luuCaiDat('kho_tl', khoTL().filter(x => x.id !== t.id)); toast('Đã xoá ✓'); moKhoTL(lopId); } }] : []),
+    khiMo: n => {
+      const inp = $('[name=tl_file]', n), tt = $('.tl-up-tt', n);
+      inp.addEventListener('change', async () => {
+        const f = inp.files[0]; if (!f) return;
+        if (f.size > 52428800) { toast('File lớn hơn 50 MB – Thầy nén nhỏ lại hoặc dùng link Drive nhé', 'canh'); inp.value = ''; return; }
+        if (!coSupa()) { toast('Cần đăng nhập Supabase để tải file', 'canh'); return; }
+        const ten = f.name.replace(/\.[^.]+$/, ''), duoi = (f.name.match(/\.[^.]+$/) || ['.pdf'])[0].toLowerCase();
+        const path = `${crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2)}/${ten.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^\w.-]+/g, '-').slice(0, 60) || 'tai-lieu'}${duoi}`;
+        tt.textContent = `Đang tải lên ${f.name}…`;
+        try {
+          const { error } = await DBX.sb.storage.from('tai-lieu').upload(path, f, { contentType: f.type || 'application/pdf' });
+          if (error) throw error;
+          const url = DBX.sb.storage.from('tai-lieu').getPublicUrl(path).data.publicUrl;
+          $('[name=url]', n).value = url; n.dataset.file = path;
+          if (!$('[name=ten]', n).value.trim()) $('[name=ten]', n).value = ten;
+          const g = $('[name=ghi]', n); if (!g.value.trim()) g.value = `${duoi === '.pdf' ? 'PDF' : 'Ảnh'} · ${(f.size / 1048576).toFixed(1).replace('.', ',')} MB`;
+          if (!t) $('[name=loai]', n).value = 'note';
+          tt.textContent = `✓ Đã tải lên ${f.name} – bấm Lưu`;
+        } catch (e) {
+          tt.textContent = /bucket|not found/i.test(e.message || '') ? '⚠ Thầy chạy file 24-tai-lieu-file.sql trong Supabase trước nhé' : '⚠ Chưa tải được: ' + (e.message || e);
+        }
+      });
+    },
+    nut: [...(t ? [{ chu: 'Xoá', trai: true, bam: async () => { if (!(await hoi(`Xoá tài liệu "${esc(t.ten)}"?`, 'Xoá', 'nguy'))) return false; if (t.file && coSupa()) DBX.sb.storage.from('tai-lieu').remove([t.file]).catch(() => { }); await luuCaiDat('kho_tl', khoTL().filter(x => x.id !== t.id)); toast('Đã xoá ✓'); moKhoTL(lopId); } }] : []),
       { chu: 'Huỷ', bam: () => moKhoTL(lopId) },
       { chu: 'Lưu', kieu: 'chinh', bam: async n => {
         const f = docForm(n);
@@ -199,6 +223,10 @@ function moSuaTL(lopId, id) {
         if (!/^https?:\/\//i.test(f.url)) f.url = 'https://' + f.url;
         const moi = { id: t ? t.id : 't' + Date.now().toString(36), ten: f.ten, loai: f.loai, url: f.url, ghi: f.ghi || '', ngay: t ? t.ngay : homNay(),
           lop: f.pham_vi === 'all' ? 'all' : (t && Array.isArray(t.lop) ? [...new Set([...t.lop, lopId])] : [lopId]), buoi: f.buoi ? Number(f.buoi) : null };
+        const fileMoi = n.closest('.hop') ? (n.closest('.hop').querySelector('[data-file]') || {}).dataset : null;
+        const fp = (n.dataset && n.dataset.file) || (fileMoi && fileMoi.file) || (t && t.file && f.url === t.url ? t.file : '');
+        if (fp) moi.file = fp;
+        if (t && t.file && t.file !== fp && coSupa()) DBX.sb.storage.from('tai-lieu').remove([t.file]).catch(() => { });
         const ds = khoTL().filter(x => x.id !== moi.id); ds.push(moi);
         await luuCaiDat('kho_tl', ds); toast(t ? 'Đã lưu ✓' : 'Đã thêm tài liệu ✓'); moKhoTL(lopId);
       } }],
