@@ -235,7 +235,10 @@ function tuDongTaiBaiNop() {
 function vBaiNop() {
   const urls = bnUrl(), coUrl = Object.values(urls).some(Boolean);
   if (coUrl && maQT() && !BN.ds && !BN.dang) setTimeout(() => taiBaiNop(), 0);
-  const xem = bnXem(), ds = (BN.ds || []).filter(x => BN.loc === 'tat' || (!xem[x.key] && !x.thay));
+  const xem = bnXem(), timC = bnChuan(BN.tim || '');
+  const ds = (BN.ds || []).filter(x => BN.loc === 'tat' ? true : BN.loc === 'nx' ? !!bnNx(x) : (!xem[x.key] && !x.thay))
+    .filter(x => !timC || bnChuan(`${x.hv ? (x.hv.ten_goi || '') + ' ' + (x.hv.ho_ten || '') : x.ten} ${x.bai} ${bnNx(x) || ''}`).includes(timC));
+  const soNx = (BN.ds || []).filter(x => bnNx(x)).length;
   const chua = bnChuaXem().length;
   const the1 = x => {
     const h = x.hv, L = h ? (S.lop_hoc_vien.filter(y => y.hoc_vien_id === h.id).map(y => lopTheoId(y.lop_id)).find(l => l && l.dang_hoat_dong !== false)) : null;
@@ -246,7 +249,7 @@ function vBaiNop() {
       ${x.sai.length ? `<details ${x.sai.length <= 4 ? 'open' : ''}><summary>Câu sai (${x.sai.length})</summary><ul class="bn-sai">${x.sai.map(bnDongSai).join('')}</ul></details>` : ''}
       ${x.tu.length ? `<p class="nho">📒 Vào sổ từ: ${x.tu.map(t => `<b>${esc(t[0])}</b>`).join('、')}</p>` : ''}
       ${x.ghiAm.length ? (x.repo === 'noi' || x.ghiAm.some(a => a.nhan.includes('‖')) ? `<div class="bn-ga">${x.ghiAm.map(a => `<div><span>${esc(a.nhan.replace(/^▶\s*/, '')).replace(' ‖ ', '<br><small>').replace(/$/, a.nhan.includes('‖') ? '</small>' : '')}</span>${bnPhat(a.u)}<a class="nut nho" href="${esc(a.u)}" target="_blank" rel="noopener">Mở</a></div>`).join('')}</div>` : `<p class="nhom-nut trai">${x.ghiAm.map(a => `<a class="nut nho" href="${esc(a.u)}" target="_blank" rel="noopener">${esc(a.nhan)}</a>`).join('')}</p>`) : ''}
-      ${h ? `<div class="bn-nx"><textarea rows="2" data-bn-nx="${esc(x.key)}" placeholder="Sửa bài / nhận xét của Thầy – học viên xem được trên trang Lớp của tôi">${esc(bnNx(x))}</textarea></div>` : ''}
+      ${h ? `<div class="bn-nx">${bnNx(x) ? '<p class="bn-nx-da">✓ Đã gửi nhận xét · học viên xem được trên trang Lớp của tôi</p>' : ''}<textarea rows="2" data-bn-nx="${esc(x.key)}" placeholder="Sửa bài / nhận xét của Thầy – học viên xem được trên trang Lớp của tôi">${esc(bnNx(x))}</textarea></div>` : ''}
       <div class="nhom-nut trai">
         ${h ? `<button class="nut nho" data-act="bn-luu-nx" data-key="${esc(x.key)}">${bnNx(x) ? 'Lưu nhận xét' : 'Gửi nhận xét'}</button><button class="nut nho" data-act="bn-thu" data-key="${esc(x.key)}" title="Thu giọng Thầy sửa bài (tối đa 3 phút) – gửi kèm nhận xét">🎙 Thu giọng</button>` : ''}
         ${!h ? `<button class="nut nho" data-act="bn-ghep" data-key="${esc(x.key)}">Ghép với học viên…</button>` : `<button class="nut nho" data-act="so-tu" data-hv="${h.id}">📒 Sổ từ</button>`}
@@ -261,9 +264,11 @@ function vBaiNop() {
   ${BN.loiDay ? `<p class="bao-loi">⚠ Có bài chưa đưa được lên trang Lớp của tôi: ${esc(BN.loiDay)} – Thầy chụp dòng này gửi em nhé.</p>` : ''}${BN.coBang === false ? `<p class="bao-loi">⚠ Chưa đưa được bài lên trang Lớp của tôi: Supabase chưa có bảng bai_lam (chạy file SQL 12).</p>` : ''}
   ${Object.keys(BN.loi).length ? `<p class="bao-loi">⚠ ${Object.entries(BN.loi).map(([r, m]) => `<b>${BN_SACH[r]}</b>: ${esc(m)}`).join('<br>')}</p>` : ''}
   ${khoiChuaNop()}
-  ${BN.ds ? `<nav class="phan-doan">${[['chua', `Chưa xem (${chua})`], ['tat', `Tất cả (${BN.ds.length})`]].map(([v, c]) => `<button data-act="bn-loc" data-v="${v}" class="${BN.loc === v ? 'on' : ''}">${c}</button>`).join('')}
-    ${chua ? `<button class="nut nho" data-act="bn-xem-het">✓ Đánh dấu đã xem hết</button>` : ''}</nav>
-    ${ds.length ? ds.slice(0, 120).map(the1).join('') : `<section class="the-giay">${oTrong(BN.loc === 'chua' ? 'Không còn bài nào chưa xem 🎉' : 'Chưa có bài nộp.')}</section>`}` : ''}`;
+  ${BN.ds ? `<nav class="phan-doan">${[['chua', `Chưa xem (${chua})`], ['nx', `Đã nhận xét (${soNx})`], ['tat', `Tất cả (${BN.ds.length})`]].map(([v, c]) => `<button data-act="bn-loc" data-v="${v}" class="${BN.loc === v ? 'on' : ''}">${c}</button>`).join('')}
+    ${chua && BN.loc === 'chua' ? `<button class="nut nho" data-act="bn-xem-het">✓ Đánh dấu đã xem hết</button>` : ''}
+</nav>
+    ${BN.loc !== 'chua' ? `<div class="bn-tim-o"><input type="search" class="bn-tim" placeholder="🔍 Tìm theo tên học viên, bài, nội dung nhận xét…" value="${esc(BN.tim || '')}"></div>` : ''}
+    ${ds.length ? ds.slice(0, 120).map(the1).join('') : `<section class="the-giay">${oTrong(timC ? 'Không tìm thấy bài nào khớp.' : BN.loc === 'chua' ? 'Không còn bài nào chưa xem 🎉' : BN.loc === 'nx' ? 'Chưa gửi nhận xét nào.' : 'Chưa có bài nộp.')}</section>`}` : ''}`;
 }
 
 async function bnDanhDau(keys, co) {
@@ -307,7 +312,7 @@ const HD_BN = {
     };
     rec.start(1000);
   },
-  'bn-loc': el => { BN.loc = el.dataset.v; ve(); },
+  'bn-loc': el => { BN.loc = el.dataset.v; BN.tim = ''; ve(); },
   'bn-xem': async el => { const k = el.dataset.key; await bnDanhDau([k], !bnXem()[k]); ve(); },
   'bn-xem-het': async () => { await bnDanhDau(bnChuaXem().map(x => x.key), true); toast('Đã đánh dấu xem hết ✓'); ve(); },
   'bn-luu-nx': async el => {
@@ -369,3 +374,10 @@ function bnDongSai(s) {
   const ng = !cau.length && nhan.match(/^\[(.+?)\]\s*(.+)$/); if (ng) { nhan = ng[1]; cau = [ng[2]]; }
   return `<li><b>${esc(nhan)}</b>${cau.length ? `<div class="bn-cau">${esc(cau.join(' · '))}</div>` : '<br>'}<span class="do-chu">✗ ${m[4] || 'Chọn'}: ${esc(m[2] || '(bỏ trống)')}</span> · <span class="xanh-chu">✓ Đúng: ${esc(m[3])}</span></li>`;
 }
+
+/* (10.25) ô tìm trong Bài nộp – giữ con trỏ khi gõ */
+document.addEventListener('input', e => {
+  if (!e.target.matches || !e.target.matches('.bn-tim')) return;
+  BN.tim = e.target.value; clearTimeout(BN._tt);
+  BN._tt = setTimeout(() => { const v = BN.tim; ve(); const o = document.querySelector('.bn-tim'); if (o) { o.focus(); o.setSelectionRange(v.length, v.length); } }, 250);
+});
