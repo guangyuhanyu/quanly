@@ -129,7 +129,7 @@ function theBuoiHomNay(b) {
       ${b.noi_dung ? `<p>${esc(b.noi_dung)}</p>` : truoc && truoc.noi_dung ? `<p class="mo">Bài trước (${ngayNgan(truoc.ngay)}): ${esc(truoc.noi_dung)}</p>` : ''}
       ${(() => { const dy = hvCuaLop(b.lop_id).filter(h => h.diem_yeu); return dy.length ? `<p class="diem-yeu nho">⚠ ${dy.map(h => (dy.length > 1 ? esc(h.ten_goi || h.ho_ten) + ': ' : '') + esc(h.diem_yeu)).join(' · ')}</p>` : ''; })()}
     </div>
-    <div class="buoi-nut">${b.trang_thai === 'du_kien' ? `<button class="nut nho chinh" data-act="mo-buoi" data-id="${b.id}" data-dat="da_day">Đã dạy</button><button class="nut nho" data-act="mo-buoi" data-id="${b.id}" data-dat="nghi">Nghỉ</button>` : `<button class="nut nho" data-act="mo-buoi" data-id="${b.id}">Sửa</button>`}</div>
+    <div class="buoi-nut">${b.trang_thai === 'du_kien' ? `${typeof nutSachBuoi === 'function' ? nutSachBuoi(lopTheoId(b.lop_id), b) : ''}<button class="nut nho chinh" data-act="mo-buoi" data-id="${b.id}" data-dat="da_day">Đã dạy</button><button class="nut nho" data-act="mo-buoi" data-id="${b.id}" data-dat="nghi">Nghỉ</button>` : `<button class="nut nho" data-act="mo-buoi" data-id="${b.id}">Sửa</button>`}</div>
   </li>`;
 }
 
