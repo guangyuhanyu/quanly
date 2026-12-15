@@ -47,8 +47,8 @@ function dsCanLam() {
     const daBao = caiDat('khoa_du_da_bao', []) || [], tu = congNgay(hn, -14);
     S.lop.filter(L => L.dang_hoat_dong !== false).forEach(L => khoaCuaLop(L.id).forEach(k => {
       const t = tk(k); if (!t || !t.tong || t.daHoc < t.tong || !t.ngayCuoi || t.ngayCuoi < tu || daBao.includes(k.id)) return;
-      dong('png', `${esc(L.ten)} · khoá ${k.ma} vừa đủ ${luongChu(t, t.tong)}`, `học xong ngày ${ngayNgan(t.ngayCuoi)} · gửi bảng theo dõi buổi & học phí`,
-        `<button class="nut nho chinh" data-act="kd-png" data-lop="${L.id}" data-id="${k.id}">Xuất PNG 02</button><button class="nut-tron nho" data-act="kd-xong" data-id="${k.id}" title="Đã gửi – ẩn">×</button>`);
+      dong('png', `${esc(L.ten)} · khoá ${k.ma} vừa đủ ${luongChu(t, t.tong)}`, `học xong ngày ${ngayNgan(t.ngayCuoi)} · gửi bảng theo dõi buổi & học phí${typeof nutTongHop === 'function' && nutTongHop(L, k) ? ' + bài tổng hợp' : ''}`,
+        `<button class="nut nho chinh" data-act="kd-png" data-lop="${L.id}" data-id="${k.id}">Xuất PNG 02</button>${typeof nutTongHop === 'function' ? nutTongHop(L, k, true) : ''}<button class="nut-tron nho" data-act="kd-xong" data-id="${k.id}" title="Đã gửi – ẩn">×</button>`);
     }));
   } catch (e) { console.error(e); }
   /* (21) 10 ngày đầu quý → xem báo cáo giữ chân quý vừa qua */

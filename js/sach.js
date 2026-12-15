@@ -7,7 +7,7 @@
    · từ thẻ buổi học ở Hôm nay: nút 📕 Sách mở đúng bài đang học
    ===================================================================== */
 const SACH = { ds: null, dangTai: false, loi: '', luuMay: {} };
-const LOAI_SACH = { sach: ['📗', 'Sách'], bai_tap: ['📘', 'Bài tập'], dap_an: ['📕', 'Đáp án'], khac: ['📄', 'Khác'] };
+const LOAI_SACH = { sach: ['📗', 'Sách'], bai_tap: ['📘', 'Bài tập'], dap_an: ['📕', 'Đáp án'], tong_hop: ['🎓', 'Tổng hợp cuối khoá'], khac: ['📄', 'Khác'] };
 const NHOM_SACH = ['HSK 1', 'HSK 2', 'HSK 3', 'HSK 4', 'HSK 5', 'Khác'];
 const KHO_MAY = 'gyq-sach-v1';
 const MB = n => (n / 1048576).toFixed(n > 10485760 ? 0 : 1) + ' MB';
