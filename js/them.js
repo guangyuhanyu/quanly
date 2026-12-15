@@ -130,7 +130,7 @@ function moTinGiaHan(lopId) {
       const cap = (ep) => {
         if (t.theoGio) { const g = docGio($('[name=gio]', n).value); if (g > 0) o.so = g / o.tl; }
         else { o.so = Number($('[name=so]', n).value) || o.so; o.tl = Number($('[name=tl]', n).value) || o.tl; }
-        o.hp = Number($('[name=hp]', n).value.replace(/\D/g, '')) || 0; const c = $('[name=chuyen]', n); o.chuyen = c ? c.checked : false;
+        o.hp = soO($('[name=hp]', n).value); const c = $('[name=chuyen]', n); o.chuyen = c ? c.checked : false;
         $$('[data-l]', n).forEach(b => b.classList.toggle('on', b.dataset.l === o.lang));
         if (!suaTay || ep) { tin.value = soanTinGiaHan(L, k, o); suaTay = false; }
       };

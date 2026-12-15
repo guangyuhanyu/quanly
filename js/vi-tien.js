@@ -113,7 +113,7 @@ function moSuaVi() {
         const g = k => (r.querySelector(`[name=${k}]`) || {}).value || '';
         const ten = g('ten').trim(); if (!ten) continue;
         const id = g('id') || 'v' + now.toString(36) + moi.length, c = cu.find(x => x.id === id) || {};
-        const soDuNhap = r.querySelector('[name=so_du]').value.trim(), soDu = soDuNhap === '' ? null : Number(soDuNhap.replace(/\D/g, '')) * (soDuNhap.trim().startsWith('-') ? -1 : 1);
+        const soDuNhap = r.querySelector('[name=so_du]').value.trim(), soDu = soDuNhap === '' ? null : soO(soDuNhap);
         const v = { ...c, id, ten, loai: g('loai'), nhan: g('nhan'), mac_dinh: md === r.dataset.i, lai: g('lai').replace(',', '.') || '', gui: g('gui'), dao_han: g('dao_han') };
         delete v.an;
         const hienTai = c.moc_ngay ? Math.round(soDuVi(c)) : null;
@@ -141,13 +141,13 @@ function moDoiSoat(id) {
       <label>Số dư thật<span class="o-tinh"><input data-so data-tinh name="that" autofocus></span></label>
       <p class="mo nho" id="ds-lech"></p></div>`,
     nut: [{ chu: 'Huỷ' }, { chu: 'Khớp số dư', kieu: 'chinh', bam: async n => {
-      const that = Number(String($('[name=that]', n).value).replace(/\D/g, '')) * (String($('[name=that]', n).value).trim().startsWith('-') ? -1 : 1);
+      const that = soO($('[name=that]', n).value);
       if ($('[name=that]', n).value.trim() === '') { toast('Thầy nhập số dư thật giúp em', 'canh'); return false; }
       const lech = that - hien;
       if (lech) await luuCT( { ngay: homNay(), so_tien: Math.abs(lech), loai: lech < 0 ? 'chi' : 'thu', danh_muc: 'Chênh lệch chưa ghi', ghi_chu: `Đối soát ${v.ten}`, vi: v.id });
       await luuCaiDat('doi_soat_cuoi', homNay()); toast(lech ? `Đã ghi chênh lệch ${lech < 0 ? '−' : '+'}${tien(Math.abs(lech))} ✓` : 'Khớp rồi, không lệch đồng nào ✓'); ve();
     } }],
-    khiMo: n => { ganOTien(n); const o = $('[name=that]', n), p = $('#ds-lech', n); o.addEventListener('input', () => { const t = Number(o.value.replace(/\D/g, '')) * (o.value.trim().startsWith('-') ? -1 : 1); const l = t - hien; p.textContent = o.value.trim() ? (l ? `Lệch ${l < 0 ? '−' : '+'}${tien(Math.abs(l))} → web ghi 1 khoản "${l < 0 ? 'chi' : 'thu'} · Chênh lệch chưa ghi" để khớp.` : 'Khớp, không lệch.') : ''; }); },
+    khiMo: n => { ganOTien(n); const o = $('[name=that]', n), p = $('#ds-lech', n); o.addEventListener('input', () => { const t = soO(o.value); const l = t - hien; p.textContent = o.value.trim() ? (l ? `Lệch ${l < 0 ? '−' : '+'}${tien(Math.abs(l))} → web ghi 1 khoản "${l < 0 ? 'chi' : 'thu'} · Chênh lệch chưa ghi" để khớp.` : 'Khớp, không lệch.') : ''; }); },
   });
 }
 function moChuyenVi(tu, den) {
@@ -204,7 +204,7 @@ function moSuaCoDinh() {
     tieuDe: '📌 Chi cố định hằng tháng', rong: true,
     noiDung: `<p class="mo nho">Mỗi dòng: tên · số tiền · ngày đến hạn trong tháng · danh mục${vis.length ? ' · ví trả' : ''}.</p><div class="cd-bang form">${(ds.length ? ds : [{}]).map(dong).join('')}</div><button type="button" class="nut nho" data-them>＋ Thêm khoản</button>`,
     nut: [{ chu: 'Huỷ' }, { chu: 'Lưu', kieu: 'chinh', bam: async n => {
-      const moi = $$('.cd-sua-dong', n).map((r, i) => { const g = k => (r.querySelector(`[name=${k}]`) || {}).value || ''; return { id: g('id') || 'cd' + Date.now().toString(36) + i, ten: g('ten').trim(), so_tien: Number(g('so_tien').replace(/\D/g, '')) || 0, ngay: Math.min(31, Math.max(1, Number(g('ngay')) || 1)), danh_muc: g('danh_muc'), vi: g('vi') }; }).filter(c => c.ten && c.so_tien);
+      const moi = $$('.cd-sua-dong', n).map((r, i) => { const g = k => (r.querySelector(`[name=${k}]`) || {}).value || ''; return { id: g('id') || 'cd' + Date.now().toString(36) + i, ten: g('ten').trim(), so_tien: soO(g('so_tien')), ngay: Math.min(31, Math.max(1, Number(g('ngay')) || 1)), danh_muc: g('danh_muc'), vi: g('vi') }; }).filter(c => c.ten && c.so_tien);
       await luuCaiDat('chi_co_dinh', moi); toast('Đã lưu chi cố định ✓'); ve();
     } }],
     khiMo: n => { ganOTien(n); const gan = () => $$('[data-xoa]', n).forEach(b => b.onclick = () => b.closest('.cd-sua-dong').remove()); n.querySelector('[data-them]').onclick = () => { n.querySelector('.cd-bang').insertAdjacentHTML('beforeend', dong({})); ganOTien(n.querySelector('.cd-bang').lastElementChild); gan(); }; gan(); },
@@ -219,8 +219,8 @@ function moDuChiMuc() {
     tieuDe: '🎯 Dự chi theo từng mục (mỗi tháng)',
     noiDung: `<div class="form luoi-form">${dmChi().map(d => `<label>${esc(d)}<span class="o-tinh"><input data-so data-tinh data-dm="${esc(d)}" value="${r[d] || ''}" placeholder="Không giới hạn"></span></label>`).join('')}</div>
       <p class="mo nho">Để trống = không đặt. Tổng các mục: <b id="dcm-tong"></b></p>`,
-    nut: [{ chu: 'Huỷ' }, { chu: 'Lưu', kieu: 'chinh', bam: async n => { const o = {}; $$('[data-dm]', n).forEach(i => { const v = Number(i.value.replace(/\D/g, '')); if (v) o[i.dataset.dm] = v; }); await luuCaiDat('du_chi_muc', o); toast('Đã lưu dự chi theo mục ✓'); ve(); } }],
-    khiMo: n => { ganOTien(n); const t = () => { $('#dcm-tong', n).textContent = tien($$('[data-dm]', n).reduce((s, i) => s + (Number(i.value.replace(/\D/g, '')) || 0), 0)); }; $$('[data-dm]', n).forEach(i => i.addEventListener('input', t)); t(); },
+    nut: [{ chu: 'Huỷ' }, { chu: 'Lưu', kieu: 'chinh', bam: async n => { const o = {}; $$('[data-dm]', n).forEach(i => { const v = soO(i.value); if (v) o[i.dataset.dm] = v; }); await luuCaiDat('du_chi_muc', o); toast('Đã lưu dự chi theo mục ✓'); ve(); } }],
+    khiMo: n => { ganOTien(n); const t = () => { $('#dcm-tong', n).textContent = tien($$('[data-dm]', n).reduce((s, i) => s + soO(i.value), 0)); }; $$('[data-dm]', n).forEach(i => i.addEventListener('input', t)); t(); },
   });
 }
 

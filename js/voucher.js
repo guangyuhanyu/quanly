@@ -110,7 +110,7 @@ document.addEventListener('input', e => {
   const fs = t.closest('.vc-o') || (t.closest('.hop') || document).querySelector('.vc-o'); if (!fs) return;
   if (t.dataset.vcIn === 'hv' && VC_BAT) { const id = Number(t.value); fs.querySelector('[data-vc-in=pt]').value = vcTong(id) || ''; fs.querySelector('.vc-ds').innerHTML = vcDsChu(id); }
   const hp = (t.closest('.hop') || document).querySelector('.form [name=hoc_phi]');
-  vcCapNhat(fs, fs.dataset.goc ? Number(fs.dataset.goc) : hp ? Number(String(hp.value).replace(/\D/g, '')) : 0);
+  vcCapNhat(fs, fs.dataset.goc ? Number(fs.dataset.goc) : hp ? soO(hp.value) : 0);
 }, true);
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-vc-dung]'); if (!b) return;

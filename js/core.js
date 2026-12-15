@@ -214,7 +214,7 @@ function docForm(nen) {
   $$('[name]', nen).forEach(el => {
     if (el.type === 'checkbox') o[el.name] = el.checked;
     else if (el.type === 'radio') { if (el.checked) o[el.name] = el.value; }
-    else if (el.dataset.so != null) { const v = tinhBieuThuc(el.value); o[el.name] = el.value === '' ? null : v == null ? NaN : Math.round(v); }
+    else if (el.dataset.so != null) { const v = tinhBieuThuc(String(el.value).replace(/(\d)tr(\d)/gi, (_, a, b) => `${a}.${b}tr`)); o[el.name] = el.value === '' ? null : v == null ? NaN : Math.round(v); }
     else if (el.type === 'number') o[el.name] = el.value === '' ? null : Number(String(el.value).replace(/[.\s]/g, ''));
     else o[el.name] = el.value.trim() === '' ? null : el.value.trim();
   });
@@ -235,11 +235,15 @@ function tinhBieuThuc(s) {
   const cong = () => { let v = nhan(); while (t[i] === '+' || t[i] === '-') { const o = t[i++]; const r = nhan(); v = o === '+' ? v + r : v - r; } return v; };
   try { const v = cong(); return i === t.length && isFinite(v) ? v : null; } catch (e) { return null; }
 }
-const laBieuThuc = v => /[+\-*/×x÷:()]|\d(k|tr|m)\b/i.test(String(v).replace(/^-/, ''));
+/* (10.26) đọc số tiền từ ô: hiểu 50k, 1,5tr, 2tr5, phép tính, dấu chấm ngăn nghìn, số âm */
+const soO = v => { const t = tinhBieuThuc(String(v == null ? '' : v).replace(/vn[dđ]|đ/gi, '').replace(/(\d)tr(\d)/gi, (_, a, b) => `${a}.${b}tr`)); return t == null ? 0 : Math.round(t); };
+const laBieuThuc = v => /[+\-*/×x÷:()]|\d\s*(k|tr|t|m)/i.test(String(v).replace(/^-/, ''));
 function ganOTien(goc) {
   $$('input[data-so]', goc).forEach(el => {
     if (el.dataset.ganTien) return; el.dataset.ganTien = 1;
     let goiY = null;
+    if (!el.getAttribute('inputmode')) el.setAttribute('inputmode', el.dataset.tinh != null ? 'decimal' : 'text');
+    if (el.dataset.tinh == null) { el.addEventListener('blur', () => chot()); el.addEventListener('keydown', e => { if (e.key === 'Enter') chot(); }); if (!el.placeholder) el.placeholder = 'VD 500k · 1,5tr'; }
     if (el.dataset.tinh != null) {
       el.setAttribute('inputmode', 'decimal'); el.setAttribute('autocomplete', 'off');
       goiY = document.createElement('span'); goiY.className = 'tinh-goi-y'; el.insertAdjacentElement('afterend', goiY);
@@ -256,12 +260,15 @@ function ganOTien(goc) {
       el.addEventListener('blur', () => { setTimeout(() => bo.classList.remove('hien'), 120); chot(); });
       el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === '=') { if (e.key === '=') e.preventDefault(); chot(); } });
     }
-    function capGoiY() { if (!goiY) return; const v = laBieuThuc(el.value) ? tinhBieuThuc(el.value) : null; goiY.textContent = v != null ? '= ' + NF.format(Math.round(v)) : ''; }
-    function chot() { if (!laBieuThuc(el.value)) return; const v = tinhBieuThuc(el.value); if (v != null) { el.value = NF.format(Math.max(0, Math.round(v))); capGoiY(); } }
+    function capGoiY() { if (!goiY) return; const v = laBieuThuc(el.value) ? soO(el.value) : null; goiY.textContent = v ? '= ' + NF.format(v) : ''; }
+    function chot() { if (!laBieuThuc(el.value)) return; const v = soO(el.value); if (el.value.trim()) { el.value = (v < 0 ? '-' : '') + NF.format(Math.abs(v)); capGoiY(); } }
     const fmt = () => {
-      if (laBieuThuc(el.value)) { capGoiY(); return; }
+      if (laBieuThuc(el.value) || /[^\d.\s]/.test(el.value)) { capGoiY(); return; }   // đang gõ 50k, 1tr5… → để nguyên, rời ô mới đổi
       const v = el.value.replace(/\D/g, ''); el.value = v ? NF.format(Number(v)) : ''; capGoiY();
     };
     el.addEventListener('input', fmt); fmt();
   });
 }
+
+/* (10.26) ô tiền nào chưa được gắn (hộp thoại quên gọi ganOTien) → tự gắn khi bấm vào */
+document.addEventListener('focusin', e => { const el = e.target; if (el && el.matches && el.matches('input[data-so]') && !el.dataset.ganTien) ganOTien(el.parentNode); });

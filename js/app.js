@@ -125,7 +125,7 @@ function ve() {
   const timhv = $('#tim-hv'); if (timhv) { timhv.oninput = () => { LOC_HV.tim = timhv.value; const p = timhv.selectionStart; ve(); const t2 = $('#tim-hv'); t2.focus(); t2.setSelectionRange(p, p); }; }
   $$('.bang-gia input', main).forEach(inp => inp.onchange = async () => {
     const id = Number(inp.closest('tr').dataset.bg); const f = inp.dataset.f;
-    let v = inp.value.trim(); if (f === 'don_gia_gio') v = Number(v.replace(/\D/g, '')) || 0;
+    let v = inp.value.trim(); if (f === 'don_gia_gio') v = soO(v);
     await luu('bang_gia', { [f]: v || null }, id); toast('Đã lưu bảng giá');
   });
   ganOTien(main);
@@ -509,7 +509,7 @@ function moXuatPNG(lopId, mau) {
       $$('[data-xp-in]', n).forEach(inp => inp.addEventListener(inp.type === 'checkbox' || inp.tagName === 'SELECT' ? 'change' : 'input', () => {
         const k = inp.dataset.xpIn;
         if (k === 'gioSau') { const g = docGio(inp.value), kk = khoaTheoId(st.khoa); if (g > 0) st.soBuoiSau = g / (kk.thoi_luong_phut || 90); nap(); return; }
-        st[k] = inp.type === 'checkbox' ? inp.checked : inp.dataset.chuoi != null ? inp.value : inp.dataset.so != null ? Number(inp.value.replace(/\D/g, '')) : Number(inp.value);
+        st[k] = inp.type === 'checkbox' ? inp.checked : inp.dataset.chuoi != null ? inp.value : inp.dataset.so != null ? soO(inp.value) : Number(inp.value);
         if (k === 'tt') st.tt = Number(inp.value) || null;
         if (k === 'khoa') {
           const kk = khoaTheoId(st.khoa), ke = khoaKe(kk); st.soBuoiSau = ke ? keSoBuoi(ke) : kk.so_buoi; st.hpSau = ke ? ke.hoc_phi : kk.hoc_phi; st.du = tk(kk).conNo <= 0;
