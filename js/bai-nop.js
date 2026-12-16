@@ -249,7 +249,7 @@ function vBaiNop() {
       ${x.sai.length ? `<details ${x.sai.length <= 4 ? 'open' : ''}><summary>Câu sai (${x.sai.length})</summary><ul class="bn-sai">${x.sai.map(bnDongSai).join('')}</ul></details>` : ''}
       ${x.tu.length ? `<p class="nho">📒 Vào sổ từ: ${x.tu.map(t => `<b>${esc(t[0])}</b>`).join('、')}</p>` : ''}
       ${x.ghiAm.length ? (x.repo === 'noi' || x.ghiAm.some(a => a.nhan.includes('‖')) ? `<div class="bn-ga">${x.ghiAm.map(a => `<div><span>${esc(a.nhan.replace(/^▶\s*/, '')).replace(' ‖ ', '<br><small>').replace(/$/, a.nhan.includes('‖') ? '</small>' : '')}</span>${bnPhat(a.u)}<a class="nut nho" href="${esc(a.u)}" target="_blank" rel="noopener">Mở</a></div>`).join('')}</div>` : `<p class="nhom-nut trai">${x.ghiAm.map(a => `<a class="nut nho" href="${esc(a.u)}" target="_blank" rel="noopener">${esc(a.nhan)}</a>`).join('')}</p>`) : ''}
-      ${h ? `<div class="bn-nx">${bnNx(x) ? '<p class="bn-nx-da">✓ Đã gửi nhận xét · học viên xem được trên trang Lớp của tôi</p>' : ''}<textarea rows="2" data-bn-nx="${esc(x.key)}" placeholder="Sửa bài / nhận xét của Thầy – học viên xem được trên trang Lớp của tôi">${esc(bnNx(x))}</textarea></div>` : ''}
+      ${h ? `<div class="bn-nx">${bnNx(x) ? '<p class="bn-nx-da">✓ Đã gửi nhận xét · học viên xem được trên trang Lớp của tôi</p>' : ''}${bnCoNhap(x) ? '<p class="bn-nx-nhap">✎ Bản nháp chưa gửi – bấm Gửi nhận xét để học viên thấy</p>' : ''}<textarea rows="2" data-bn-nx="${esc(x.key)}" placeholder="Sửa bài / nhận xét của Thầy – học viên xem được trên trang Lớp của tôi">${esc(bnCoNhap(x) ? bnNhap()[x.key] : bnNx(x))}</textarea></div>` : ''}
       <div class="nhom-nut trai">
         ${h ? `<button class="nut nho" data-act="bn-luu-nx" data-key="${esc(x.key)}">${bnNx(x) ? 'Lưu nhận xét' : 'Gửi nhận xét'}</button><button class="nut nho" data-act="bn-thu" data-key="${esc(x.key)}" title="Thu giọng Thầy sửa bài (tối đa 3 phút) – gửi kèm nhận xét">🎙 Thu giọng</button>` : ''}
         ${!h ? `<button class="nut nho" data-act="bn-ghep" data-key="${esc(x.key)}">Ghép với học viên…</button>` : `<button class="nut nho" data-act="so-tu" data-hv="${h.id}">📒 Sổ từ</button>`}
@@ -303,9 +303,9 @@ const HD_BN = {
         const up = await DBX.sb.storage.from('nhan-xet').upload(path, new Blob(phan, { type: loai }), { contentType: loai });
         if (up.error) throw new Error(/bucket|not found/i.test(up.error.message || '') ? 'Chưa có kho giọng nói – Thầy chạy file SQL 20 trước nhé' : up.error.message);
         const url = DBX.sb.storage.from('nhan-xet').getPublicUrl(path).data.publicUrl;
-        const o = document.querySelector(`[data-bn-nx="${CSS.escape(x.key)}"]`);
+        const o = (el.closest('.bn-the') && el.closest('.bn-the').querySelector('[data-bn-nx]')) || document.querySelector(`[data-bn-nx="${CSS.escape(x.key)}"]`);
         if (o) o.value = (o.value.trim() ? o.value.trim() + '\n' : '') + '🎙 ' + url;
-        const nut = document.querySelector(`[data-act="bn-luu-nx"][data-key="${CSS.escape(x.key)}"]`);
+        const nut = (el.closest('.bn-the') && el.closest('.bn-the').querySelector('[data-act="bn-luu-nx"]')) || document.querySelector(`[data-act="bn-luu-nx"][data-key="${CSS.escape(x.key)}"]`);
         if (nut) await HD_BN['bn-luu-nx'](nut);
       } catch (e) { baoLoi(e); }
       finally { el.disabled = false; el.textContent = '🎙 Thu giọng'; }
@@ -317,7 +317,11 @@ const HD_BN = {
   'bn-xem-het': async () => { await bnDanhDau(bnChuaXem().map(x => x.key), true); toast('Đã đánh dấu xem hết ✓'); ve(); },
   'bn-luu-nx': async el => {
     const x = (BN.ds || []).find(y => y.key === el.dataset.key); if (!x) return;
-    const o = document.querySelector(`[data-bn-nx="${CSS.escape(x.key)}"]`), text = o ? o.value.trim() : '';
+    /* lấy đúng ô của thẻ có nút vừa bấm (2 thẻ trùng khoá không lấy nhầm ô trống của thẻ kia) */
+    const the = el.closest('.bn-the'), o = (the && the.querySelector('[data-bn-nx]')) || document.querySelector(`[data-bn-nx="${CSS.escape(x.key)}"]`);
+    const text = (o ? o.value : (bnNhap()[x.key] || '')).trim();
+    if (!text && !bnNx(x)) { toast('Ô nhận xét đang trống – Thầy gõ nhận xét rồi bấm Gửi nhé', 'canh'); if (o) o.focus(); return; }
+    if (!text && !confirm('Ô đang trống – Thầy muốn XOÁ nhận xét đã gửi cho bài này?')) return;
     el.disabled = true;
     try {
       let web = false, sheet = false;
@@ -331,6 +335,7 @@ const HD_BN = {
         const j = await r.json(); if (j.ok) { sheet = true; x.nx = text; }
       } catch (e) { }
       if (!web && !sheet) throw new Error('Chưa lưu được nhận xét, Thầy thử lại nhé');
+      bnLuuNhap(x.key, null);
       await bnDanhDau([x.key], true);
       toast(web ? 'Đã gửi nhận xét – học viên xem được trên trang Lớp của tôi ✓' : !x.hv ? 'Đã ghi vào Sheet ✓ – nhưng bài này CHƯA GHÉP với học viên nên học viên chưa thấy. Bấm “Ghép với học viên…”' : 'Đã ghi nhận xét vào Sheet ✓ (chạy file SQL 12 để học viên xem trên trang Lớp của tôi)', !x.hv ? 'canh' : undefined); ve();
     } catch (e) { baoLoi(e); } finally { el.disabled = false; }
@@ -380,4 +385,13 @@ document.addEventListener('input', e => {
   if (!e.target.matches || !e.target.matches('.bn-tim')) return;
   BN.tim = e.target.value; clearTimeout(BN._tt);
   BN._tt = setTimeout(() => { const v = BN.tim; ve(); const o = document.querySelector('.bn-tim'); if (o) { o.focus(); o.setSelectionRange(v.length, v.length); } }, 250);
+});
+
+/* (16/12) giữ bản nháp nhận xét: trang tự làm mới mỗi phút / khi quay lại app không còn xoá chữ Thầy đang gõ dở */
+function bnNhap() { if (!BN._nhap) { try { BN._nhap = JSON.parse(localStorage.getItem('gyq_bn_nhap') || '{}') || {}; } catch (e) { BN._nhap = {}; } } return BN._nhap; }
+function bnLuuNhap(k, v) { const d = bnNhap(); if (v == null) delete d[k]; else d[k] = v; try { localStorage.setItem('gyq_bn_nhap', JSON.stringify(d)); } catch (e) { } }
+const bnCoNhap = x => { const v = bnNhap()[x.key]; return v != null && v.trim() !== (bnNx(x) || '').trim(); };
+document.addEventListener('input', e => {
+  if (!e.target.matches || !e.target.matches('[data-bn-nx]')) return;
+  bnLuuNhap(e.target.dataset.bnNx, e.target.value);
 });
