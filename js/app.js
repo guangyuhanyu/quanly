@@ -2,7 +2,7 @@
    Điều hướng · sự kiện · xuất PNG · lịch Apple · sao lưu · khởi động
    ========================================================= */
 const MENU = [
-  ['hom-nay', 'Hôm nay', '今日'], ['lich', 'Lịch dạy', '课表'], ['lop', 'Lớp học', '班级'], ['hoc-vien', 'Học viên', '学员'], ['ma-hv', 'Mã học viên', '学员码'], ['bai-nop', 'Bài nộp', '作业'], ['so-tu', 'Sổ từ', '生词本'],
+  ['hom-nay', 'Hôm nay', '今日'], ['lich', 'Lịch dạy', '课表'], ['lop', 'Lớp học', '班级'], ['hoc-vien', 'Học viên', '学员'], ['ma-hv', 'Mã học viên', '学员码'], ['dang-ky', 'Đăng ký mới', '报名'], ['bai-nop', 'Bài nộp', '作业'], ['so-tu', 'Sổ từ', '生词本'],
   ['tai-chinh', 'Tài chính', '财务'], ['cong-viec', 'Công việc', '事务'], ['tin-mau', 'Tin nhắn mẫu', '消息'], ['tu-sach', 'Sách & đáp án', '教材'],
   ['-', 'Cá nhân'], ['muc-tieu', 'Mục tiêu', '目标'], ['manifest', 'Manifest', '显化'], ['thoi-quen', 'Thói quen', '习惯'], ['nen-79', 'Ảnh nền 7–9', '壁纸'], ['tong-ket', 'Tổng kết tuần', '回顾'], ['quy', 'Quỹ tiết kiệm', '存钱'], ['chi-tieu', 'Chi tiêu', '记账'],
   ['-', 'Đời sống'], ['style', 'Style', '风格'], ['ky-niem', 'Kỷ niệm', '回忆'], ['chiem-tinh', 'Chiêm tinh', '星座'],
@@ -14,7 +14,7 @@ const BEN_DS = { day: ['hom-nay', 'lich', 'lop', 'hoc-vien', 'bai-nop', 'tu-sach
 const BEN_CHUNG = ['cong-viec', 'cai-dat'];
 const BEN_TEN = { day: ['🏮', 'Dạy học', '教学'], ca: ['🌿', 'Cá nhân', '生活'] };
 /* trang gộp thành tab trong 1 mục menu */
-const GOP_TRANG = { 'hoc-vien': [['hoc-vien', 'Học viên'], ['ma-hv', 'Mã học viên']], 'bai-nop': [['bai-nop', 'Bài nộp'], ['so-tu', 'Sổ từ']], 'muc-tieu': [['muc-tieu', 'Mục tiêu'], ['manifest', 'Manifest'], ['nen-79', 'Ảnh nền 7–9']], 'ky-niem': [['ky-niem', 'Kỷ niệm'], ['chiem-tinh', 'Chiêm tinh']] };
+const GOP_TRANG = { 'hoc-vien': [['hoc-vien', 'Học viên'], ['ma-hv', 'Mã học viên'], ['dang-ky', 'Đăng ký mới']], 'bai-nop': [['bai-nop', 'Bài nộp'], ['so-tu', 'Sổ từ']], 'muc-tieu': [['muc-tieu', 'Mục tiêu'], ['manifest', 'Manifest'], ['nen-79', 'Ảnh nền 7–9']], 'ky-niem': [['ky-niem', 'Kỷ niệm'], ['chiem-tinh', 'Chiêm tinh']] };
 const NHAN_BEN = { day: { 'tai-chinh': ['Học phí & báo cáo', '财务'] }, ca: { 'hom-nay': ['Hôm nay của tôi', '今日'], 'muc-tieu': ['Mục tiêu & Manifest', '目标'], 'ky-niem': ['Kỷ niệm & Chiêm tinh', '回忆'] } };
 let BEN = benHien();
 const dauGop = k => Object.keys(GOP_TRANG).find(h => GOP_TRANG[h].some(x => x[0] === k)) || k;
@@ -42,7 +42,7 @@ function veMenu() {
   const cd = menuCD(), an = cd.an || [];
   const dd = cd['duoi_' + BEN]; NAV_DUOI = (Array.isArray(dd) && dd.length === 3) ? dd : NAV_MD[BEN];
   const cong = `<div class="ben-cong">${['day', 'ca'].map(b => `<button type="button" data-act="doi-ben" data-ben="${b}" class="${BEN === b ? 'on' : ''}">${BEN_TEN[b][0]} ${BEN_TEN[b][1]}</button>`).join('')}</div>`;
-  $('#menu').innerHTML = cong + nhomMenu().map((g, gi) => { const ds = g.ds.filter(m => !an.includes(m[0])); if (!ds.length) return ''; return `<p class="menu-nhom">${g.ten}</p>` + ds.map(([k, c, z]) => `<a href="#/${k}" data-trang="${k}" title="${esc(c)}"><i class="mi">${ICON[k]}</i>${k === 'bai-nop' && Number(localStorage.getItem('gyq_bn_chua') || 0) ? '<em class="cham-moi"></em>' : ''}<span>${c}</span><small>${z}</small>${k === 'cong-viec' ? '<em id="dem-viec"></em>' : ''}</a>`).join(''); }).join('');
+  $('#menu').innerHTML = cong + nhomMenu().map((g, gi) => { const ds = g.ds.filter(m => !an.includes(m[0])); if (!ds.length) return ''; return `<p class="menu-nhom">${g.ten}</p>` + ds.map(([k, c, z]) => `<a href="#/${k}" data-trang="${k}" title="${esc(c)}"><i class="mi">${ICON[k]}</i>${k === 'bai-nop' && Number(localStorage.getItem('gyq_bn_chua') || 0) ? '<em class="cham-moi"></em>' : ''}${k === 'hoc-vien' && Number(localStorage.getItem('gyq_dk_moi') || 0) ? '<em class="cham-moi"></em>' : ''}<span>${c}</span><small>${z}</small>${k === 'cong-viec' ? '<em id="dem-viec"></em>' : ''}</a>`).join(''); }).join('');
   const kia = BEN === 'day' ? 'ca' : 'day';
   $('#nav-duoi').innerHTML = NAV_DUOI.map(k => { const m = MENU.find(x => x[0] === k); const nh = (NHAN_BEN[BEN] || {})[k]; return m ? `<a href="#/${k}" data-trang="${k}"><i>${ICON[k]}</i><span>${k === 'hom-nay' ? 'Hôm nay' : nh ? nh[0].split(' & ')[0] : m[1]}</span></a>` : ''; }).join('') + `<button class="nd-ben" data-act="doi-ben" data-ben="${kia}"><i>${BEN_TEN[kia][0]}</i><span>${BEN_TEN[kia][1]}</span></button><button data-act="mo-menu"><i>${ICON.menu}</i><span>Thêm</span></button>`;
   const tr = (location.hash.replace(/^#\/?/, '') || 'hom-nay').split('/')[0]; $$('.menu a, #nav-duoi a').forEach(a => a.classList.toggle('on', a.dataset.trang === dauGop(tr)));
@@ -94,6 +94,7 @@ function ve() {
     case 'lop': html = id ? vChiTietLop(Number(id)) : vLop(); break;
     case 'hoc-vien': html = vHocVien(); break;
     case 'ma-hv': html = vMaHv(); break;
+    case 'dang-ky': html = vDangKy(); break;
     case 'bai-nop': html = vBaiNop(); break;
     case 'nen-79': html = vNen79(); break;
     case 'so-tu': html = vSoTu(); break;

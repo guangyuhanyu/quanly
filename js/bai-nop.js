@@ -335,6 +335,7 @@ const HD_BN = {
         const j = await r.json(); if (j.ok) { sheet = true; x.nx = text; }
       } catch (e) { }
       if (!web && !sheet) throw new Error('Chưa lưu được nhận xét, Thầy thử lại nhé');
+      if (text) bnBaoMail(x, text);   // email báo học viên (nếu đã dán link BaoSuaBai ở ⚙ Link Sheet)
       bnLuuNhap(x.key, null);
       await bnDanhDau([x.key], true);
       toast(web ? 'Đã gửi nhận xét – học viên xem được trên trang Lớp của tôi ✓' : !x.hv ? 'Đã ghi vào Sheet ✓ – nhưng bài này CHƯA GHÉP với học viên nên học viên chưa thấy. Bấm “Ghép với học viên…”' : 'Đã ghi nhận xét vào Sheet ✓ (chạy file SQL 12 để học viên xem trên trang Lớp của tôi)', !x.hv ? 'canh' : undefined); ve();
@@ -355,12 +356,17 @@ const HD_BN = {
   'bn-cai': () => {
     const u = bnUrl();
     moHop({ tieuDe: '⚙ Link Sheet nhận bài', rong: true, noiDung: `<p class="mo nho">Mỗi Sheet kết quả: dán đoạn BaoBai-HSKx.gs (em gửi riêng) vào Apps Script → Triển khai (Ứng dụng web · Tôi · Bất kỳ ai) → copy link <b>/exec</b> dán vào đây.</p>
-      ${Object.entries(BN_SACH).map(([r, t]) => `<label>${t}<input name="${r}" value="${esc(u[r] || '')}" placeholder="https://script.google.com/macros/s/…/exec"></label>`).join('')}`,
+      ${Object.entries(BN_SACH).map(([r, t]) => `<label>${t}<input name="${r}" value="${esc(u[r] || '')}" placeholder="https://script.google.com/macros/s/…/exec"></label>`).join('')}
+      <hr><p class="mo nho">📧 <b>Email báo học viên khi Thầy sửa bài</b>: dán BaoSuaBai.gs vào Apps Script riêng → Triển khai → dán link <b>/exec</b> vào đây. Để trống = không gửi email.</p>
+      <label>Link BaoSuaBai (gửi email)<input name="mail" value="${esc(caiDat('mail_sua_url', '') || '')}" placeholder="https://script.google.com/macros/s/…/exec"></label>`,
       nut: [{ chu: 'Huỷ', bam: () => {} }, { chu: 'Lưu', kieu: 'chinh', bam: async m => {
         const f = docForm(m), x = {};
         for (const r of Object.keys(BN_SACH)) { const s = (f[r] || '').trim().replace(/\/u\/\d+\//, '/'); if (s && !/^https:\/\/script\.google\.com\/.+\/exec$/.test(s)) { toast(`Link ${BN_SACH[r]} phải là link …/exec`, 'canh'); return false; }
           if (s && typeof SHEET_MA !== 'undefined' && Object.values(SHEET_MA).includes(s)) { toast(`Link ${BN_SACH[r]} là link Sheet MÃ HỌC VIÊN, Thầy lấy link của Sheet KẾT QUẢ bài nộp nhé`, 'canh'); return false; }
           x[r] = s; }
+        const mail = (f.mail || '').trim().replace(/\/u\/\d+\//, '/');
+        if (mail && !/^https:\/\/script\.google\.com\/.+\/exec$/.test(mail)) { toast('Link BaoSuaBai phải là link …/exec', 'canh'); return false; }
+        await luuCaiDat('mail_sua_url', mail);
         await luuCaiDat('bai_nop_url', x); BN.ds = null; toast('Đã lưu ✓'); ve();
       } }] });
   },
@@ -395,3 +401,32 @@ document.addEventListener('input', e => {
   if (!e.target.matches || !e.target.matches('[data-bn-nx]')) return;
   bnLuuNhap(e.target.dataset.bnNx, e.target.value);
 });
+
+/* =========================================================
+   EMAIL BÁO HỌC VIÊN KHI THẦY SỬA BÀI (bản 10.27)
+   · Web gửi từng lần sửa sang Apps Script BaoSuaBai.gs; script gom và gửi email kèm PDF.
+   · Quy tắc: học viên nộp 1 bài trong ngày → gửi ngay khi sửa xong; nhiều bài trong ngày → gom 1 email
+     khi sửa hết (hoặc 3 tiếng sau lần lưu cuối); không gửi 22h–7h (giữ đến 7h sáng).
+   ========================================================= */
+const bnNgayVN = x => new Date(bnThoiGian(x)).toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
+async function bnBaoMail(x, text) {
+  const url = (caiDat('mail_sua_url', '') || '').trim();
+  if (!url || !x.hv) return;
+  const ten = x.hv.ten_goi || x.hv.ho_ten || 'học viên';
+  if (!x.hv.email) { toast(`${ten} chưa có email nên chưa gửi được email báo sửa bài`, 'canh'); return; }
+  const ngay = bnNgayVN(x);
+  const cung = (BN.ds || []).filter(y => y.hv && y.hv.id === x.hv.id && !y.thay && bnNgayVN(y) === ngay);
+  const tong = Math.max(1, cung.length), da = Math.max(1, cung.filter(y => y.key === x.key || bnNx(y)).length);
+  const L = (S.lop_hoc_vien || []).filter(r => r.hoc_vien_id === x.hv.id).map(r => (S.lop || []).find(l => l.id === r.lop_id)).filter(Boolean)[0];
+  const cd = L && typeof congCD === 'function' ? congCD()[L.id] : null, mh = maCua(x.hv, x.repo);
+  const u = typeof congUrl === 'function' ? congUrl() : 'https://guangyuhanyu.github.io/lop/';
+  const link = mh ? `${u}?ma=${mh}` : cd && cd.ma ? `${u}?ma=${cd.ma}` : u;
+  const body = JSON.stringify({ admin: maQT(), act: 'sua', hv: { id: x.hv.id, ten, email: String(x.hv.email).trim() }, link, ngay, tong, da,
+    bai: { khoa: x.key, sach: bnSach(x) || '', bai: x.bai, diem: x.diem, tg: x.tg, sai: (x.sai || []).slice(0, 80), tu: (x.tu || []).slice(0, 80), ga: bnGa(x), nx: text } });
+  try {
+    const r = await fetch(url, { method: 'POST', body, redirect: 'follow' });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.error === 'admin' ? 'sai mã quản trị' : (j.error || 'lỗi'));
+    toast(j.trang === 'gui' ? `Đã gửi email báo sửa bài cho ${ten} ✓` : `Email báo ${ten} sẽ gửi sau (đang gom bài / ngoài giờ 7h–22h) ✓`);
+  } catch (e) { toast('Chưa gửi được email báo học viên: ' + (e.message || e) + ' (nhận xét vẫn đã lưu)', 'canh'); }
+}
