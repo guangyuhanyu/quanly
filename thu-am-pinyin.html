@@ -90,7 +90,7 @@ const $ = s => document.querySelector(s);
 let G = 0, I = 0, CO = new Set(), STREAM = null, REC = null, DANG = false;
 /* ---------- lưu trên máy (IndexedDB) ---------- */
 const db = new Promise((ok, loi) => { const r = indexedDB.open('gy-thu-am', 1); r.onupgradeneeded = () => r.result.createObjectStore('ghi'); r.onsuccess = () => ok(r.result); r.onerror = () => loi(r.error); });
-const kho = async (che, fn) => { const d = await db; return new Promise((ok, loi) => { const t = d.transaction('ghi', che), s = t.objectStore('ghi'), r = fn(s); t.oncomplete = () => ok(r && r.result); t.onerror = () => loi(t.error); }); };
+const kho = async (che, fn) => { const d = await db; return new Promise((ok, loi) => { const t = d.transaction('ghi', che), s = t.objectStore('ghi'), r = fn(s); t.oncomplete = () => ok(r && r.result); t.onerror = () => loi(t.error); t.onabort = () => loi(t.error || new Error('abort')); }); };
 const luu = (k, v) => kho('readwrite', s => s.put(v, k));
 const lay = k => kho('readonly', s => s.get(k));
 const xoaK = k => kho('readwrite', s => s.delete(k));
@@ -111,7 +111,8 @@ function ve() {
   const o = $('#luoi .nay'); if (o && o.scrollIntoViewIfNeeded) o.scrollIntoViewIfNeeded(false);
 }
 async function moMic() {
-  if (STREAM) return true;
+  if (STREAM && STREAM.getAudioTracks().some(t => t.readyState === 'live' && t.enabled)) return true;
+  if (STREAM) { try { STREAM.getTracks().forEach(t => t.stop()); } catch (e) { } STREAM = null; }
   try { STREAM = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: false } }); return true; }
   catch (e) { $('#tt').innerHTML = '<span class="loi">Chưa dùng được micro. Thầy cho phép trình duyệt dùng micro rồi tải lại trang.</span>'; return false; }
 }
@@ -122,11 +123,19 @@ async function batGhi() {
   r.ondataavailable = e => e.data.size && phan.push(e.data);
   r.onstop = async () => {
     const b = new Blob(phan, { type: r.mimeType || kieu || 'audio/mp4' });
-    if (b.size > 800) { await luu(k, b); CO.add(k); }
+    let ok = false, loi = '';
+    if (b.size > 800) { try { await luu(k, b); CO.add(k); ok = true; } catch (e) { loi = 'Không lưu được bài ghi (' + (e && e.name || 'lỗi') + '). Thầy bấm “Tải file zip” để giữ các bài đã ghi, rồi tải lại trang.'; } }
+    else { loi = 'Bài vừa rồi không thu được tiếng – micro có thể đã bị ngắt (Zoom hoặc tab khác đang dùng). Em mở lại micro, Thầy bấm Ghi lại nhé.'; STREAM && STREAM.getTracks().forEach(t => t.stop()); STREAM = null; }
     DANG = false; $('#ghi').classList.remove('dang'); $('#ghi').textContent = '● Ghi';
+    if (!ok) { ve(); $('#tt').innerHTML = '<span class="loi">' + loi + '</span>'; return; }
     if ($('#lt').checked && I < ds().length - 1) { sangSau(); ve(); setTimeout(batGhi, 350); } else ve();
   };
-  REC = r; DANG = true; r.start();
+  r.onerror = () => { try { r.stop(); } catch (e) { } };
+  try { r.start(); } catch (e) {
+    STREAM && STREAM.getTracks().forEach(t => t.stop()); STREAM = null; DANG = false;
+    $('#tt').innerHTML = '<span class="loi">Micro đang bị ngắt. Thầy bấm Ghi lại lần nữa; nếu vẫn không được thì tải lại trang (bài đã ghi vẫn còn).</span>'; return;
+  }
+  REC = r; DANG = true;
   $('#ghi').classList.add('dang'); $('#ghi').textContent = '■ Dừng';
   $('#tt').className = 'tt ghi'; $('#tt').innerHTML = '<span class="cham"></span>Đang ghi… đọc xong bấm Dừng';
   ['#nghe', '#lui', '#toi'].forEach(s => $(s).disabled = true);
@@ -162,7 +171,7 @@ $('#tai').onclick = async () => {
   a.href = URL.createObjectURL(out); a.download = `thu-am-pinyin-${new Date().toISOString().slice(0, 10)}.zip`; document.body.appendChild(a); a.click(); a.remove();
   $('#tai').disabled = false; $('#tai').textContent = '⤓ Tải gói ghi âm (.zip)';
 };
-(async () => { try { (await tatCaKhoa()).forEach(k => CO.add(k)); } catch (e) { } ve(); })();
+(async () => { try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { } try { (await tatCaKhoa()).forEach(k => CO.add(k)); } catch (e) { } ve(); })();
 </script>
 </body>
 </html>
