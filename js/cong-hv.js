@@ -130,7 +130,7 @@ function theCongLop(L) {
       <label class="cong-zoom">Link gửi học viên mở ở <select data-act-change="cong-url"><option value="">Trang lớp riêng (guangyuhanyu.github.io/lop)</option><option value="https://guangyuhanyu.github.io/" ${caiDat('cong_url', '') === 'https://guangyuhanyu.github.io/' ? 'selected' : ''}>Trang chủ, lớp hiện thành lớp phủ</option></select></label>
       <label class="cong-zoom">Link Zoom của lớp <input data-act-change="cong-zoom" data-lop="${L.id}" type="url" value="${esc(c.zoom || '')}" placeholder="https://zoom.us/j/…"></label>
       <p class="mo nho">${thieu.length ? `Còn thiếu SĐT / Gmail / ngày sinh: ${thieu.map(h => esc(h.ten_goi || h.ho_ten)).join(', ')}, học viên tự điền được trên trang.` : 'Hồ sơ học viên đã đủ SĐT, Gmail và ngày sinh ✓'}${CONG.luc ? ` · Đồng bộ lúc ${CONG.luc.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}` : ''}</p>
-      <div class="nhom-nut trai"><button class="nut nho" data-act="tl-kho" data-lop="${L.id}">📚 Kho tài liệu (${tlCuaLop(L.id).length})</button><a class="nut nho" href="${esc(link)}" target="_blank" rel="noopener">👁 Xem như học viên</a><button class="nut nho" data-act="cong-doi-ma" data-lop="${L.id}">↻ Đổi mã</button><button class="nut nho" data-act="cong-bat" data-lop="${L.id}">${c.bat !== false ? 'Tắt tra cứu' : 'Mở lại tra cứu'}</button></div>`
+      <div class="nhom-nut trai"><button class="nut nho" data-act="tl-kho" data-lop="${L.id}">📚 Kho tài liệu (${tlCuaLop(L.id).length})</button><button class="nut nho" data-act="tk-lv" data-lop="${L.id}">🎓 Gửi tổng kết level</button><a class="nut nho" href="${esc(link)}" target="_blank" rel="noopener">👁 Xem như học viên</a><button class="nut nho" data-act="cong-doi-ma" data-lop="${L.id}">↻ Đổi mã</button><button class="nut nho" data-act="cong-bat" data-lop="${L.id}">${c.bat !== false ? 'Tắt tra cứu' : 'Mở lại tra cứu'}</button></div>`
     : `<p class="mo">Tạo mã để học viên tự xem số buổi còn lại, lịch học, bài tập, học phí và tự điền hồ sơ.</p><button class="nut chinh" data-act="cong-tao" data-lop="${L.id}" ${coSupa() ? '' : 'disabled'}>＋ Tạo mã tra cứu cho lớp</button>`}
   </section>`;
 }
@@ -146,6 +146,7 @@ const HD_CONG = {
   'cong-chep': async el => { const L = lopTheoId(Number(el.dataset.lop)); try { await navigator.clipboard.writeText(tinGuiHV(L)); toast('Đã chép tin nhắn, dán vào Zalo là xong ✓'); } catch (e) { moHop({ tieuDe: 'Tin nhắn gửi học viên', noiDung: `<textarea rows="8" style="width:100%">${esc(tinGuiHV(L))}</textarea>`, nut: [{ chu: 'Đóng', kieu: 'chinh', bam: () => { } }] }); } },
   'hs-duyet': () => moDuyetHoSo(),
   'tl-kho': el => moKhoTL(Number(el.dataset.lop)),
+  'tk-lv': el => moTongKetLv(Number(el.dataset.lop)),
 };
 const HD_CONG_DOI = { 'cong-url': async el => { await luuCaiDat('cong_url', el.value); toast(el.value ? 'Link gửi học viên sẽ mở trang chủ ✓' : 'Link gửi học viên sẽ mở trang lớp riêng ✓'); ve(); }, 'cong-zoom': async el => { await luuCong(el.dataset.lop, { zoom: el.value.trim() }); toast('Đã lưu link Zoom ✓'); } };
 
@@ -173,7 +174,7 @@ function moKhoTL(lopId) {
       ${ds.length ? `<div class="tl-ds">${ds.map(t => { const b = t.buoi ? S.buoi_hoc.find(x => x.id === t.buoi) : null; return `<div class="tl-dong"><span class="tl-ic">${(LOAI_TL[t.loai] || LOAI_TL.khac)[0]}</span>
         <div><b>${esc(t.ten)}</b><small class="mo">${t.lop === 'all' ? 'Tất cả lớp' : 'Riêng lớp này'}${b ? ' · 📎 ' + esc(nhanBuoi(b)) : ''}${t.ghi ? ' · ' + esc(t.ghi) : ''}</small></div>
         <button class="nut nho" data-tl-sua="${t.id}">Sửa</button></div>`; }).join('')}</div>` : '<p class="mo">Chưa có tài liệu nào.</p>'}`,
-    nut: [{ chu: 'Đóng', bam: () => { } }, { chu: '＋ Thêm tài liệu', kieu: 'chinh', bam: (n, dong) => { dong(); moSuaTL(lopId); return false; } }],
+    nut: [{ chu: '🎓 Tổng kết level', trai: true, bam: (n, dong) => { dong(); moTongKetLv(lopId); return false; } }, { chu: 'Đóng', bam: () => { } }, { chu: '＋ Thêm tài liệu', kieu: 'chinh', bam: (n, dong) => { dong(); moSuaTL(lopId); return false; } }],
   });
   h.nen.querySelectorAll('[data-tl-sua]').forEach(b => b.onclick = () => { h.dong(); moSuaTL(lopId, b.dataset.tlSua); });
 }
