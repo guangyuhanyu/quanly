@@ -20,7 +20,7 @@ const ANH_LE = [
   { id: '14-nha-giao-viet-nam', ten: 'Ngày Nhà giáo 20/11', dl: '11-20' },
   { id: '15-giang-sinh', ten: 'Giáng sinh', dl: '12-24' },
 ];
-const ANH_LE_V = '10.37';
+const ANH_LE_V = '10.38';
 function leTrungNgay(x, ymd) {
   if (x.dl) return ymd.slice(5) === x.dl;
   try {
