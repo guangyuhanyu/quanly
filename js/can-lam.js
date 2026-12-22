@@ -85,6 +85,9 @@ function dsCanLam() {
     if (DBX.mode === 'supabase') { const lan = caiDat('lan_sao_luu', null), bd = caiDat('ngay_dung_web', hn); const n = lan ? Math.floor((Date.now() - new Date(lan).getTime()) / 864e5) : stSoNgay(bd, hn);
       if (n >= 7) dong('png', lan ? `${n} ngày chưa sao lưu` : 'Chưa có bản sao lưu nào', 'Một chạm là tải file .json về máy', `<button class="nut nho" data-act="sao-luu">⤓ Tải</button>`); }
   } catch (e) { }
+  /* dịp lễ trong 3 ngày tới: nhắc chuẩn bị ảnh story */
+  benD = 'day';
+  try { if (typeof leSapToi === 'function') leSapToi(3).forEach(x => dong('den-long', `${x.con === 0 ? 'Hôm nay' : x.con === 1 ? 'Ngày mai' : 'Còn ' + x.con + ' ngày nữa'} là ${esc(x.ten)}`, 'Ảnh story chúc mừng đã có sẵn', `<button class="nut nho chinh" data-act="anh-le" data-id="${x.id}">🎉 Xem ảnh</button>`)); } catch (e) { }
   return ra;
 }
 function khoiCanLam() {

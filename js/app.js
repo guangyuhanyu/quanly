@@ -455,6 +455,7 @@ function moXuatPNG(lopId, mau) {
         <p class="mo nho">Bấm thẳng vào chữ trong ảnh xem trước để sửa hoặc thêm trước khi tải (ví dụ tên tiếng Trung, lời nhắn).</p>
         <button class="nut chinh rong" data-xp="tai">⤓ Tải ảnh PNG</button>
         <button class="nut rong" data-xp="chep">⧉ Sao chép ảnh (dán vào Zalo)</button>
+        <button class="nut rong" data-act="anh-le" style="margin-top:6px">🎉 Ảnh story chúc mừng lễ</button>
         <p class="mo nho" id="xp-tt"></p>
       </aside>
       <div class="xp-xem"><iframe id="xp-khung" title="Xem trước"></iframe></div>
