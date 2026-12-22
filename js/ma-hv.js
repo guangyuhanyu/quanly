@@ -170,7 +170,7 @@ function vMaHv() {
   <section class="the-giay">
     <div class="luoi-form ba form">
       <label class="hai-cot">Mã quản trị <small class="mo">(em gửi riêng – dán 1 lần)</small><input type="password" id="ma-qt" value="${esc(maQT())}" autocomplete="off" placeholder="dán mã quản trị vào đây"></label>
-      <div><button class="nut" data-act="ma-luu-qt">Lưu mã quản trị</button></div>
+      <div class="nhom-nut trai"><button class="nut" data-act="ma-luu-qt">Lưu mã quản trị</button>${maQT() ? '<button class="nut" data-act="ma-copy-qt">📋 Copy mã quản trị</button>' : ''}</div>
     </div>
     <p class="mo nho">Quy tắc: đóng tiền là mở <b>cả quyển</b>; hạn = buổi cuối của phần đã đóng + ${MA_THEM_NGAY} ngày. Lên quyển mới / bảo lưu / nghỉ: quyển cũ còn mở ${MA_THEM_NGAY} ngày rồi tự đóng.
     ${d.luc ? `Lần đồng bộ gần nhất: ${new Date(d.luc).toLocaleString('vi-VN')} · ${d.so || 0} mã.` : 'Chưa đồng bộ lần nào.'}</p>
@@ -188,6 +188,7 @@ const HD_MA = {
   'ma-dong-bo': () => dongBoMa(),
   'ma-nhap': () => moNhapMaCu(),
   'ma-luu-qt': async () => { await luuCaiDat('ma_quan_tri', ($('#ma-qt') || {}).value || ''); toast('Đã lưu mã quản trị ✓'); ve(); },
+  'ma-copy-qt': () => { const v = maQT(); if (!v) return; navigator.clipboard.writeText(v).then(() => toast('Đã copy mã quản trị ✓ – dán vào dòng MA_QUAN_TRI trong Apps Script'), () => { const o = $('#ma-qt'); if (o) { o.type = 'text'; o.focus(); o.select(); } toast('Máy chưa cho copy tự động – mã đang hiện trong ô, Thầy chạm giữ để copy', 'canh'); }); },
   'ma-copy': el => { navigator.clipboard.writeText(el.dataset.v).then(() => toast('Đã copy mã ' + el.dataset.v)); },
   'ma-tin': el => { const L = lopTheoId(Number(el.dataset.lop)); moHop({ tieuDe: '✉️ Tin gửi mã · ' + esc(tenLopIn(L)), rong: true, noiDung: `<textarea class="o-tin" rows="16" readonly>${esc(tinGuiMa(L))}</textarea>`, nut: [{ chu: 'Đóng', bam: () => {} }, { chu: 'Copy tin', kieu: 'chinh', bam: () => { navigator.clipboard.writeText(tinGuiMa(L)); toast('Đã copy ✓'); } }] }); },
 };
