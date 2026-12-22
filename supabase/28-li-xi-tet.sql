@@ -4,6 +4,7 @@
 --  · Từ 23 tháng Chạp (30/01/2027) đến hết tháng Giêng (07/03/2027): học viên chưa mở túi thấy nút "Mở túi gấm".
 --  · Quà giảm % / tặng buổi dùng cho khoá tiếp theo, hạn 3 tháng kể từ ngày mở túi.
 --  · Tính là "đã dùng" khi Thầy lưu khoá mới có lý do giảm chứa "Lì xì Tết" (web quản lý tự điền sẵn).
+--    Lớp nhóm: cả lớp chọn 1 mã tốt nhất → dùng 1 mã là cả nhóm tính đã dùng (thể lệ túi gấm).
 -- Chạy 1 lần: Supabase → SQL Editor → dán file này → Run.
 -- =====================================================================
 create table if not exists li_xi_tet (
@@ -64,10 +65,7 @@ begin
   if hn > han then return null; end if;
   select exists (
     select 1 from khoa_hoc k join lop_hoc_vien y on y.lop_id = k.lop_id and y.hoc_vien_id = v_id
-     where k.created_at >= x.luc and coalesce(k.giam->>'ly_do', '') ilike '%lì xì tết%'
-       and ((select count(*) from lop_hoc_vien z where z.lop_id = k.lop_id) = 1
-            or coalesce(k.giam->>'ly_do', '') ilike '%' || coalesce(nullif(h.ten_goi, ''), h.ho_ten) || '%'
-            or coalesce(k.giam->>'ly_do', '') ilike '%' || h.ho_ten || '%')
+     where k.created_at >= x.luc and coalesce(k.giam->>'ly_do', '') ilike '%lì xì tết%'   -- lớp nhóm: 1 mã dùng cho cả lớp
   ) into da;
   return jsonb_build_object('mo', mo, 'co', true, 'ten', coalesce(nullif(h.ten_goi, ''), h.ho_ten), 'ma_giai', x.ma_giai, 'giai', x.giai,
     'ma_qua', x.ma_qua, 'ngay', (x.luc at time zone 'Asia/Ho_Chi_Minh')::date, 'han', han, 'da_dung', da);

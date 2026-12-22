@@ -84,7 +84,9 @@ const VC_TRAN_TONG = 15;
 const vcTranPt = ly => /túi ẩn/i.test(ly || '') ? Math.max(VC_TRAN_TONG, 20) : VC_TRAN_TONG;
 function vcTinh(goc, pt, them, ly_do) {
   goc = Number(goc) || 0; pt = Math.max(0, Math.min(VC_TRAN, Number(pt) || 0));
-  let giamVc = Math.round(goc * pt / 100), giamThem = vcThem(goc, them), catTran = false;
+  /* lì xì Tết: % tính trên học phí tối đa 3.000.000đ (thể lệ túi gấm) */
+  const goc3 = /lì xì tết/i.test(ly_do || '') && /%/.test(String(them || '')) ? Math.min(goc, 3000000) : goc;
+  let giamVc = Math.round(goc * pt / 100), giamThem = vcThem(goc3, them), catTran = false;
   const tranPt = vcTranPt(ly_do), tran = Math.round(goc * tranPt / 100);
   if (giamVc + giamThem > tran) { catTran = true; giamThem = Math.max(0, tran - giamVc); if (giamVc > tran) giamVc = tran; }
   const con = goc - giamVc - giamThem, thanh = Math.max(0, Math.min(goc, (catTran ? Math.ceil(con / 1000) : Math.floor(con / 1000)) * 1000));   // chạm trần thì làm tròn lên để không giảm quá 15%
@@ -126,23 +128,26 @@ function lxtCua(h) {
   const han = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
   if (homNay() > han) return null;
   const ten = h.ten_goi || h.ho_ten || '', lops = S.lop_hoc_vien.filter(v => v.hoc_vien_id === h.id).map(v => v.lop_id);
-  const daDung = S.khoa_hoc.some(k => lops.includes(k.lop_id) && (k.created_at || '') >= (x.luc || '') && k.giam && /lì xì tết/i.test(k.giam.ly_do || '')
-    && (S.lop_hoc_vien.filter(v => v.lop_id === k.lop_id).length === 1 || (k.giam.ly_do || '').toLowerCase().includes(ten.toLowerCase()) || (k.giam.ly_do || '').toLowerCase().includes((h.ho_ten || '').toLowerCase())));
+  const daDung = S.khoa_hoc.some(k => lops.includes(k.lop_id) && (k.created_at || '') >= (x.luc || '') && k.giam && /lì xì tết/i.test(k.giam.ly_do || ''));   // nhóm: 1 mã cho cả lớp
   return { ...x, han, pt: LXT_PT[x.ma_giai] || 0, daDung };
 }
 function tetGoiY(hvs) {
+  /* thể lệ túi gấm: lớp nhóm chọn 1 mã tốt nhất áp cho cả lớp; tặng 1 buổi = cả lớp học thêm; lì xì tiền là quà riêng */
   const co = hvs.map(h => ({ h, v: lxtCua(h) })).filter(o => o.v && !o.v.daDung && (o.v.pt || o.v.ma_giai === '1B'));
   if (!co.length) return null;
-  const n = Math.max(1, hvs.length), giam = co.filter(o => o.v.pt);
-  const pt = Math.round(giam.reduce((a, o) => a + o.v.pt, 0) / n * 100) / 100;
-  return { pt, them: pt ? String(pt).replace('.', ',') + '%' : '', ly_do: giam.length ? 'Lì xì Tết ' + giam.map(o => `${o.h.ten_goi || o.h.ho_ten} ${o.v.pt}%${o.v.ma_giai === 'AN' ? ' (Túi ẩn)' : ''}`).join(', ') : '',
-    chu: co.map(o => `🧧 ${esc(o.h.ten_goi || o.h.ho_ten)} có quà Tết: ${esc(o.v.giai || '')}${o.v.pt && n > 1 ? ` (trừ phần của bạn ấy = ${String(Math.round(o.v.pt / n * 100) / 100).replace('.', ',')}% tổng học phí)` : ''}${o.v.ma_giai === '1B' ? ' – nhớ cộng thêm 1 buổi vào khoá' : ''} · mã ${esc(o.v.ma_qua || '')} · hạn ${ngayVN(o.v.han)}`).join('<br>') };
+  const tot = co.filter(o => o.v.pt).sort((x, y) => y.v.pt - x.v.pt)[0], buoi = co.find(o => o.v.ma_giai === '1B');
+  return { tet: true, pt: tot ? tot.v.pt : 0, them: tot ? tot.v.pt + '%' : '', ly_do: tot ? `Lì xì Tết ${tot.h.ten_goi || tot.h.ho_ten} ${tot.v.pt}%${tot.v.ma_giai === 'AN' ? ' (Túi ẩn)' : ''} · mã ${tot.v.ma_qua || ''}` : '',
+    chu: co.map(o => `🧧 ${esc(o.h.ten_goi || o.h.ho_ten)} có quà Tết: ${esc(o.v.giai || '')} · mã ${esc(o.v.ma_qua || '')} · hạn ${ngayVN(o.v.han)}`).join('<br>')
+      + (tot ? `<br><span class="mo">Áp ${tot.v.pt}% cho ${hvs.length > 1 ? 'cả lớp (thể lệ: nhóm chọn 1 mã tốt nhất)' : 'khoá này'}, tính trên học phí tối đa 3.000.000đ.</span>` : '')
+      + (buoi ? `<br><span class="mo">Nhớ cộng thêm 1 buổi vào khoá${hvs.length > 1 ? ' (cả lớp cùng học thêm)' : ''}.</span>` : '') };
 }
 /* gộp gợi ý sinh nhật + lì xì Tết vào ô "Giảm thêm" */
 function uuDaiGoiY(hvs) {
-  const a = [snGoiY(hvs), tetGoiY(hvs)].filter(Boolean); if (!a.length) return null;
-  const pt = Math.round(a.reduce((s, x) => s + (x.pt || 0), 0) * 100) / 100;
-  return { them: pt ? String(pt).replace('.', ',') + '%' : '', ly_do: a.map(x => x.ly_do).filter(Boolean).join(' + '), chu: a.map(x => x.chu).join('<br>') };
+  /* thể lệ Tết: không áp dụng cùng chương trình khác → có quà Tết thì điền quà Tết, sinh nhật chỉ nhắc để Thầy chọn */
+  const sn = snGoiY(hvs), tet = tetGoiY(hvs);
+  if (tet && tet.pt) return { them: tet.them, ly_do: tet.ly_do, chu: tet.chu + (sn ? '<br>' + sn.chu + '<br><span class="mo">Quà Tết không cộng cùng quà sinh nhật – Thầy chọn 1 trong 2.</span>' : '') };
+  if (tet && sn) return { them: sn.them, ly_do: sn.ly_do, chu: tet.chu + '<br>' + sn.chu };
+  return sn || tet;
 }
 /* ô nhập voucher dùng chung (xuất PNG, tạo khoá mới). Ô có cả name="vc_*" để form đọc được */
 function oVoucher(hvs, chon, gia) {
