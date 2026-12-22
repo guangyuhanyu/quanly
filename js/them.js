@@ -63,7 +63,7 @@ function moChucSN(hid) {
   const n = sinhNhatSap(h);
   moHop({
     tieuDe: `🎂 Lời chúc sinh nhật · ${esc(h.ten_goi || h.ho_ten)}`,
-    noiDung: `<p class="mo nho">${n === 0 ? 'Sinh nhật hôm nay' : `Sinh nhật ngày ${ngayNgan(h.ngay_sinh)} (còn ${n} ngày)`}${h.sdt ? ' · Zalo ' + esc(h.sdt) : ''}</p>
+    noiDung: `<p class="mo nho">${n === 0 ? 'Sinh nhật hôm nay' : `Sinh nhật ngày ${ngayNgan(h.ngay_sinh)} (còn ${n} ngày)`}${h.sdt ? ' · Zalo ' + esc(h.sdt) : ''}</p>${typeof snVoucher === 'function' && snVoucher(h) && !snVoucher(h).daDung ? `<p class="mo nho">🎁 Học viên có quà sinh nhật giảm ${snVoucher(h).pt}% khoá tiếp theo (hạn ${ngayVN(snVoucher(h).han)}). Học viên sẽ thấy thiệp trên trang Lớp của tôi; khi gia hạn khoá, web tự điền sẵn phần giảm.</p>` : ''}
       <div class="nhom-nut"><div class="phan-doan"><button data-l="vi">Tiếng Việt</button><button data-l="zh">中文</button></div><button class="nut nho" data-doi>↻ Mẫu khác</button></div>
       <textarea class="o-tin" rows="6"></textarea>`,
     nut: [

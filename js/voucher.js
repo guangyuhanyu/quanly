@@ -78,19 +78,49 @@ function vcThem(goc, them) {
   const m = /([\d.,]+)\s*%/.exec(s); if (m) return Math.round(goc * parseFloat(m[1].replace(',', '.')) / 100);
   return Number(s.replace(/[^\d]/g, '')) || 0;
 }
+/* tổng mọi ưu đãi (voucher + giảm thêm: học lại, sinh nhật, giới thiệu…) không quá VC_TRAN_TONG % học phí gốc */
+const VC_TRAN_TONG = 15;
 function vcTinh(goc, pt, them) {
   goc = Number(goc) || 0; pt = Math.max(0, Math.min(VC_TRAN, Number(pt) || 0));
-  const giamVc = Math.round(goc * pt / 100), giamThem = vcThem(goc, them);
-  const thanh = Math.max(0, Math.floor((goc - giamVc - giamThem) / 1000) * 1000);
-  return { goc, pt, giamVc, giamThem, giam: goc - thanh, thanh };
+  let giamVc = Math.round(goc * pt / 100), giamThem = vcThem(goc, them), catTran = false;
+  const tran = Math.round(goc * VC_TRAN_TONG / 100);
+  if (giamVc + giamThem > tran) { catTran = true; giamThem = Math.max(0, tran - giamVc); if (giamVc > tran) giamVc = tran; }
+  const con = goc - giamVc - giamThem, thanh = Math.max(0, Math.min(goc, (catTran ? Math.ceil(con / 1000) : Math.floor(con / 1000)) * 1000));   // chạm trần thì làm tròn lên để không giảm quá 15%
+  return { goc, pt, giamVc, giamThem, giam: goc - thanh, thanh, catTran };
+}
+
+/* ---------- quà sinh nhật (bản 10.29): giảm 5% khoá tiếp theo, hạn 3 tháng từ ngày sinh nhật ---------- */
+const SN_PT = 5, SN_THANG = 3;
+function snVoucher(h) {
+  if (!h || !h.ngay_sinh) return null;
+  const hn = homNay(), [, m, d] = h.ngay_sinh.split('-').map(Number), y0 = Number(hn.slice(0, 4));
+  const ngaySN = y => { const cuoi = new Date(y, m, 0).getDate(); return `${y}-${String(m).padStart(2, '0')}-${String(Math.min(d, cuoi)).padStart(2, '0')}`; };
+  let sn = ngaySN(y0); if (sn > hn) sn = ngaySN(y0 - 1);
+  const t = s2d(sn); t.setMonth(t.getMonth() + SN_THANG); const han = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+  if (hn > han) return null;
+  const ten = h.ten_goi || h.ho_ten || '', lops = S.lop_hoc_vien.filter(x => x.hoc_vien_id === h.id).map(x => x.lop_id);
+  const daDung = S.khoa_hoc.some(k => lops.includes(k.lop_id) && (k.created_at || '').slice(0, 10) >= sn && k.giam && /sinh nhật/i.test(k.giam.ly_do || '')
+    && (S.lop_hoc_vien.filter(x => x.lop_id === k.lop_id).length === 1 || (k.giam.ly_do || '').toLowerCase().includes(ten.toLowerCase()) || (k.giam.ly_do || '').toLowerCase().includes((h.ho_ten || '').toLowerCase())));
+  return { sn, han, pt: SN_PT, daDung };
+}
+/* gợi ý điền sẵn "Giảm thêm" cho các bạn còn quà sinh nhật (lớp nhóm: chỉ trừ phần học phí của bạn đó) */
+function snGoiY(hvs) {
+  const co = hvs.filter(h => { const v = snVoucher(h); return v && !v.daDung; });
+  if (!co.length) return null;
+  const n = Math.max(1, hvs.length), pt = Math.round(co.length * SN_PT / n * 100) / 100;
+  return { pt, them: String(pt).replace('.', ',') + '%', ly_do: 'Quà sinh nhật ' + co.map(h => h.ten_goi || h.ho_ten).join(', '),
+    chu: co.map(h => `🎂 ${esc(h.ten_goi || h.ho_ten)} có quà sinh nhật ${SN_PT}%${n > 1 ? ` (trừ phần của bạn ấy = ${String(Math.round(SN_PT / n * 100) / 100).replace('.', ',')}% tổng học phí)` : ''} · hạn ${ngayVN(snVoucher(h).han)}`).join('<br>') };
 }
 /* ô nhập voucher dùng chung (xuất PNG, tạo khoá mới). Ô có cả name="vc_*" để form đọc được */
 function oVoucher(hvs, chon, gia) {
   if (!VC_PNG) return '';
   const co = hvs.filter(h => vcCon(h.id).length);
   const h0 = hvs.find(h => h.id === chon) || co[0] || hvs[0] || {};
-  const g = gia || {};
+  let g = gia || {};
+  const sn = snGoiY(hvs);
+  if (sn && !g.them && !g.ly_do) g = { ...g, them: sn.them, ly_do: sn.ly_do };
   return `<fieldset class="vc-o ca-dong" data-hv="${h0.id || ''}"><legend>🎁 Voucher & ưu đãi</legend>
+    ${sn ? `<p class="mo nho" style="margin:0 0 6px">${sn.chu}<br><span class="mo">Đã điền sẵn vào “Giảm thêm”. Không muốn dùng lần này thì xoá ô đó.</span></p>` : ''}
     ${VC_BAT && hvs.length > 1 ? `<label>Voucher của<select data-vc-in="hv" name="vc_hv" data-chuoi>${hvs.map(h => `<option value="${h.id}" ${h.id === h0.id ? 'selected' : ''}>${esc(h.ten_goi || h.ho_ten)}${vcTong(h.id) ? ` · ${vcTong(h.id)}%` : ''}</option>`).join('')}</select></label>` : `<input type="hidden" name="vc_hv" value="${h0.id || ''}">`}
     <label>Voucher học tập (%)<input data-vc-in="pt" name="vc_pt" data-chuoi inputmode="decimal" value="${g.pt != null ? g.pt : vcTong(h0.id) || ''}" placeholder="0"></label>
     ${VC_BAT ? `<p class="mo nho vc-ds">${vcDsChu(h0.id)}</p>` : ''}
@@ -102,7 +132,7 @@ const vcDoc = fs => ({ hv: Number((fs.querySelector('[data-vc-in=hv]') || fs.que
 /* cập nhật dòng kết quả "Học phí sau giảm" */
 function vcCapNhat(fs, goc) {
   if (!fs) return null; const d = vcDoc(fs), r = vcTinh(goc, d.pt, d.them), kq = fs.querySelector('[data-vc-kq]');
-  if (kq) kq.innerHTML = !goc ? '' : r.giam ? `Học phí sau giảm: <b>${tien(r.thanh)}</b> <span class="mo">(gốc ${tien(r.goc)} − ${tien(r.giam)})</span>` : `<span class="mo">Không giảm · ${tien(r.goc)}</span>`;
+  if (kq) kq.innerHTML = !goc ? '' : r.giam ? `Học phí sau giảm: <b>${tien(r.thanh)}</b> <span class="mo">(gốc ${tien(r.goc)} − ${tien(r.giam)})</span>${r.catTran ? `<br><span class="canh-bao">Tổng ưu đãi vượt ${VC_TRAN_TONG}% nên chỉ giảm tối đa ${VC_TRAN_TONG}%</span>` : ''}` : `<span class="mo">Không giảm · ${tien(r.goc)}</span>`;
   return r;
 }
 document.addEventListener('input', e => {
