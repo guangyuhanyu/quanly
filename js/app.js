@@ -456,6 +456,7 @@ function moXuatPNG(lopId, mau) {
         <button class="nut chinh rong" data-xp="tai">⤓ Tải ảnh PNG</button>
         <button class="nut rong" data-xp="chep">⧉ Sao chép ảnh (dán vào Zalo)</button>
         <button class="nut rong" data-act="anh-le" style="margin-top:6px">🎉 Ảnh story chúc mừng lễ</button>
+        <button class="nut rong" data-act="chu-han" style="margin-top:6px">字 Story Chữ Hán mỗi tuần</button>
         <p class="mo nho" id="xp-tt"></p>
       </aside>
       <div class="xp-xem"><iframe id="xp-khung" title="Xem trước"></iframe></div>

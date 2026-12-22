@@ -88,6 +88,8 @@ function dsCanLam() {
   /* dịp lễ trong 3 ngày tới: nhắc chuẩn bị ảnh story */
   benD = 'day';
   try { if (typeof leSapToi === 'function') leSapToi(3).forEach(x => dong('den-long', `${x.con === 0 ? 'Hôm nay' : x.con === 1 ? 'Ngày mai' : 'Còn ' + x.con + ' ngày nữa'} là ${esc(x.ten)}`, 'Ảnh story chúc mừng đã có sẵn', `<button class="nut nho chinh" data-act="anh-le" data-id="${x.id}">🎉 Xem ảnh</button>`)); } catch (e) { }
+  /* story Chữ Hán mỗi tuần: tối Chủ nhật (nhắc tới hết thứ Hai nếu chưa đăng) */
+  try { if (typeof chCanNhac === 'function') { const x = chCanNhac(); if (x) dong('png', `${x.homNay ? 'Tối nay' : 'Hôm qua chưa'} đăng story Chữ Hán mỗi tuần: ${esc(x.chu)}`, 'Đăng xong bấm “Đã đăng” để tuần sau nhắc chữ tiếp theo', `<button class="nut nho chinh" data-act="chu-han" data-id="${x.id}">字 Xem ảnh</button>`); } } catch (e) { }
   return ra;
 }
 function khoiCanLam() {
