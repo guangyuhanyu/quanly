@@ -9,7 +9,7 @@ const CHU_HAN = [
   ['06-jia', '家'], ['07-ming', '明'], ['08-jiong', '囧'], ['09-pingpang', '乒乓'], ['10-aotu', '凹凸'],
   ['11-chen', '尘'], ['12-bi', '笔'], ['13-wang', '网'],
 ].map(([id, chu]) => ({ id: 'chu-han-' + id, chu }));
-const CHU_HAN_V = '10.39';
+const CHU_HAN_V = '10.40';
 const chDaDang = () => { const v = caiDat('chu_han_da_dang', null) || {}; return { ds: v.ds || [], lan: v.lan || '' }; };
 const chTiep = () => CHU_HAN.find(x => !chDaDang().ds.includes(x.id));
 /* Chủ nhật đầu tuần (theo tuần Thứ Hai → Chủ nhật, nhắc từ Chủ nhật tới hết thứ Hai) */
