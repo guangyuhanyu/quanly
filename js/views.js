@@ -313,8 +313,9 @@ function moBuoi({ id, ngay, gio, lopId, dat } = {}) {
   const { nen } = moHop({
     tieuDe: b ? `Buổi học ${b.ma}` : 'Đặt buổi học',
     noiDung: `<div class="form luoi-form">
-      <label class="ca-dong">Lớp<select name="lop_id" ${b ? 'disabled' : ''}>${luaChonLop(L0 && L0.id)}</select></label>
+      <label class="ca-dong">Lớp<select name="lop_id" ${b ? 'disabled' : ''}>${luaChonLop(L0 && L0.id).replace('</option>', '</option>' + (b ? '' : '<option value="thu">🧪 Học thử (người mới, chưa có lớp)</option>'))}</select></label>
       <div class="ca-dong thong-tin-khoa" id="tt-khoa"></div>
+      <div class="ca-dong luoi-form ht-o" hidden><label>Người học thử <small class="mo">(không bắt buộc)</small><input name="ht_ten" placeholder="VD: chị Mai"></label><label>Phí buổi học thử<input data-so name="ht_phi" placeholder="VD: 150k"></label></div>
       <label>Ngày<input type="date" name="ngay" value="${esc(v.ngay)}" required></label>
       <label>Giờ bắt đầu<input type="time" name="gio_bat_dau" value="${esc(v.gio_bat_dau || '')}" step="300"></label>
       <label>Thời lượng (phút)<input type="number" name="thoi_luong_phut" value="${v.thoi_luong_phut || 90}" min="15" step="15"></label>
@@ -334,7 +335,18 @@ function moBuoi({ id, ngay, gio, lopId, dat } = {}) {
       ...(b ? [{ chu: 'Xoá buổi', kieu: 'nguy', trai: true, bam: async () => { if (!(await hoi('Xoá hẳn buổi học này?', 'Xoá', 'nguy'))) return false; await xoa('buoi_hoc', b.id); toast('Đã xoá buổi học'); ve(); } }] : [{ chu: '🏮 Set ngày off', trai: true, bam: n => { const d = $('[name=ngay]', n).value; setTimeout(() => moNgayOff(d), 60); } }]),
       { chu: 'Huỷ', bam: () => {} },
       { chu: 'Lưu', kieu: 'chinh', bam: async (n) => {
-        const f = docForm(n); const lop_id = b ? b.lop_id : Number(f.lop_id);
+        const f = docForm(n);
+        /* học thử: dùng chung 1 lớp ẩn "Học thử"; mỗi lần đặt tạo 1 khoá nhỏ mang phí buổi thử để tính doanh thu và nhắc thu tiền */
+        let khoaThu = null;
+        if (!b && f.lop_id === 'thu') {
+          let Lt = S.lop.find(x => x.loai === 'thu');
+          if (!Lt) Lt = await luu('lop', { ten: 'Học thử', loai: 'thu', mau: '#C8A33A', dang_hoat_dong: false, ghi_chu: 'Lớp ẩn dùng để xếp lịch học thử' });
+          const soLan = Math.max(1, Math.min(30, f.lap || 1)), phi = soO(f.ht_phi);
+          khoaThu = await luu('khoa_hoc', { lop_id: Lt.id, ngay_bat_dau: f.ngay, so_buoi: soLan, thoi_luong_phut: f.thoi_luong_phut || 90, hoc_phi: phi, da_gui_thong_tin: true, ghi_chu: 'Học thử' + (f.ht_ten ? ' · ' + f.ht_ten : '') });
+          f.lop_id = String(Lt.id);
+          if (f.ht_ten) f.ghi_chu = ['Học thử: ' + f.ht_ten, f.ghi_chu].filter(Boolean).join(' · ');
+        }
+        const lop_id = b ? b.lop_id : Number(f.lop_id);
         if (!lop_id) { toast('Thầy chọn lớp giúp em', 'loi'); return false; }
         if (!f.ngay) { toast('Thiếu ngày học', 'loi'); return false; }
         const row = { ngay: f.ngay, gio_bat_dau: f.gio_bat_dau, thoi_luong_phut: f.thoi_luong_phut || 90, trang_thai: f.trang_thai, tinh_phi: f.trang_thai === 'da_day' ? f.tinh_phi : true, noi_dung: f.noi_dung, ghi_chu: f.ghi_chu };
@@ -355,7 +367,7 @@ function moBuoi({ id, ngay, gio, lopId, dat } = {}) {
           for (let i = 0; daDat < lap && i < lap + 20; i++) {
             const ng = congNgay(row.ngay, 7 * i);
             if (i > 0 && ngayOff(ng)) { boOff.push(ngayNgan(ng)); continue; }
-            const k = khoaHienTai(lop_id);
+            const k = khoaThu || khoaHienTai(lop_id);
             await luu('buoi_hoc', { ...row, lop_id, khoa_id: k ? k.id : null, ngay: ng }); daDat++;
           }
           if (boOff.length) setTimeout(() => toast(`Đã né ngày off: ${boOff.join(', ')}`), 900);
@@ -372,6 +384,8 @@ function moBuoi({ id, ngay, gio, lopId, dat } = {}) {
     ],
     khiMo: (n) => {
       const cap = () => {
+        const thu = !b && ($('[name=lop_id]', n) || {}).value === 'thu', ht = $('.ht-o', n); if (ht) ht.hidden = !thu;
+        if (thu) { $('#tt-khoa', n).innerHTML = '<p class="mo">Buổi học thử: không cần tạo lớp hay học viên. Nhập phí để web tính doanh thu và nhắc thu tiền.</p>'; return; }
         const lid = b ? b.lop_id : Number($('[name=lop_id]', n).value);
         const k = lid ? (b ? khoaTheoId(b.khoa_id) : khoaHienTai(lid)) : null;
         const box = $('#tt-khoa', n);
