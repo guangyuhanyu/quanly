@@ -32,9 +32,23 @@ function dkHoSo(d, r) {
     d.lichRanh ? `Lịch rảnh: ${d.lichRanh}` : '', d.ghiChuLich ? `Ghi chú lịch: ${d.ghiChuLich}` : '', d.loiNhan ? `Lời nhắn: ${d.loiNhan}` : ''].filter(Boolean);
   return { ho_ten: tenHoc, ten_goi: tenGoi, sdt: String(d.zalo || '').trim(), email: String(d.gmail || '').trim().toLowerCase() || null, ngon_ngu: 'vi', muc_tieu: d.mucTieu || null, ghi_chu: dong.join('\n') };
 }
+const dkTen = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/^(chi|anh|co|chu|em|ban)\s+/i, '').trim().toLowerCase();
 function dkTrung(d) {
   const mail = String(d.gmail || '').trim().toLowerCase(), z = dkSo9(d.zalo);
-  return (S.hoc_vien || []).find(h => (mail && h.email && String(h.email).trim().toLowerCase() === mail) || (z.length >= 9 && dkSo9(h.sdt) === z)) || null;
+  const theoLienHe = (S.hoc_vien || []).find(h => (mail && h.email && String(h.email).trim().toLowerCase() === mail) || (z.length >= 9 && dkSo9(h.sdt) === z));
+  if (theoLienHe) return theoLienHe;
+  /* học viên Thầy tạo tay trước, chưa có số/Gmail → khớp theo tên (chỉ khi đúng 1 người trùng tên) */
+  const tuHoc = !d.nguoiHoc || d.nguoiHoc === 'Bản thân', ten = dkTen(tuHoc ? d.ten : (d.tenNguoiHoc || d.ten));
+  const ds = ten ? (S.hoc_vien || []).filter(h => (!h.sdt || !h.email) && (dkTen(h.ho_ten) === ten || dkTen(h.ten_goi) === ten)) : [];
+  return ds.length === 1 ? ds[0] : null;
+}
+/* gắn đơn vào học viên có sẵn: điền thêm số Zalo / Gmail còn thiếu (không ghi đè thông tin đã có) */
+async function dkBoSung(h, d) {
+  const patch = {}, z = String(d.zalo || '').trim(), m = String(d.gmail || '').trim().toLowerCase();
+  if (!h.sdt && z) patch.sdt = z;
+  if (!h.email && m) patch.email = m;
+  if (Object.keys(patch).length) await luu('hoc_vien', patch, h.id);
+  return Object.keys(patch);
 }
 async function dkCapNhat(id, patch) {
   const { error } = await DBX.sb.from('dang_ky').update(patch).eq('id', id);
@@ -89,7 +103,7 @@ HD_THEM.push({
   },
   'dk-gan': async el => {
     const r = dkTim(el.dataset.id), h = (S.hoc_vien || []).find(x => String(x.id) === el.dataset.hv); if (!r || !h) return;
-    try { await dkCapNhat(r.id, { trang_thai: 'da_hoc', hoc_vien_id: h.id }); toast(`Đã gắn đơn vào ${h.ten_goi || h.ho_ten} ✓`); ve(); } catch (e) { baoLoi(e); }
+    try { const them = await dkBoSung(h, r.du_lieu || {}); await dkCapNhat(r.id, { trang_thai: 'da_hoc', hoc_vien_id: h.id }); toast(`Đã gắn đơn vào ${h.ten_goi || h.ho_ten}${them.length ? ' · đã điền ' + them.map(k => k === 'sdt' ? 'số Zalo' : 'Gmail').join(' + ') : ''} ✓`); ve(); } catch (e) { baoLoi(e); }
   },
   'dk-xoa': async el => {
     const r = dkTim(el.dataset.id); if (!r) return;
