@@ -901,6 +901,7 @@ function vTaiChinh() {
     <div class="nhom-nut">
       <div class="phan-doan">${[['ngay', 'Ngày'], ['tuan', 'Tuần'], ['thang', 'Tháng'], ['nam', 'Năm']].map(([v, c]) => `<button data-act="tc-ky" data-v="${v}" class="${TC.ky === v ? 'on' : ''}">${c}</button>`).join('')}</div>
       <button class="nut" data-act="tc-lui">‹</button><button class="nut" data-act="tc-nay">Hiện tại</button><button class="nut" data-act="tc-toi">›</button>
+      <button class="nut" data-act="thue-mo" title="Tổng doanh thu theo tháng, quý, năm và sổ doanh thu để khai thuế">🧾 Doanh thu khai thuế</button>
       <button class="nut chinh" data-act="tong-ket" data-thang="${TC.moc.slice(0, 7)}">${ICON.lich} Tổng kết tháng</button>
     </div></header>
   <div class="o-so">
