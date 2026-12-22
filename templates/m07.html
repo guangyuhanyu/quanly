@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<link rel="stylesheet" href="font/font.css?v=8.7">
+<style>
+:root{--xx:#425961;--kem:#F9F3E3;--kem2:#EBE6D0;--kim:#C8A33A;--trien:#8E2C22;--cs:#CF3D2F;--nau:#5E1F0B;--vien:#D6C997;--muc:#0D0E05;--lam:#49717E;--phu:#5D6F73}
+*{box-sizing:border-box;margin:0}
+body{margin:0;background:#e9e4d6}
+.sheet{width:1080px;background:var(--kem);font:400 25px/1.5 'Be Vietnam Pro',sans-serif;color:var(--muc)}
+.dau{position:relative;background:var(--xx);color:#fff;padding:56px 64px 60px;overflow:hidden}
+.dau .logo{height:66px;display:block}
+.dau .hac{position:absolute;right:-6px;top:6px;height:330px;opacity:.95}
+.dau .may1{position:absolute;right:300px;top:40px;width:150px;opacity:.85}
+.dau .may2{position:absolute;left:520px;bottom:26px;width:120px;opacity:.7}
+.dau .zh{font:700 40px 'Noto Serif SC',serif;color:var(--kim);letter-spacing:.3em;margin-top:44px}
+.dau h1{font:700 64px/1.15 'Lora',serif;margin-top:8px;max-width:760px}
+.dau p{font-size:26px;opacity:.9;margin-top:14px;max-width:700px}
+.than{position:relative;padding:58px 56px 40px}
+.goc{position:absolute;width:70px}
+.goc.tl{left:18px;top:18px}.goc.tr{right:18px;top:18px}.goc.bl{left:18px;bottom:18px}.goc.br{right:18px;bottom:18px}
+.buoc{position:relative;background:#FFFDF6;border:1.5px solid var(--vien);border-radius:26px;padding:34px 38px 32px 128px;margin-bottom:30px}
+.so{position:absolute;left:34px;top:32px;width:68px;height:68px;border-radius:50%;background:var(--cs);color:#fff;font:700 36px/68px 'Lora',serif;text-align:center}
+.buoc h2{font:700 38px/1.2 'Lora',serif;color:var(--nau)}
+.buoc h2 span{font:600 26px 'Noto Serif SC',serif;color:var(--lam);margin-left:12px;letter-spacing:.05em}
+.buoc .mo{color:var(--phu);margin-top:6px}
+ul{padding:0;margin-top:14px;list-style:none}
+li{position:relative;padding-left:30px;margin:8px 0}
+li::before{content:"";position:absolute;left:4px;top:15px;width:11px;height:11px;border-radius:2px;background:var(--trien);transform:rotate(45deg)}
+b{font-weight:700;color:var(--nau)}
+.url{display:inline-block;font:600 24px 'Be Vietnam Pro';color:var(--lam);background:#EEF3F4;border:1px solid #C9D7DA;border-radius:10px;padding:2px 12px}
+.chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.chip{background:var(--kem2);border:1px solid var(--vien);border-radius:99px;padding:6px 18px;font-size:22px;font-weight:600;color:var(--xx)}
+.chip.on{background:var(--xx);color:#fff;border-color:var(--xx)}
+.o-ma{display:flex;gap:12px;margin-top:16px;align-items:center}
+.o-ma .nhap{flex:0 0 300px;border:2px solid var(--vien);background:#fff;border-radius:14px;padding:10px 18px;font:600 26px 'Be Vietnam Pro';color:#9aa6a9;letter-spacing:.14em}
+.nut{display:inline-block;background:var(--cs);color:#fff;border-radius:14px;padding:11px 24px;font:700 24px 'Be Vietnam Pro'}
+.nut.xx{background:var(--xx)}
+.luoi{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.luoi div{background:var(--kem);border:1px solid var(--vien);border-radius:16px;padding:14px 18px;font-size:22px;line-height:1.4}
+.luoi div b{display:block;font:700 25px 'Lora',serif}
+.ghi{margin-top:16px;padding:14px 18px;border-left:5px solid var(--kim);background:#FBF6E8;border-radius:0 14px 14px 0;font-size:23px}
+.o-ma .nhan{font-size:22px;color:var(--phu)}
+.o-ma .ma{font:700 34px 'Be Vietnam Pro';letter-spacing:.12em;color:var(--cs);background:#fff;border:2px dashed var(--cs);border-radius:14px;padding:4px 18px}
+.o-ma .lk{font-size:20px;color:var(--lam)}
+[contenteditable]{outline:none}
+.song{display:block;width:420px;margin:6px auto 0;opacity:.9}
+.chan{background:var(--xx);color:#fff;padding:40px 64px 44px;display:flex;align-items:center;gap:30px}
+.chan img{width:118px}
+.chan .t{flex:1}
+.chan .k{font:italic 36px 'Lora',serif;color:var(--kim)}
+.chan .l{font-size:25px;margin-top:6px;opacity:.95}
+</style></head><body>
+<div class="sheet">
+<header class="dau">
+  <img class="logo" src="anh/hd-logo.webp" alt="Guangyu Hanyu">
+  <img class="may1" src="anh/hd-may1.webp" alt=""><img class="may2" src="anh/hd-may2.webp" alt="">
+  <img class="hac" src="anh/hd-hac.webp" alt="">
+  <div class="zh">学习指南</div>
+  <h1>Hướng dẫn học cùng Guangyu Hanyu</h1>
+  <p id="chao" contenteditable>Dành cho học viên mới · đọc trước buổi học đầu tiên để mọi thứ suôn sẻ.</p>
+</header>
+<main class="than">
+  <img class="goc tl" src="anh/hd-goc-tl.webp" alt=""><img class="goc tr" src="anh/hd-goc-tr.webp" alt="">
+  <img class="goc bl" src="anh/hd-goc-bl.webp" alt=""><img class="goc br" src="anh/hd-goc-br.webp" alt="">
+
+  <section class="buoc"><div class="so">1</div>
+    <h2>Trang web của Thầy<span>网站</span></h2>
+    <p class="mo">Mọi thứ của lớp đều ở một địa chỉ: <span class="url">guangyuhanyu.github.io</span></p>
+    <div class="luoi">
+      <div><b>Nhập môn</b>Phát âm pinyin, bảng phiên âm, chữ Hán, cách gõ tiếng Trung.</div>
+      <div><b>Giáo trình</b>Bài giảng Giao tiếp (Quyển 1–5) và HSK 3.0 (cấp 1–4).</div>
+      <div><b>Ôn luyện</b>Câu hỏi ôn tập theo từng cấp Giao tiếp và HSK, làm mọi lúc.</div>
+      <div><b>Lớp của tôi</b>Trang riêng của lớp: lịch học, bài tập, tài liệu, học phí.</div>
+    </div>
+  </section>
+
+  <section class="buoc"><div class="so">2</div>
+    <h2>Vào “Lớp của tôi”<span>我的班级</span></h2>
+    <ul>
+      <li>Trên trang web, bấm nút <b>Lớp của tôi</b> ở góc trên.</li>
+      <li>Nhập <b>mã lớp</b> Thầy gửi qua Zalo rồi bấm vào lớp. Lớp nhóm thì chọn đúng tên của mình.</li>
+      <li>Lần sau trang tự nhớ, không cần nhập lại.</li>
+    </ul>
+    <div class="o-ma" id="o-ma" style="display:none"><span class="nhan">Mã lớp</span><span class="ma" id="ma-lop" contenteditable></span><span class="lk" id="link-lop"></span></div>
+    <div class="chips"><span class="chip on">Tổng quan</span><span class="chip">Lịch học</span><span class="chip">Bài tập</span><span class="chip">Tài liệu</span><span class="chip">Hồ sơ</span></div>
+    <div class="ghi">Vào mục <b>Hồ sơ</b> điền số điện thoại, Gmail và ngày sinh để nhận thông báo sửa bài và quà sinh nhật.</div>
+  </section>
+
+  <section class="buoc"><div class="so">3</div>
+    <h2>Bài giảng và tài liệu<span>课件 · 资料</span></h2>
+    <ul>
+      <li>Mở bài giảng từ <b>Lớp của tôi</b> hoặc chọn giáo trình trên trang web.</li>
+      <li>Lần đầu, nhập <b>mã học viên 8 chữ số</b> Thầy gửi riêng rồi bấm <b>Mở khóa</b>. Bài được mở dần theo tiến độ lớp.</li>
+    </ul>
+    <div class="o-ma"><span class="nhap">XXXXXXXX</span><span class="nut xx">Mở khóa</span></div>
+    <ul>
+      <li>Giáo trình PDF, file nghe và tài liệu ôn tập nằm ở mục <b>Tài liệu</b>. Bấm để xem hoặc tải về.</li>
+    </ul>
+  </section>
+
+  <section class="buoc"><div class="so">4</div>
+    <h2>Làm và nộp bài tập về nhà<span>作业</span></h2>
+    <ul>
+      <li>Xem bài tập của từng buổi ở mục <b>Bài tập</b>.</li>
+      <li>Làm bài luyện tập trên web, xong bấm <b>Nộp bài</b> ở cuối trang. Kết quả tự gửi về cho Thầy.</li>
+      <li>Thầy sửa xong sẽ có nhận xét trong <b>Lớp của tôi</b> và thư báo qua Gmail.</li>
+      <li>Từ làm sai được gom vào <b>Sổ từ cần ôn</b> để luyện lại mỗi ngày.</li>
+    </ul>
+    <div class="o-ma"><span class="nut">Nộp bài</span><span class="mo" style="font-size:22px">ở cuối mỗi bài luyện tập</span></div>
+  </section>
+
+  <section class="buoc"><div class="so">5</div>
+    <h2>Học trên Zoom<span>上课</span></h2>
+    <ul>
+      <li>Link phòng học Thầy gửi qua Zalo vào đầu mỗi buổi, bấm vào là vào lớp.</li>
+      <li>Nên dùng tai nghe có mic, chuẩn bị sổ, bút và giáo trình.</li>
+      <li>Cần nghỉ hoặc đổi lịch, nhắn Thầy trước ít nhất 4 tiếng.</li>
+    </ul>
+  </section>
+  <img class="song" src="anh/hd-song.webp" alt="">
+</main>
+<footer class="chan">
+  <img src="anh/hd-dau.webp" alt="">
+  <div class="t"><div class="k">Guangyu Laoshi</div>
+    <div class="l">Zalo 0358 840 411 · guangyuhanyu@gmail.com</div>
+    <div class="l">guangyuhanyu.github.io</div></div>
+</footer>
+</div>
+<script src="../vendor/modern-screenshot.js?v=7.1"></script>
+<script src="chup.js?v=10.36"></script>
+<script>window.GY_RONG=1080;
+function dien(d){d=d||{};var b=document.getElementById("o-ma");if(d.ma){b.style.display="";document.getElementById("ma-lop").textContent=d.ma;document.getElementById("link-lop").textContent=d.dia_chi||"";}else b.style.display="none";var t=document.getElementById("chao");t.textContent=d.chao||"Dành cho học viên mới · đọc trước buổi học đầu tiên để mọi thứ suôn sẻ.";}
+</script>
+</body></html>

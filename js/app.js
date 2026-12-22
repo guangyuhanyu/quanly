@@ -337,11 +337,16 @@ const MAU_PNG = [
   { id: '04', ten: 'Thông báo', file: 'thong-bao' },
   { id: '05', ten: 'Giấy chứng nhận', file: 'chung-nhan' },
   { id: '06', ten: 'Bảng học phí', file: 'bang-hoc-phi' },
+  { id: '07', ten: 'Hướng dẫn học viên mới', file: 'huong-dan-hoc-vien' },
 ];
 const thuNgayZh = ymd => ymd ? `${ngayZh(ymd)}（星期${'日一二三四五六'[s2d(ymd).getDay()]}）` : '';
 const thuNgay = ymd => ymd ? `${['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'][s2d(ymd).getDay()]}, ${ngayVN(ymd)}` : '';
 function duLieuMauMoi(L, k, st) {
   const zh = st.lang === 'zh', NG = zh ? ngayZh : ngayVN, TN = zh ? thuNgayZh : thuNgay;
+  if (st.mau === '07') {   // tranh hướng dẫn buổi đầu: điền sẵn mã lớp của lớp này
+    const c = (typeof congCD === 'function' ? congCD() : {})[L.id] || {}, u = typeof congUrl === 'function' ? congUrl() : '';
+    return { ma: c.ma && c.bat !== false ? maDep(c.ma) : '', dia_chi: u ? u.replace(/^https?:\/\//, '').replace(/\/$/, '') : '' };
+  }
   if (st.mau === '06') {
     const dong = nhom => S.bang_gia.filter(b => b.nhom === nhom && b.dang_dung !== false).sort((a, b) => a.thu_tu - b.thu_tu)
       .map(b => zh ? [b.ten_zh || b.ten, [b.ten, b.mo_ta].filter(Boolean).join(' · '), Number(b.don_gia_gio || 0).toLocaleString('en-US') + ' 越南盾', '／小时'] : [b.ten, b.mo_ta || '', NF.format(b.don_gia_gio) + 'đ', '/giờ']);
@@ -473,7 +478,7 @@ function moXuatPNG(lopId, mau) {
         $$('[data-xp=lang]', n).forEach(b => b.classList.toggle('on', b.dataset.v === st.lang));
         $$('[data-chi]', n).forEach(x => { x.style.display = x.dataset.chi.split(' ').includes(st.mau) ? '' : 'none'; });
         $('[data-khoa-sau]', n).style.display = st.khoaSau ? '' : 'none';
-        const src = `templates/m${st.mau}${st.lang === 'zh' ? 'z' : ''}.html?v=10.4`;
+        const src = `templates/m${st.mau}${st.lang === 'zh' && st.mau !== '07' ? 'z' : ''}.html?v=10.36`;
         const dien = () => {
           const w = khung.contentWindow; if (!w || !w.dien) return setTimeout(dien, 60);
           const k = khoaTheoId(st.khoa);
