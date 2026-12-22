@@ -417,7 +417,7 @@ function xpVc(L, k, st, n) {
 async function xpApDung(k, n) {
   const fs = n.querySelector('.vc-o'); if (!fs) return;
   if (VC.co === false) { toast('Chưa chạy file SQL 14 nên chưa lưu được phần giảm', 'canh'); return; }
-  const goc = Number(k.hoc_phi_goc || k.hoc_phi) || 0, d = vcDoc(fs), r = vcTinh(goc, d.pt, d.them);
+  const goc = Number(k.hoc_phi_goc || k.hoc_phi) || 0, d = vcDoc(fs), r = vcTinh(goc, d.pt, d.them, d.ly_do);
   const ds = r.pt && d.hv ? vcCon(d.hv).map(v => ({ bai: vcNhan(v), pt: Number(v.phan_tram) })) : ((k.giam || {}).vc || []);
   await luu('khoa_hoc', r.giam ? { hoc_phi: r.thanh, hoc_phi_goc: goc, giam: { pt: r.pt, vc: ds, them: r.giamThem, ly_do: d.ly_do } } : { hoc_phi: goc, hoc_phi_goc: null, giam: null }, k.id);
   if (r.pt && d.hv && vcCon(d.hv).length) await vcDung(d.hv, k.id);

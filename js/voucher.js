@@ -80,13 +80,15 @@ function vcThem(goc, them) {
 }
 /* tổng mọi ưu đãi (voucher + giảm thêm: học lại, sinh nhật, giới thiệu…) không quá VC_TRAN_TONG % học phí gốc */
 const VC_TRAN_TONG = 15;
-function vcTinh(goc, pt, them) {
+/* ngoại lệ: Túi ẩn lì xì Tết giảm 20% → trần lên 20% cho khoá đó */
+const vcTranPt = ly => /túi ẩn/i.test(ly || '') ? Math.max(VC_TRAN_TONG, 20) : VC_TRAN_TONG;
+function vcTinh(goc, pt, them, ly_do) {
   goc = Number(goc) || 0; pt = Math.max(0, Math.min(VC_TRAN, Number(pt) || 0));
   let giamVc = Math.round(goc * pt / 100), giamThem = vcThem(goc, them), catTran = false;
-  const tran = Math.round(goc * VC_TRAN_TONG / 100);
+  const tranPt = vcTranPt(ly_do), tran = Math.round(goc * tranPt / 100);
   if (giamVc + giamThem > tran) { catTran = true; giamThem = Math.max(0, tran - giamVc); if (giamVc > tran) giamVc = tran; }
   const con = goc - giamVc - giamThem, thanh = Math.max(0, Math.min(goc, (catTran ? Math.ceil(con / 1000) : Math.floor(con / 1000)) * 1000));   // chạm trần thì làm tròn lên để không giảm quá 15%
-  return { goc, pt, giamVc, giamThem, giam: goc - thanh, thanh, catTran };
+  return { goc, pt, giamVc, giamThem, giam: goc - thanh, thanh, catTran, tranPt };
 }
 
 /* ---------- quà sinh nhật (bản 10.29): giảm 5% khoá tiếp theo, hạn 3 tháng từ ngày sinh nhật ---------- */
@@ -111,13 +113,44 @@ function snGoiY(hvs) {
   return { pt, them: String(pt).replace('.', ',') + '%', ly_do: 'Quà sinh nhật ' + co.map(h => h.ten_goi || h.ho_ten).join(', '),
     chu: co.map(h => `🎂 ${esc(h.ten_goi || h.ho_ten)} có quà sinh nhật ${SN_PT}%${n > 1 ? ` (trừ phần của bạn ấy = ${String(Math.round(SN_PT / n * 100) / 100).replace('.', ',')}% tổng học phí)` : ''} · hạn ${ngayVN(snVoucher(h).han)}`).join('<br>') };
 }
+/* ---------- lì xì Tết 2027 (bản 10.33 · SQL 28): kết quả túi gấm, khớp học viên theo số Zalo ---------- */
+const LXT = { ds: null };
+const LXT_PT = { AN: 20, '10': 10, '08': 8, '05': 5 };
+const soZalo = s => { let d = String(s || '').replace(/\D/g, ''); if (/^84\d{9}$/.test(d)) d = '0' + d.slice(2); return d; };
+async function taiLXT() { if (typeof coSupa !== 'function' || !coSupa()) return; try { const { data, error } = await DBX.sb.from('li_xi_tet').select('*'); if (!error) LXT.ds = data || []; } catch (e) { } }
+setTimeout(taiLXT, 3000);
+function lxtCua(h) {
+  if (!h || !LXT.ds || !soZalo(h.sdt)) return null;
+  const x = LXT.ds.find(r => r.sdt === soZalo(h.sdt)); if (!x) return null;
+  const ngay = (x.luc || '').slice(0, 10), t = s2d(ngay); t.setMonth(t.getMonth() + 3);
+  const han = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+  if (homNay() > han) return null;
+  const ten = h.ten_goi || h.ho_ten || '', lops = S.lop_hoc_vien.filter(v => v.hoc_vien_id === h.id).map(v => v.lop_id);
+  const daDung = S.khoa_hoc.some(k => lops.includes(k.lop_id) && (k.created_at || '') >= (x.luc || '') && k.giam && /lì xì tết/i.test(k.giam.ly_do || '')
+    && (S.lop_hoc_vien.filter(v => v.lop_id === k.lop_id).length === 1 || (k.giam.ly_do || '').toLowerCase().includes(ten.toLowerCase()) || (k.giam.ly_do || '').toLowerCase().includes((h.ho_ten || '').toLowerCase())));
+  return { ...x, han, pt: LXT_PT[x.ma_giai] || 0, daDung };
+}
+function tetGoiY(hvs) {
+  const co = hvs.map(h => ({ h, v: lxtCua(h) })).filter(o => o.v && !o.v.daDung && (o.v.pt || o.v.ma_giai === '1B'));
+  if (!co.length) return null;
+  const n = Math.max(1, hvs.length), giam = co.filter(o => o.v.pt);
+  const pt = Math.round(giam.reduce((a, o) => a + o.v.pt, 0) / n * 100) / 100;
+  return { pt, them: pt ? String(pt).replace('.', ',') + '%' : '', ly_do: giam.length ? 'Lì xì Tết ' + giam.map(o => `${o.h.ten_goi || o.h.ho_ten} ${o.v.pt}%${o.v.ma_giai === 'AN' ? ' (Túi ẩn)' : ''}`).join(', ') : '',
+    chu: co.map(o => `🧧 ${esc(o.h.ten_goi || o.h.ho_ten)} có quà Tết: ${esc(o.v.giai || '')}${o.v.pt && n > 1 ? ` (trừ phần của bạn ấy = ${String(Math.round(o.v.pt / n * 100) / 100).replace('.', ',')}% tổng học phí)` : ''}${o.v.ma_giai === '1B' ? ' – nhớ cộng thêm 1 buổi vào khoá' : ''} · mã ${esc(o.v.ma_qua || '')} · hạn ${ngayVN(o.v.han)}`).join('<br>') };
+}
+/* gộp gợi ý sinh nhật + lì xì Tết vào ô "Giảm thêm" */
+function uuDaiGoiY(hvs) {
+  const a = [snGoiY(hvs), tetGoiY(hvs)].filter(Boolean); if (!a.length) return null;
+  const pt = Math.round(a.reduce((s, x) => s + (x.pt || 0), 0) * 100) / 100;
+  return { them: pt ? String(pt).replace('.', ',') + '%' : '', ly_do: a.map(x => x.ly_do).filter(Boolean).join(' + '), chu: a.map(x => x.chu).join('<br>') };
+}
 /* ô nhập voucher dùng chung (xuất PNG, tạo khoá mới). Ô có cả name="vc_*" để form đọc được */
 function oVoucher(hvs, chon, gia) {
   if (!VC_PNG) return '';
   const co = hvs.filter(h => vcCon(h.id).length);
   const h0 = hvs.find(h => h.id === chon) || co[0] || hvs[0] || {};
   let g = gia || {};
-  const sn = snGoiY(hvs);
+  const sn = uuDaiGoiY(hvs);
   if (sn && !g.them && !g.ly_do) g = { ...g, them: sn.them, ly_do: sn.ly_do };
   return `<fieldset class="vc-o ca-dong" data-hv="${h0.id || ''}"><legend>🎁 Voucher & ưu đãi</legend>
     ${sn ? `<p class="mo nho" style="margin:0 0 6px">${sn.chu}<br><span class="mo">Đã điền sẵn vào “Giảm thêm”. Không muốn dùng lần này thì xoá ô đó.</span></p>` : ''}
@@ -131,8 +164,8 @@ const vcDsChu = hvId => (vcCon(hvId).length ? vcCon(hvId).map(v => `${esc(v.sach
 const vcDoc = fs => ({ hv: Number((fs.querySelector('[data-vc-in=hv]') || fs.querySelector('[name=vc_hv]') || {}).value) || null, pt: (fs.querySelector('[data-vc-in=pt]') || {}).value || '', them: (fs.querySelector('[data-vc-in=them]') || {}).value || '', ly_do: (fs.querySelector('[data-vc-in=ly_do]') || {}).value || '' });
 /* cập nhật dòng kết quả "Học phí sau giảm" */
 function vcCapNhat(fs, goc) {
-  if (!fs) return null; const d = vcDoc(fs), r = vcTinh(goc, d.pt, d.them), kq = fs.querySelector('[data-vc-kq]');
-  if (kq) kq.innerHTML = !goc ? '' : r.giam ? `Học phí sau giảm: <b>${tien(r.thanh)}</b> <span class="mo">(gốc ${tien(r.goc)} − ${tien(r.giam)})</span>${r.catTran ? `<br><span class="canh-bao">Tổng ưu đãi vượt ${VC_TRAN_TONG}% nên chỉ giảm tối đa ${VC_TRAN_TONG}%</span>` : ''}` : `<span class="mo">Không giảm · ${tien(r.goc)}</span>`;
+  if (!fs) return null; const d = vcDoc(fs), r = vcTinh(goc, d.pt, d.them, d.ly_do), kq = fs.querySelector('[data-vc-kq]');
+  if (kq) kq.innerHTML = !goc ? '' : r.giam ? `Học phí sau giảm: <b>${tien(r.thanh)}</b> <span class="mo">(gốc ${tien(r.goc)} − ${tien(r.giam)})</span>${r.catTran ? `<br><span class="canh-bao">Tổng ưu đãi vượt ${r.tranPt}% nên chỉ giảm tối đa ${r.tranPt}%</span>` : ''}` : `<span class="mo">Không giảm · ${tien(r.goc)}</span>`;
   return r;
 }
 document.addEventListener('input', e => {

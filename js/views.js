@@ -735,7 +735,7 @@ function moGiaHan(lopId) {
       if (gio) { const tong = docGio(f._gio_tong); if (!(tong > 0)) { toast('Tổng số giờ chưa đúng – VD: 12 · 12,5 · 12h30', 'canh'); return false; } f.so_buoi = lam2(tong / (Number(f.tl) || 90)); }
       const hocNot = !!f.hoc_not && chuyen > 0, c0 = f.chuyen && !hocNot ? chuyen : 0, c = t && gio && Number(f.tl) && Number(f.tl) !== t.tl ? lam2(c0 * t.tl / Number(f.tl)) : c0;
       /* voucher học tập & giảm thêm: học phí lưu là số SAU giảm, giữ học phí gốc + chi tiết để in */
-      const vr = typeof vcTinh === 'function' ? vcTinh(f.hoc_phi || 0, f.vc_pt, f.vc_them) : null, coGiam = vr && vr.giam > 0;
+      const vr = typeof vcTinh === 'function' ? vcTinh(f.hoc_phi || 0, f.vc_pt, f.vc_them, f.vc_ly_do) : null, coGiam = vr && vr.giam > 0;
       if (coGiam && VC.co === false) { toast('Chưa chạy file SQL 14 nên chưa lưu được phần giảm – Thầy chạy file rồi thử lại', 'canh'); return false; }
       const vcHv = Number(f.vc_hv) || null, vcDs = coGiam && vr.pt && vcHv ? vcCon(vcHv).map(v => ({ bai: vcNhan(v), pt: Number(v.phan_tram) })) : [];
       if (coGiam) f.hoc_phi = vr.thanh;
