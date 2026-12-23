@@ -127,10 +127,17 @@ function tinhTrangLop(L) {
   if (t.conLai <= nguongGiaHan()) { const ke = khoaCuaLop(L.id).find(x => x.id > k.id && !x.ket_thuc); return ke ? { ma: 'dang_hoc', chu: `Còn ${luongChu(t, t.conLai)} · đã đóng ${ke.ma}` } : { ma: 'sap_het', chu: `Còn ${luongChu(t, t.conLai)}` }; }
   return { ma: 'dang_hoc', chu: 'Đang học' };
 }
-function goiYHocPhi(bgId, thoiLuong, soBuoi) {
-  const bg = bgTheoId(Number(bgId)); if (!bg) return 0;
-  return Math.round(bg.don_gia_gio * (thoiLuong / 60) * soBuoi / 1000) * 1000;
+/* lớp nhóm: mỗi bạn được giảm theo số người học chung (Thầy chốt 23/12/2026) */
+const GIAM_NHOM_PT = { 1: 0, 2: 25, 3: 40, 4: 50 };
+const giamNhom = n => GIAM_NHOM_PT[Math.min(4, Math.max(1, n || 1))];
+const giaGioNguoi = (bg, n) => Math.round(Number(bg.don_gia_gio || 0) * (100 - giamNhom(n)) / 100 / 1000) * 1000;
+/* học phí CẢ LỚP cho khoá: đơn giá/giờ mỗi bạn (đã giảm theo số người) × số người × số giờ */
+function goiYHocPhi(bgId, thoiLuong, soBuoi, soNguoi = 1) {
+  const bg = bgTheoId(Number(bgId)); if (!bg) return 0; const n = Math.max(1, soNguoi || 1);
+  return Math.round(giaGioNguoi(bg, n) * n * (thoiLuong / 60) * soBuoi / 1000) * 1000;
 }
+const soNguoiLop = L => L && L.loai === 'nhom' ? Math.max(2, hvCuaLop(L.id).length) : 1;
+const chuGoiY = (g, n) => g ? `theo bảng giá${n > 1 ? ` (${n} bạn, mỗi bạn giảm ${giamNhom(n)}%)` : ''}: ${tien(g)}` : '';
 function trinhDoCua(L, k) { return (typeof nhanCap === 'function' && nhanCap(L)) || (k && k.giao_trinh) || L.trinh_do || (bgTheoId(L.bang_gia_id) || {}).ten || ''; }
 
 /* ---------- tiền theo kỳ ---------- */

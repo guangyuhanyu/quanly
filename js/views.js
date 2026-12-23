@@ -591,7 +591,7 @@ function moFormLop(id) {
       <label class="ca-dong">Ghi chú<input name="ghi_chu" value="${esc(L ? L.ghi_chu || '' : '')}"></label>
       </div></fieldset>
       <fieldset class="ca-dong"><legend>Học phí & báo cáo</legend><div class="luoi-form ba">
-      <label class="hai-cot">Chương trình (bảng giá)<select name="bang_gia_id">${luaChonBangGia(L && L.bang_gia_id)}</select></label>
+      <label class="hai-cot">Chương trình (bảng giá)<select name="bang_gia_id">${luaChonBangGia(L && L.bang_gia_id)}</select></label>${L ? `<p class="ca-dong mo nho" id="goi-y-hp" style="margin:0"></p>` : ''}
       <label>Báo cáo bằng<select name="ngon_ngu"><option value="vi">Tiếng Việt</option><option value="zh" ${L && L.ngon_ngu === 'zh' ? 'selected' : ''}>中文 (tiếng Trung)</option></select></label>
       </div></fieldset>
       <fieldset class="ca-dong"><legend>Bài giảng & trang "Lớp của tôi"</legend><div class="luoi-form ba">
@@ -650,7 +650,7 @@ function moFormLop(id) {
           toast(`Đã tạo lớp ${lop.ma_lop || lop.ma} ✓`);
           location.hash = '#/lop/' + lop.id;
           setTimeout(() => sauLopMoi(lop.id), 700);
-        } else toast('Đã lưu lớp');
+        } else { if (f._cap_hp) { const k = khoaHienTai(lop.id), g = Number($('[name=_cap_hp]', n).dataset.hp); if (k && g) await luu('khoa_hoc', { hoc_phi: g, don_gia_gio: (bgTheoId(Number(f.bang_gia_id)) || {}).don_gia_gio || null }, k.id); } toast('Đã lưu lớp'); }
         lamMoi(); ve();
       } },
     ],
@@ -659,10 +659,17 @@ function moFormLop(id) {
       ganOTien(n);
       const capGoiY = () => {
         const el = $('#goi-y-hp', n); if (!el) return;
-        const bgid = $('[name=bang_gia_id]', n).value; const nhom = $('[name=loai]', n).value === 'nhom';
-        const g = goiYHocPhi(bgid, Number($('[name=k_tl]', n).value) || 90, Number($('[name=k_so_buoi]', n).value) || 8);
-        el.textContent = nhom ? '(lớp nhóm: nhập học phí cả lớp)' : g ? `gợi ý theo bảng giá: ${tien(g)}` : '';
-        const o = $('[name=k_hp]', n); if (!o.dataset.sua && !nhom && g) o.value = NF.format(g);
+        const bgid = $('[name=bang_gia_id]', n).value, nhom = $('[name=loai]', n).value === 'nhom';
+        const sn = nhom ? Math.max(2, $$('.ds-chon-hv input:checked', n).length + ($('[name=hv_moi]', n).value.split('\n').filter(x => x.trim()).length)) : 1;
+        if (L) {   // sửa lớp: gợi ý học phí cho khoá hiện tại
+          const k = khoaHienTai(L.id); if (!k) { el.innerHTML = ''; return; }
+          const g = goiYHocPhi(bgid, k.thoi_luong_phut || 90, k.so_buoi || 0, sn);
+          el.innerHTML = g ? `${chuGoiY(g, sn)} cho ${k.so_buoi} buổi × ${k.thoi_luong_phut || 90} phút · khoá ${k.ma} đang lưu ${tien(k.hoc_phi)}${g !== Number(k.hoc_phi) ? `<label class="hop-chon-dong" style="margin-top:6px"><input type="checkbox" name="_cap_hp" data-hp="${g}"> Cập nhật học phí khoá ${k.ma} thành <b>${tien(g)}</b></label>` : ' ✓'}` : '';
+          return;
+        }
+        const g = goiYHocPhi(bgid, Number($('[name=k_tl]', n).value) || 90, Number($('[name=k_so_buoi]', n).value) || 8, sn);
+        el.textContent = chuGoiY(g, sn);
+        const o = $('[name=k_hp]', n); if (!o.dataset.sua && g) o.value = NF.format(g);
       };
       const anHien = () => {
         const cap = $('[name=cap]', n).value, nhom = $('[name=loai]', n).value === 'nhom';
@@ -672,7 +679,8 @@ function moFormLop(id) {
       };
       $('[name=cap]', n).addEventListener('change', anHien); $('[name=loai]', n).addEventListener('change', anHien); anHien();
       const hp = $('[name=k_hp]', n); hp && hp.addEventListener('input', () => hp.dataset.sua = 1);
-      ['bang_gia_id', 'loai', 'k_tl', 'k_so_buoi'].forEach(x => { const e = $(`[name=${x}]`, n); e && e.addEventListener('input', capGoiY); });
+      ['bang_gia_id', 'loai', 'k_tl', 'k_so_buoi', 'hv_moi'].forEach(x => { const e = $(`[name=${x}]`, n); e && e.addEventListener('input', capGoiY); e && e.addEventListener('change', capGoiY); });
+      $$('.ds-chon-hv input', n).forEach(e => e.addEventListener('change', capGoiY));
       capGoiY();
     },
   });
@@ -760,7 +768,8 @@ function moGiaHan(lopId) {
     } }],
     khiMo: n => {
       ganOTien(n);
-      const cap = () => { const tl = Number($('[name=tl]', n).value) || 90, gio = $('[name=_che]', n).value === 'gio', so = gio ? (docGio($('[name=_gio_tong]', n).value) || 0) / tl : Number($('[name=so_buoi]', n).value) || 8; const g = so > 0 ? goiYHocPhi(L.bang_gia_id, tl, so) : 0; $('#goi-y-hp', n).textContent = g && L.loai !== 'nhom' ? `bảng giá: ${tien(Math.round(g))}` : ''; };
+      const cap = () => { const tl = Number($('[name=tl]', n).value) || 90, gio = $('[name=_che]', n).value === 'gio', so = gio ? (docGio($('[name=_gio_tong]', n).value) || 0) / tl : Number($('[name=so_buoi]', n).value) || 8; const g = so > 0 ? goiYHocPhi(L.bang_gia_id, tl, so, soNguoiLop(L)) : 0; $('#goi-y-hp', n).textContent = chuGoiY(Math.round(g), soNguoiLop(L)); const o = $('[name=hoc_phi]', n); if (!o.dataset.sua && g) o.value = NF.format(Math.round(g)); };
+      $('[name=hoc_phi]', n).addEventListener('input', e => { if (e.isTrusted) e.target.dataset.sua = 1; });
       ['tl', 'so_buoi', '_gio_tong'].forEach(x => $(`[name=${x}]`, n).addEventListener('input', cap)); ganCheDo(n, cap);
       { const a = $('[name=chuyen]', n), b = $('[name=hoc_not]', n); if (a && b) { a.addEventListener('change', () => { if (a.checked) b.checked = false; }); b.addEventListener('change', () => { if (b.checked) a.checked = false; }); } }
     },
@@ -776,7 +785,7 @@ function moSuaKhoa(id) {
       <label data-chi="buoi">Số buổi đóng tiền<input type="number" name="_so_buoi" value="${Number.isInteger(Number(k.so_buoi)) ? k.so_buoi : Math.round(k.so_buoi)}"></label>
       <label data-chi="gio">Tổng số giờ đóng tiền<input name="_gio_tong" inputmode="decimal" value="${gioO((k.so_buoi || 0) * (k.thoi_luong_phut || 90))}"></label>
       <label><span data-chi="buoi">Thời lượng / buổi (phút)</span><span data-chi="gio">Buổi thường học (phút)</span><input type="number" name="thoi_luong_phut" value="${k.thoi_luong_phut || 90}" step="15"></label>
-      <label>Học phí khoá<input data-so name="hoc_phi" value="${k.hoc_phi}"></label>
+      <label>Học phí khoá <small class="mo" id="goi-y-hp"></small><input data-so name="hoc_phi" value="${k.hoc_phi}"></label>
       <label data-chi="buoi">Buổi chuyển từ khoá trước<input name="_cs_buoi" inputmode="decimal" value="${String(k.buoi_chuyen_sang || 0).replace('.', ',')}"></label>
       <label data-chi="gio">Giờ chuyển từ khoá trước<input name="_cs_gio" inputmode="decimal" value="${gioO((k.buoi_chuyen_sang || 0) * (k.thoi_luong_phut || 90))}"></label>
       <label>Giá trị phần chuyển sang<input data-so name="gia_tri_chuyen_sang" value="${k.gia_tri_chuyen_sang || 0}"></label>
@@ -804,7 +813,15 @@ function moSuaKhoa(id) {
         }
         boKhoaTam(f); await luu('khoa_hoc', f, k.id); await datTheoGio(L.id, gio); toast('Đã lưu khoá'); ve();
       } }],
-    khiMo: n => { ganOTien(n); ganCheDo(n); },
+    khiMo: n => {
+      ganOTien(n);
+      const o = $('[name=hoc_phi]', n), sn = soNguoiLop(L);
+      o.addEventListener('input', e => { if (e.isTrusted) o.dataset.sua = 1; });
+      const cap = (doi) => { const tl = Number($('[name=thoi_luong_phut]', n).value) || 90, gio = $('[name=_che]', n) && $('[name=_che]', n).value === 'gio', so = gio ? (docGio($('[name=_gio_tong]', n).value) || 0) / tl : Number($('[name=_so_buoi]', n).value) || 0;
+        const g = so > 0 ? goiYHocPhi(L.bang_gia_id, tl, so, sn) : 0; $('#goi-y-hp', n).textContent = chuGoiY(g, sn); if (doi && g && !o.dataset.sua) o.value = NF.format(g); };
+      ['thoi_luong_phut', '_so_buoi', '_gio_tong'].forEach(x => { const e = $(`[name=${x}]`, n); e && e.addEventListener('input', () => cap(true)); });
+      ganCheDo(n, () => cap(false));
+    },
   });
 }
 
