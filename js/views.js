@@ -502,6 +502,7 @@ function vChiTietLop(id) {
   </div>
   <nav class="phan-doan lop-tab">${[['tq', 'Tổng quan'], ['hv', 'Học viên (' + hv.length + ')'], ['ls', 'Lịch sử']].map(([v, c]) => `<button data-act="lop-tab" data-lop="${L.id}" data-v="${v}" class="${tab === v ? 'on' : ''}">${c}</button>`).join('')}</nav>
   ${tab === 'tq' ? `
+  ${typeof gclThe === 'function' ? gclThe(L) : ''}
   ${k ? `
   <section class="the-giay khoa-the">
     <div class="dau-muc"><h2>Khoá ${k.ma} ${k === kht ? '<small class="mo">(đang học)</small>' : k.ket_thuc ? '<small class="mo">(đã đóng)</small>' : ''}</h2>
@@ -717,6 +718,7 @@ function moGiaHan(lopId) {
   moHop({
     tieuDe: `${cu ? 'Gia hạn khoá mới' : 'Mở khoá học'} – ${esc(L.ten)}`,
     noiDung: `<div class="form luoi-form ba">
+      ${typeof gclNhac === 'function' ? gclNhac(lopId) : ''}
       ${cu ? `<p class="ca-dong mo">Khoá hiện tại ${cu.ma}: đã học ${luongNgan(t, t.daHoc)}/${luongNgan(t, t.tong)}${t.theoGio ? '' : ' buổi'}, còn <b>${luongChu(t, t.conLai)}</b>${t.conNo > 0 ? `, còn thiếu ${tien(t.conNo)}` : ''}.</p>` : ''}
       <label>Ngày bắt đầu<input type="date" name="ngay" value="${homNay()}"></label>
       ${chonCheDo(lopTheoGio(L.id))}
