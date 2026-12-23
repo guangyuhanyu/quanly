@@ -370,7 +370,7 @@ function duLieuMauMoi(L, k, st) {
   if (st.mau === '02') { const x = pngVi('02'); return { cong, tong: t.tong, k: { lop: x.lop, td: x.trinh_do, ngay: x.ngay_list, da: x.tong, con: x.con_lai, hp: x.hoc_phi, tt: x.tinh_trang, hpt: x.khoa_sau || '—', ...dc } }; }
   if (st.mau === '03') {
     const tt = (S.thanh_toan || []).find(x => x.id === st.tt) || {};
-    const cuoi = buoiK.length ? buoiK[buoiK.length - 1].ngay : null, nhom = L.loai === 'nhom' || hv.length > 1;
+    const cuoi = buoiK.length ? buoiK[buoiK.length - 1].ngay : null, nhom = hv.length > 1 || (L.loai === 'nhom' && hv.length !== 1);
     const ten = h => h.ho_ten || h.ten_goi;
     return { cong, gio: t.theoGio, an: nhom ? [] : ['nhom'], chips: { lop: nhom ? 1 : 0, tt: /mặt/i.test(tt.hinh_thuc || '') ? 1 : 0 }, soTien: tt.so_tien || k.hoc_phi || 0, du: st.du,
       k: { so: tt.ma || '', ngay: NG(tt.ngay || homNay()), hv: hv.length ? ten(hv[0]) : '', shv: nhom ? String(hv.length) : '', nhom: nhom ? hv.map(ten).join(zh ? '、' : ', ') : '',
