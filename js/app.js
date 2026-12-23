@@ -455,6 +455,7 @@ function moXuatPNG(lopId, mau) {
         <div class="xp-mau">${MAU_PNG.map(m => `<button data-xp="mau" data-v="${m.id}"><b>${m.id}</b>${m.ten}</button>`).join('')}</div>
         <div class="phan-doan rong"><button data-xp="lang" data-v="vi">Tiếng Việt</button><button data-xp="lang" data-v="zh">中文 + tiếng Việt</button></div>
         <label data-chi="01 02 03 05">Khoá<select data-xp-in="khoa">${ks.map(k => `<option value="${k.id}" ${k.id === k0.id ? 'selected' : ''}>${k.ma} · ${luongNgan(tk(k), tk(k).daHoc)}/${luongNgan(tk(k), tk(k).tong)}${tk(k).theoGio ? '' : ' buổi'}</option>`).join('')}</select></label>
+        <div data-chi="01 02 03" id="xp-hp-goiy"></div>
         <div data-chi="02">
           <label class="hop-chon-dong"><input type="checkbox" data-xp-in="khoaSau" ${st.khoaSau ? 'checked' : ''}> Báo học phí khoá tiếp theo</label>
           <div class="luoi-form" data-khoa-sau>${t0.theoGio ? `<label>Số giờ<input data-xp-in="gioSau" inputmode="decimal" value="${gioO(st.soBuoiSau * t0.tl)}"></label>` : `<label>Số buổi<input type="number" data-xp-in="soBuoiSau" value="${st.soBuoiSau}"></label>`}<label>Học phí<input data-so data-xp-in="hpSau" value="${st.hpSau}"></label></div>
@@ -497,6 +498,9 @@ function moXuatPNG(lopId, mau) {
         $$('[data-xp=lang]', n).forEach(b => b.classList.toggle('on', b.dataset.v === st.lang));
         $$('[data-chi]', n).forEach(x => { x.style.display = x.dataset.chi.split(' ').includes(st.mau) ? '' : 'none'; });
         $('[data-khoa-sau]', n).style.display = st.khoaSau ? '' : 'none';
+        { const o = $('#xp-hp-goiy', n), kk = khoaTheoId(st.khoa), coTT = (S.thanh_toan || []).some(x => x.khoa_id === kk.id), sn = typeof soNguoiLop === 'function' ? soNguoiLop(L) : 1;
+          const g = kk && !kk.giam && !coTT && typeof goiYHocPhi === 'function' ? goiYHocPhi(L.bang_gia_id, kk.thoi_luong_phut || 90, kk.so_buoi || 0, sn) : 0;
+          o.innerHTML = g && g !== Number(kk.hoc_phi) ? `<p class="canh-bao" style="margin:0 0 8px">Khoá ${kk.ma} đang lưu học phí <b>${tien(kk.hoc_phi)}</b>, theo bảng giá ${sn > 1 ? `lớp ${sn} bạn` : 'kèm 1-1'} (${kk.so_buoi} buổi × ${kk.thoi_luong_phut || 90} phút) là <b>${tien(g)}</b>.<br><button class="nut nho chinh" data-xp="cap-hp" data-g="${g}" style="margin-top:6px">Cập nhật thành ${tien(g)}</button></p>` : ''; }
         const src = `templates/m${st.mau}${st.lang === 'zh' && !['07', '08'].includes(st.mau) ? 'z' : ''}.html?v=10.36`;
         const dien = () => {
           const w = khung.contentWindow; if (!w || !w.dien) return setTimeout(dien, 60);
@@ -515,6 +519,7 @@ function moXuatPNG(lopId, mau) {
         const b = e.target.closest('[data-xp]'); if (!b) return;
         const a = b.dataset.xp;
         if (a === 'mau' || a === 'lang') { st[a] = b.dataset.v; nap(); return; }
+        if (a === 'cap-hp') { const kk = khoaTheoId(st.khoa); try { await luu('khoa_hoc', { hoc_phi: Number(b.dataset.g), don_gia_gio: (bgTheoId(L.bang_gia_id) || {}).don_gia_gio || null }, kk.id); toast(`Đã cập nhật học phí khoá ${kk.ma} ✓`); } catch (e) { baoLoi(e); } nap(); return; }
         const ttEl = $('#xp-tt', n); b.disabled = true; ttEl.textContent = 'Đang tạo ảnh…';
         try {
           const m = MAU_PNG.find(x => x.id === st.mau), hvc = (hvCuaLop(L.id).find(h => h.id === st.hv) || {});

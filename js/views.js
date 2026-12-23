@@ -664,7 +664,7 @@ function moFormLop(id) {
         if (L) {   // sửa lớp: gợi ý học phí cho khoá hiện tại
           const k = khoaHienTai(L.id); if (!k) { el.innerHTML = ''; return; }
           const g = goiYHocPhi(bgid, k.thoi_luong_phut || 90, k.so_buoi || 0, sn);
-          el.innerHTML = g ? `${chuGoiY(g, sn)} cho ${k.so_buoi} buổi × ${k.thoi_luong_phut || 90} phút · khoá ${k.ma} đang lưu ${tien(k.hoc_phi)}${g !== Number(k.hoc_phi) ? `<label class="hop-chon-dong" style="margin-top:6px"><input type="checkbox" name="_cap_hp" data-hp="${g}"> Cập nhật học phí khoá ${k.ma} thành <b>${tien(g)}</b></label>` : ' ✓'}` : '';
+          el.innerHTML = g ? `${chuGoiY(g, sn)} cho ${k.so_buoi} buổi × ${k.thoi_luong_phut || 90} phút · khoá ${k.ma} đang lưu ${tien(k.hoc_phi)}${g !== Number(k.hoc_phi) ? `<label class="hop-chon-dong" style="margin-top:6px"><input type="checkbox" name="_cap_hp" data-hp="${g}" ${(S.thanh_toan || []).some(x => x.khoa_id === k.id) ? '' : 'checked'}> Cập nhật học phí khoá ${k.ma} thành <b>${tien(g)}</b></label>` : ' ✓'}` : '';
           return;
         }
         const g = goiYHocPhi(bgid, Number($('[name=k_tl]', n).value) || 90, Number($('[name=k_so_buoi]', n).value) || 8, sn);
