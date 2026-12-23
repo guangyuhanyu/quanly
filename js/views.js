@@ -651,7 +651,7 @@ function moFormLop(id) {
           toast(`Đã tạo lớp ${lop.ma_lop || lop.ma} ✓`);
           location.hash = '#/lop/' + lop.id;
           setTimeout(() => sauLopMoi(lop.id), 700);
-        } else { if (f._cap_hp) { const k = khoaHienTai(lop.id), g = Number($('[name=_cap_hp]', n).dataset.hp); if (k && g) await luu('khoa_hoc', { hoc_phi: g, don_gia_gio: (bgTheoId(Number(f.bang_gia_id)) || {}).don_gia_gio || null }, k.id); } toast('Đã lưu lớp'); }
+        } else { if (f._cap_hp) { const k = khoaHienTai(lop.id), g = Number($('[name=_cap_hp]', n).dataset.hp); if (k && g) await luu('khoa_hoc', { hoc_phi: g, hoc_phi_goc: null, giam: null, don_gia_gio: (bgTheoId(Number(f.bang_gia_id)) || {}).don_gia_gio || null }, k.id); } toast('Đã lưu lớp'); }
         lamMoi(); ve();
       } },
     ],
@@ -718,7 +718,7 @@ function moHuyGiaHan(id) {
   });
 }
 HD_THEM.push({ 'huy-gia-han': el => moHuyGiaHan(Number(el.dataset.id)) });
-HD_THEM.push({ 'khoa-cap-hp': async el => { const k = khoaTheoId(Number(el.dataset.id)), g = Number(el.dataset.g); if (!k || !g) return; if (!(await hoi(`Cập nhật học phí khoá <b>${k.ma}</b> từ ${tien(k.hoc_phi)} thành <b>${tien(g)}</b>?`, 'Cập nhật'))) return; const L = lopTheoId(k.lop_id); await luu('khoa_hoc', { hoc_phi: g, don_gia_gio: (bgTheoId(L && L.bang_gia_id) || {}).don_gia_gio || null }, k.id); toast(`Đã cập nhật học phí ${k.ma} ✓`); ve(); } });
+HD_THEM.push({ 'khoa-cap-hp': async el => { const k = khoaTheoId(Number(el.dataset.id)), g = Number(el.dataset.g); if (!k || !g) return; if (!(await hoi(`Cập nhật học phí khoá <b>${k.ma}</b> từ ${tien(k.hoc_phi)} thành <b>${tien(g)}</b>?`, 'Cập nhật'))) return; const L = lopTheoId(k.lop_id); await luu('khoa_hoc', { hoc_phi: g, hoc_phi_goc: null, giam: null, don_gia_gio: (bgTheoId(L && L.bang_gia_id) || {}).don_gia_gio || null }, k.id); toast(`Đã cập nhật học phí ${k.ma} ✓`); ve(); } });
 
 /* ---------- Gia hạn / khoá mới ---------- */
 function moGiaHan(lopId) {
@@ -813,7 +813,8 @@ function moSuaKhoa(id) {
           if (isNaN(cs)) { toast('Số buổi chuyển sang chưa đúng', 'canh'); return false; }
           f.buoi_chuyen_sang = cs;
         }
-        boKhoaTam(f); await luu('khoa_hoc', f, k.id); await datTheoGio(L.id, gio); toast('Đã lưu khoá'); ve();
+        boKhoaTam(f); if (Number(f.hoc_phi) !== Number(k.hoc_phi)) Object.assign(f, { hoc_phi_goc: null, giam: null });   // sửa học phí tay → bỏ giảm cũ đã lưu
+        await luu('khoa_hoc', f, k.id); await datTheoGio(L.id, gio); toast('Đã lưu khoá'); ve();
       } }],
     khiMo: n => {
       ganOTien(n);

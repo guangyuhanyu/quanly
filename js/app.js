@@ -526,7 +526,7 @@ function moXuatPNG(lopId, mau) {
         const b = e.target.closest('[data-xp]'); if (!b) return;
         const a = b.dataset.xp;
         if (a === 'mau' || a === 'lang') { st[a] = b.dataset.v; nap(); return; }
-        if (a === 'cap-hp') { const kk = khoaTheoId(st.khoa); try { await luu('khoa_hoc', { hoc_phi: Number(b.dataset.g), don_gia_gio: (bgTheoId(L.bang_gia_id) || {}).don_gia_gio || null }, kk.id); toast(`Đã cập nhật học phí khoá ${kk.ma} ✓`); } catch (e) { baoLoi(e); } nap(); return; }
+        if (a === 'cap-hp') { const kk = khoaTheoId(st.khoa); try { await luu('khoa_hoc', { hoc_phi: Number(b.dataset.g), hoc_phi_goc: null, giam: null, don_gia_gio: (bgTheoId(L.bang_gia_id) || {}).don_gia_gio || null }, kk.id); toast(`Đã cập nhật học phí khoá ${kk.ma} ✓`); } catch (e) { baoLoi(e); } nap(); return; }
         const ttEl = $('#xp-tt', n); b.disabled = true; ttEl.textContent = 'Đang tạo ảnh…';
         try {
           const m = MAU_PNG.find(x => x.id === st.mau), hvc = (hvCuaLop(L.id).find(h => h.id === st.hv) || {});
