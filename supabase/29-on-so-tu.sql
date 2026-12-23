@@ -31,8 +31,8 @@ returns jsonb language plpgsql volatile security definer set search_path = publi
 declare v_hv bigint := _hv_so_tu(p_ma); v_buoc int; v_han date; v_thuoc boolean;
 begin
   if v_hv is null or coalesce(trim(p_tu), '') = '' then return jsonb_build_object('ok', false); end if;
+  if not exists (select 1 from so_tu where hoc_vien_id = v_hv and tu = p_tu and not coalesce(da_thuoc, false)) then return jsonb_build_object('ok', false); end if;
   select coalesce(max(buoc), 0) into v_buoc from so_tu where hoc_vien_id = v_hv and tu = p_tu and not coalesce(da_thuoc, false);
-  if not found then return jsonb_build_object('ok', false); end if;
   if p_dung then
     v_buoc := v_buoc + 1; v_thuoc := v_buoc >= 3;
     v_han := current_date + case when v_buoc = 1 then 3 else 7 end;
