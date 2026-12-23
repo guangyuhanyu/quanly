@@ -25,6 +25,12 @@ function dsCanLam() {
     (typeof goiYTin === 'function' ? goiYTin() : []).slice(0, 8).forEach(x => dong('tin-mau', `${esc(x.L ? x.L.ten : (x.hv ? x.hv.ten_goi || x.hv.ho_ten : ''))} · ${esc(tinTheoId(x.id).ten)}`, esc(x.ly),
       `<button class="nut nho chinh" data-act="tm-mo" data-id="${x.id}" data-lop="${x.L ? x.L.id : ''}" data-hv="${x.hv ? x.hv.id : ''}" data-key="${esc(x.key)}">Soạn tin</button><button class="nut-tron nho" data-act="tm-bo" data-key="${esc(x.key)}" title="Bỏ qua" aria-label="Bỏ qua">×</button>`));
   } catch (e) { console.error(e); }
+  /* đơn đăng ký mới từ trang đăng ký học */
+  try {
+    const moi = (typeof DK !== 'undefined' && DK.ds ? DK.ds.filter(r => r.trang_thai === 'moi') : []);
+    moi.slice(0, 5).forEach(r => { const d = r.du_lieu || {}; dong('hoc-vien', `🆕 Đăng ký mới: ${esc(d.ten || '')}`, esc([d.khoaHoc, d.hinhThuc, d.lichRanh].filter(Boolean).join(' · ')),
+      `<button class="nut nho chinh" data-act="dk-tin" data-id="${r.id}">💬 Tin tư vấn</button><button class="nut nho" data-act="dk-banner-xem">Xem đơn</button>`); });
+  } catch (e) { console.error(e); }
   /* hồ sơ học viên tự gửi */
   try { if (typeof CONG !== 'undefined' && CONG.hs && CONG.hs.length) dong('hoc-vien', `${CONG.hs.length} hồ sơ học viên mới gửi`, 'Học viên vừa tự điền thông tin trên trang lớp', `<button class="nut nho chinh" data-act="hs-duyet">Xem</button>`); } catch (e) { }
   benD = 'ca';

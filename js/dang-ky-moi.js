@@ -77,6 +77,7 @@ function vDangKy() {
         ${r.trang_thai !== 'tu_van' && r.trang_thai !== 'da_hoc' ? `<button class="nut nho" data-act="dk-tt" data-id="${r.id}" data-tt="tu_van">💬 Đang tư vấn</button>` : ''}
         ${r.trang_thai !== 'khong_hoc' && r.trang_thai !== 'da_hoc' ? `<button class="nut nho" data-act="dk-tt" data-id="${r.id}" data-tt="khong_hoc">✖ Không học</button>` : ''}
         ${r.trang_thai === 'khong_hoc' || r.trang_thai === 'tu_van' ? `<button class="nut nho" data-act="dk-tt" data-id="${r.id}" data-tt="moi">↩ Đặt lại là mới</button>` : ''}
+        <button class="nut chinh nho" data-act="dk-tin" data-id="${r.id}">💬 Soạn tin tư vấn</button>
         <button class="nut nho" data-act="dk-xoa" data-id="${r.id}">Xoá</button></div></article>`;
   };
   return `<header class="dau-trang gon"><div><p class="mat-tren">Từ trang đăng ký học</p><h1>Đăng ký mới ${dem('moi') ? `<span class="dem-nho">${dem('moi')}</span>` : ''}</h1></div>
@@ -111,5 +112,51 @@ HD_THEM.push({
     try { const { error } = await DBX.sb.from('dang_ky').delete().eq('id', r.id); if (error) throw error; DK.ds = DK.ds.filter(x => x.id !== r.id); ve(); } catch (e) { baoLoi(e); }
   },
 });
+/* ---------- tin nhắn tư vấn soạn sẵn theo từng đơn ---------- */
+function dkTinMau(r) {
+  const d = r.du_lieu || {}, tuHoc = !d.nguoiHoc || d.nguoiHoc === 'Bản thân', xh = String(d.xungHo || 'bạn').trim().toLowerCase() || 'bạn';
+  const X = dkHoa(xh), ten = String(d.ten || '').trim(), goi = xh === 'bạn' ? 'bạn ' + ten.split(' ').pop() : xh + ' ' + ten.split(' ').pop(), Goi = dkHoa(goi);
+  const be = !tuHoc ? (String(d.tenNguoiHoc || '').trim() || 'bé') : '';
+  const khoa = String(d.khoaHoc || '').replace(/^Giao tiếp - /, 'Giao tiếp ').replace(/\s*\((Quyển \d+)\)/, ' – $1').trim();
+  const lich = [d.lichRanh, d.ghiChuLich].filter(Boolean).join(' (' ) + (d.lichRanh && d.ghiChuLich ? ')' : '');
+  const kem = /1-1/.test(d.hinhThuc || '') ? 'kèm 1-1' : (d.hinhThuc || '').toLowerCase();
+  const ky = '\n\n— Guangyu Laoshi';
+  return [
+    ['1. Chào & xác nhận đăng ký', `Chào ${goi}, mình là Guangyu Laoshi bên Guangyu Hanyu 🌿\nMình đã nhận được đăng ký học ${khoa ? 'khoá ' + khoa : 'tiếng Trung'}${kem ? ', học ' + kem : ''} của ${xh}${be ? ' cho ' + be : ''}. Bộ quà 3 tài liệu (100 mẫu câu, giấy luyện viết chữ Hán, lộ trình học) mình đã gửi vào Gmail ${d.gmail || ''}, ${xh} kiểm tra giúp mình nhé, nếu không thấy thì xem thêm mục Quảng cáo/Spam.\n\nĐể xếp lớp phù hợp, mình hỏi ${xh} thêm một chút:\n1. ${X} học tiếng Trung chủ yếu để làm gì (công việc, du lịch, sở thích…)?\n2. ${X} đã từng học ở đâu chưa, học đến đâu rồi?${lich ? '\n3. Lịch rảnh ' + xh + ' chọn là ' + lich + '. Mỗi tuần ' + xh + ' muốn học mấy buổi?' : '\n3. Mỗi tuần ' + xh + ' rảnh những buổi nào?'}` + ky],
+    ['2. Giới thiệu cách học & học phí', `${Goi} ơi, mình gửi ${xh} thông tin lớp nhé:\n• Lớp ${kem || 'kèm 1-1'} học online qua Zoom, mỗi buổi 90 phút, mình dạy theo tốc độ của ${xh}, không kéo bài.\n• Giáo trình: ${khoa || 'theo trình độ của ' + X}. Sau mỗi buổi ${xh} có bài giảng, bài tập và bài luyện nói trên web để ôn lại.\n• Học phí đóng theo khoá (mình gửi bảng học phí kèm theo), chuyển khoản đầu khoá, nội dung ghi tên học viên + lớp.\n\n${xh} xem qua, có gì chưa rõ cứ hỏi mình nhé.` + ky],
+    ['3. Chốt lịch học', `${Goi} ơi, theo lịch rảnh ${xh} gửi, mình có thể xếp ${xh} vào: ______ (VD: tối thứ 4 và thứ 6, 20:00–21:30).\nNếu ${xh} đồng ý, mình sẽ gửi ${xh} mã học viên, link bài giảng và hướng dẫn chuẩn bị buổi đầu tiên.\nBuổi đầu bắt đầu từ ngày ______ nhé.` + ky],
+  ];
+}
+function moTinTuVan(id) {
+  const r = dkTim(id); if (!r) return; const d = r.du_lieu || {}, ds = dkTinMau(r), zalo = String(d.zalo || '').replace(/\D/g, '');
+  moHop({ tieuDe: `💬 Tin tư vấn – ${esc(d.ten || '')}`, rong: true,
+    noiDung: `<p class="mo nho" style="margin:0 0 8px">Sửa thoải mái trong ô rồi bấm Chép, dán vào Zalo. ${zalo ? `<a href="https://zalo.me/${zalo}" target="_blank" rel="noopener">Mở Zalo ${esc(d.zalo)}</a>` : ''}</p>` +
+      ds.map((t, i) => `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${esc(t[0])}</b><button class="nut nho chinh" data-act="dk-chep" data-i="${i}">📋 Chép</button></div><textarea id="dk-tm-${i}" rows="${Math.min(14, t[1].split('\n').length + 2)}" style="width:100%;font:inherit;font-size:14px;margin-top:4px;padding:8px;border-radius:8px;border:1px solid var(--vien,#d6c997)">${esc(t[1])}</textarea></div>`).join(''),
+    nut: [{ chu: 'Đóng', bam: () => {} }, ...(r.trang_thai === 'moi' ? [{ chu: 'Đánh dấu Đang tư vấn', kieu: 'chinh', bam: async () => { try { await dkCapNhat(r.id, { trang_thai: 'tu_van' }); ve(); } catch (e) { baoLoi(e); } } }] : [])] });
+}
+HD_THEM.push({
+  'dk-tin': el => { if (DK.ds === null) { dkTai().then(() => moTinTuVan(el.dataset.id)); } else moTinTuVan(el.dataset.id); },
+  'dk-chep': async el => { const t = document.getElementById('dk-tm-' + el.dataset.i); try { await navigator.clipboard.writeText(t.value); toast('Đã chép ✓ – dán vào Zalo nhé'); } catch (e) { t.select(); document.execCommand('copy'); toast('Đã chép ✓'); } },
+});
+/* ---------- báo có đơn mới: banner + thông báo máy (nếu Thầy cho phép) ---------- */
+function dkBao() {
+  const moi = (DK.ds || []).filter(r => r.trang_thai === 'moi'); let da = [];
+  try { da = JSON.parse(localStorage.getItem('gyq_dk_da_bao') || '[]'); } catch (e) { }
+  const chua = moi.filter(r => !da.includes(r.id)); if (!chua.length) return;
+  const ten = chua.map(r => (r.du_lieu || {}).ten || '').filter(Boolean).join(', ');
+  let b = document.getElementById('dk-banner'); if (!b) { b = document.createElement('div'); b.id = 'dk-banner'; document.body.appendChild(b); }
+  b.innerHTML = `<b>🆕 Có ${chua.length} đơn đăng ký mới</b><span>${esc(ten)}</span><button class="nut nho chinh" data-act="dk-banner-xem">Xem & soạn tin</button><button class="nut nho" data-act="dk-banner-tat">Để sau</button>`;
+  b.hidden = false;
+  try { if ('Notification' in window && Notification.permission === 'granted' && !dkBao.da) { new Notification('Guangyu Hanyu · Đăng ký mới', { body: ten }); dkBao.da = 1; } } catch (e) { }
+}
+function dkDaBao() { try { const da = JSON.parse(localStorage.getItem('gyq_dk_da_bao') || '[]'); (DK.ds || []).filter(r => r.trang_thai === 'moi').forEach(r => { if (!da.includes(r.id)) da.push(r.id); }); localStorage.setItem('gyq_dk_da_bao', JSON.stringify(da.slice(-300))); } catch (e) { } const b = document.getElementById('dk-banner'); if (b) b.hidden = true; }
+HD_THEM.push({
+  'dk-banner-xem': () => { dkDaBao(); DK.loc = 'moi'; try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) { } location.hash = '#/dang-ky'; if (typeof ve === 'function') ve(); },
+  'dk-banner-tat': () => dkDaBao(),
+});
+(function () { const s = document.createElement('style'); s.textContent = `#dk-banner{position:fixed;right:16px;bottom:16px;z-index:60;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;max-width:min(440px,calc(100vw - 32px));background:#fffdf6;border:1.5px solid #c8a33a;border-left:6px solid #cf3d2f;border-radius:12px;padding:12px 14px;box-shadow:0 8px 28px rgba(0,0,0,.18);font-size:14px}#dk-banner span{flex-basis:100%;color:#5d6f73}#dk-banner[hidden]{display:none}`; document.head.appendChild(s); })();
+/* kiểm tra đơn mới mỗi 3 phút khi web đang mở */
+setInterval(() => { if (document.hidden) return; dkTai().then(ok => { if (ok) { dkBao(); if (typeof veMenu === 'function') veMenu(); } }); }, 180000);
+
 /* sau khi web mở xong, tải ngầm 1 lần để hiện chấm "có đơn mới" ở mục Học viên */
-setTimeout(() => { dkTai().then(ok => { if (ok && typeof veMenu === 'function') veMenu(); }); }, 9000);
+setTimeout(() => { dkTai().then(ok => { if (ok) { dkBao(); if (typeof veMenu === 'function') veMenu(); if (typeof ve === 'function' && /hom-nay|^#?\/?$/.test(location.hash.replace('#/', '') || '')) ve(); } }); }, 4000);
