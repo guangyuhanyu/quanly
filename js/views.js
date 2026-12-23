@@ -516,7 +516,8 @@ function vChiTietLop(id) {
     <div class="o-so nho">
       <div class="o-so-the"><span>Đã học</span><b>${luongNgan(t, t.daHoc)}<small>/${luongNgan(t, t.tong)}</small></b>${thanhTienDo(t)}</div>
       <div class="o-so-the ${t.conLai <= nguongGiaHan() ? 'canh' : ''}"><span>Còn lại</span><b>${luongNgan(t, t.conLai)}</b><small>${t.theoGio ? `${t.soBuoiDay} buổi đã dạy · ≈ ${String(lam2(Math.max(t.conLai, 0))).replace(".", ",")} buổi ${thoiLuongChu(t.tl)}` : k.buoi_chuyen_sang ? `gồm ${k.buoi_chuyen_sang > 0 ? '+' : ''}${k.buoi_chuyen_sang} buổi từ khoá trước` : thoiLuongChu(k.thoi_luong_phut) + '/buổi'}</small></div>
-      <div class="o-so-the"><span>Học phí khoá</span><b>${tienGon(k.hoc_phi)}</b><small>${t.theoGio ? `${gioChu(k.so_buoi * t.tl)} · ${tien(Math.round(t.donGiaBuoi / t.tl * 60))}/giờ` : `${k.so_buoi} buổi · ${tien(t.donGiaBuoi)}/buổi`}</small></div>
+      ${(() => { const sn = hvCuaLop(L.id).length, coTT = (S.thanh_toan || []).some(x => x.khoa_id === k.id), snG = typeof soNguoiLop === 'function' ? soNguoiLop(L) : 1, g = !k.giam && !k.ket_thuc && !coTT && typeof goiYHocPhi === 'function' ? goiYHocPhi(L.bang_gia_id, k.thoi_luong_phut || 90, k.so_buoi || 0, snG) : 0;
+        return `<div class="o-so-the"><span>Học phí khoá${sn > 1 ? ` <small>· cả lớp ${sn} bạn</small>` : ''}</span><b>${tienGon(k.hoc_phi)}</b><small>${t.theoGio ? `${gioChu(k.so_buoi * t.tl)} · ${tien(Math.round(t.donGiaBuoi / t.tl * 60))}/giờ` : `${k.so_buoi} buổi · ${tien(t.donGiaBuoi)}/buổi`}${sn > 1 ? `<br>Mỗi bạn: <b>${tien(Math.round(k.hoc_phi / sn / 1000) * 1000)}</b>` : ''}</small>${g && g !== Number(k.hoc_phi) ? `<small class="canh-bao" style="display:block;margin-top:6px">Theo bảng giá ${snG > 1 ? snG + ' bạn' : 'kèm 1-1'}: ${tien(g)} <button class="nut nho chinh" data-act="khoa-cap-hp" data-id="${k.id}" data-g="${g}">Cập nhật</button></small>` : ''}</div>`; })()}
       <div class="o-so-the ${t.conNo > 0 ? 'canh' : ''}"><span>Đã đóng</span><b>${tienGon(t.daDong)}</b><small>${t.conNo > 0 ? 'Còn thiếu ' + tien(t.conNo) : t.conNo < 0 ? 'Dư ' + tien(-t.conNo) : 'Đủ ✓'}</small></div>
       <div class="o-so-the"><span>Doanh thu đã dạy</span><b>${tienGon(t.daThucHien)}</b><small>chưa thực hiện ${tienGon(t.chuaThucHien)}</small></div>
     </div>
@@ -717,6 +718,7 @@ function moHuyGiaHan(id) {
   });
 }
 HD_THEM.push({ 'huy-gia-han': el => moHuyGiaHan(Number(el.dataset.id)) });
+HD_THEM.push({ 'khoa-cap-hp': async el => { const k = khoaTheoId(Number(el.dataset.id)), g = Number(el.dataset.g); if (!k || !g) return; if (!(await hoi(`Cập nhật học phí khoá <b>${k.ma}</b> từ ${tien(k.hoc_phi)} thành <b>${tien(g)}</b>?`, 'Cập nhật'))) return; const L = lopTheoId(k.lop_id); await luu('khoa_hoc', { hoc_phi: g, don_gia_gio: (bgTheoId(L && L.bang_gia_id) || {}).don_gia_gio || null }, k.id); toast(`Đã cập nhật học phí ${k.ma} ✓`); ve(); } });
 
 /* ---------- Gia hạn / khoá mới ---------- */
 function moGiaHan(lopId) {
