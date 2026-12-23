@@ -507,6 +507,7 @@ function vChiTietLop(id) {
       <div class="nhom-nut">
         ${ks.length > 1 ? `<select data-act-change="chon-khoa" data-lop="${L.id}">${ks.slice().reverse().map(x => `<option value="${x.id}" ${x.id === k.id ? 'selected' : ''}>${x.ma} · ${x.ngay_bat_dau ? ngayNgan(x.ngay_bat_dau) + '/' + x.ngay_bat_dau.slice(2, 4) : 'chưa học'} · ${luongNgan(tk(x), tk(x).daHoc)}/${luongNgan(tk(x), tk(x).tong)}</option>`).join('')}</select>` : ''}
         <button class="nut nho ${t.theoGio ? 'chinh' : ''}" data-act="lop-theo-gio" data-lop="${L.id}" title="Buổi dài ngắn khác nhau thì trừ theo số phút thực tế">⏱ Tính theo giờ: ${t.theoGio ? 'Bật' : 'Tắt'}</button>
+        ${coTheHuyGH(k) ? `<button class="nut nho chinh" data-act="huy-gia-han" data-id="${k.id}" title="Mở lại khoá trước cho học nốt, khoá này giữ làm khoá kế tiếp, không cộng buổi">↩ Huỷ gia hạn</button>` : ''}
         <button class="nut nho" data-act="sua-khoa" data-id="${k.id}">Sửa khoá</button>
       </div></div>
     ${k.ghi_chu && k.ghi_chu.startsWith('⚠') ? `<p class="canh-bao">${esc(k.ghi_chu)}</p>` : ''}
