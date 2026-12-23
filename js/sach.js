@@ -12,6 +12,12 @@ const NHOM_SACH = ['HSK 1', 'HSK 2', 'HSK 3', 'HSK 4', 'HSK 5', 'Khác'];
 const KHO_MAY = 'gyq-sach-v1';
 const MB = n => (n / 1048576).toFixed(n > 10485760 ? 0 : 1) + ' MB';
 
+/* (12/2026) 棒 khen / 等一下 – dùng chung gy-khen.js của trang chủ */
+function svKhen(k) {
+  const chay = () => { if (k === 'bang') window.GYKhen.bang(); else window.GYKhen.doi(); };
+  if (window.GYKhen) return chay();
+  const sc = document.createElement('script'); sc.src = 'https://guangyuhanyu.github.io/gy-khen.js?v=2'; sc.onload = () => window.GYKhen && chay(); document.head.appendChild(sc);
+}
 /* ---------- dữ liệu: Supabase, hoặc bộ nhớ máy khi chạy thử ---------- */
 const SACH_LOCAL = { ds: [], net: {}, file: {} };
 const SDB = {
@@ -190,7 +196,7 @@ async function moDocSach(s, trang) {
       <button class="sv-n" data-sv="dong" title="Đóng (Esc)">✕</button>
       <b class="sv-ten">${esc(s.ten)}</b>
       <div class="sv-tr"><button class="sv-n" data-sv="truoc" title="Trang trước (←)">‹</button><button class="sv-so" data-sv="nhay">…</button><button class="sv-n" data-sv="sau" title="Trang sau (→)">›</button></div>
-      <button class="sv-n" data-sv="ml" title="Mục lục bài">☰</button><button class="sv-n sv-dd" data-sv="dd" title="Đánh dấu trang">🔖</button><button class="sv-n sv-but" data-sv="ve" title="Ghi chú">✏️</button>
+      <button class="sv-n" data-sv="ml" title="Mục lục bài">☰</button><button class="sv-n sv-dd" data-sv="dd" title="Đánh dấu trang">🔖</button><button class="sv-n sv-but" data-sv="ve" title="Ghi chú">✏️</button><button class="sv-n" data-sv="bang" title="Khen cả lớp: 棒 tràn màn hình (C)" style="color:#CF3D2F;font-weight:900">棒</button><button class="sv-n" data-sv="doi" title="等一下 · chờ một chút (L, bấm lần nữa để tắt)">⏳</button>
     </div>
     <div class="sv-cong" hidden>
       ${Object.entries(BUT).map(([k, b]) => `<button class="sv-mau ${k === 'do' ? 'on' : ''}" data-cong="${k}" style="--m:${b[0]}" title="${k === 'vang' ? 'Dạ quang' : 'Bút'}"><i></i></button>`).join('')}
@@ -295,6 +301,7 @@ function ganDocSach(o) {
     if (b.dataset.di) { sangTrang(+b.dataset.di); if (window.innerWidth < 760) o.querySelector('.sv-ml').hidden = true; else setTimeout(veMucLuc, 50); return; }
     if (b.dataset.cong) { SV.cong = b.dataset.cong; o.querySelectorAll('[data-cong]').forEach(x => x.classList.toggle('on', x === b)); return; }
     const a = b.dataset.sv;
+    if (a === 'bang' || a === 'doi') return svKhen(a);
     if (a === 'dong') dongDocSach();
     else if (a === 'truoc') sangTrang(SV.trang - 1);
     else if (a === 'sau') sangTrang(SV.trang + 1);
@@ -352,6 +359,8 @@ function ganDocSach(o) {
   o._phim = e => {
     if (!document.body.contains(o)) return document.removeEventListener('keydown', o._phim);
     if (e.target.matches('input,textarea')) return;
+    if (!e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'c' || e.key === 'C')) { e.preventDefault(); return svKhen('bang'); }
+    if (!e.metaKey && !e.ctrlKey && !e.altKey && (e.key === 'l' || e.key === 'L')) { e.preventDefault(); return svKhen('doi'); }
     if (e.key === 'Escape') { if (!o.querySelector('.sv-ml').hidden) o.querySelector('.sv-ml').hidden = true; else dongDocSach(); }
     else if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); sangTrang(SV.trang + 1); }
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); sangTrang(SV.trang - 1); }
