@@ -205,7 +205,7 @@ function goiYTin() {
     const qua = bs.filter(b => b.ngay <= hn && b.trang_thai !== 'du_kien').slice(-2);
     if (qua.length === 2 && qua.every(b => b.trang_thai === 'nghi') && qua[1].ngay >= congNgay(hn, -14)) them(`3.6:b${qua[1].id}`, '3.6', L, null, 'Vắng 2 buổi liền');
     const k = khoaHienTai(L.id), t = k ? tk(k) : null;
-    if (k && !k.ket_thuc && t && t.conLai > 0 && t.conLai <= nguongGiaHan() && t.daHoc > 0) {
+    if (k && !k.ket_thuc && t && t.conLai > 0 && t.conLai <= nguongGiaHan() && t.daHoc > 0 && !khoaCuaLop(L.id).some(x => x.id > k.id)) {
       const nhom = L.loai === 'nhom' || hvCuaLop(L.id).length > 1;
       them(`${nhom ? '4.2' : '4.1'}:k${k.id}`, nhom ? '4.2' : '4.1', L, null, `Còn ${luongChu(t, t.conLai)}`);
     }

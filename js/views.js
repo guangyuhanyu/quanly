@@ -376,7 +376,8 @@ function moBuoi({ id, ngay, gio, lopId, dat } = {}) {
         if (row.trang_thai === 'da_day' && kk) {
           const t = tk(kk);
           if (t.conLai < 0) toast(`Khoá ${kk.ma} đã vượt ${luongChu(t, -t.conLai)} – Thầy nhớ gia hạn nhé`, 'canh');
-          else if (t.conLai <= nguongGiaHan()) toast(`Lớp ${esc(lopTheoId(kk.lop_id).ten)} còn ${luongChu(t, t.conLai)}`, 'canh');
+          else if (t.conLai <= nguongGiaHan() && !khoaCuaLop(kk.lop_id).some(x => x.id > kk.id)) toast(`Lớp ${esc(lopTheoId(kk.lop_id).ten)} còn ${luongChu(t, t.conLai)}`, 'canh');
+          else if (t.conLai <= 0 && khoaCuaLop(kk.lop_id).some(x => x.id > kk.id)) toast(`Khoá ${kk.ma} đã học đủ ✓ – buổi sau tự sang khoá kế tiếp`);
           else toast('Đã ghi buổi học ✓');
         } else toast(b ? 'Đã lưu' : 'Đã đặt lịch ✓');
         ve();

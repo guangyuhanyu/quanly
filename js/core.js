@@ -124,7 +124,7 @@ function tinhTrangLop(L) {
   if (!L.dang_hoat_dong) return { ma: 'tam_dung', chu: t && t.conLai > 0 && !k.ket_thuc ? `Bảo lưu ${luongChu(t, t.conLai)}` : 'Tạm dừng' };
   if (!k) return { ma: 'moi', chu: 'Chưa có khoá' };
   if (t.conLai <= 0) return { ma: 'het', chu: `Hết ${t.theoGio ? 'giờ học' : 'buổi'} – cần gia hạn` };
-  if (t.conLai <= nguongGiaHan()) return { ma: 'sap_het', chu: `Còn ${luongChu(t, t.conLai)}` };
+  if (t.conLai <= nguongGiaHan()) { const ke = khoaCuaLop(L.id).find(x => x.id > k.id && !x.ket_thuc); return ke ? { ma: 'dang_hoc', chu: `Còn ${luongChu(t, t.conLai)} · đã đóng ${ke.ma}` } : { ma: 'sap_het', chu: `Còn ${luongChu(t, t.conLai)}` }; }
   return { ma: 'dang_hoc', chu: 'Đang học' };
 }
 function goiYHocPhi(bgId, thoiLuong, soBuoi) {

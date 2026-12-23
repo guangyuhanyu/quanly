@@ -42,7 +42,7 @@ function banTomTat(L) {
     if (t.conNo <= 0) { const cuoi = t.tt[t.tt.length - 1]; hp = { xong: true, chu: `Đã nhận ✓${cuoi ? ` ngày ${ngayVN(cuoi.ngay)}` : ''}` }; }
     else if (t.daDong > 0) hp = { xong: false, chu: `Đã nhận ${tien(t.daDong)} – còn ${tien(t.conNo)}` };
     else hp = { xong: false, chu: `Chưa đóng (${tien(k.hoc_phi)})` };
-    const sau = t.conLai <= nguongGiaHan() ? (() => { const so = k.so_buoi || 8; return { so, tl: k.thoi_luong_phut || 90, hp: tien(goiYHocPhi(L.bang_gia_id, k.thoi_luong_phut || 90, so) || k.hoc_phi) }; })() : null;
+    const sau = t.conLai <= nguongGiaHan() && !khoaCuaLop(L.id).some(x => x.id > k.id) ? (() => { const so = k.so_buoi || 8; return { so, tl: k.thoi_luong_phut || 90, hp: tien(goiYHocPhi(L.bang_gia_id, k.thoi_luong_phut || 90, so) || k.hoc_phi) }; })() : null;
     buoi = S.buoi_hoc.filter(b => b.lop_id === L.id && (b.khoa_id === k.id || (b.trang_thai === 'du_kien' && b.ngay >= hn)) && b.trang_thai !== 'huy').sort(soBuoi)
       .map(b => buoiCong(L, k, b, ddCong));
     /* khoá trước: để học viên bấm xem lại (bài tập, link bài giảng buổi cuối…) */

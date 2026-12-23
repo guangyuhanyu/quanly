@@ -130,7 +130,7 @@ function soLieuTuanQua(lui) {
   const tq = hs.map(h => { let d = 0, c = 0; for (let n = a; n <= den; n = congNgay(n, 1)) { c++; if (datTQ(h, giaTriTQ(h.id, n))) d++; } return { ten: h.ten, d, c }; });
   const dm = {}; ct.filter(x => x.loai === 'chi').forEach(x => dm[x.danh_muc || 'Khác'] = (dm[x.danh_muc || 'Khác'] || 0) + x.so_tien);
   const lop = [...new Set(day.map(x => x.lop_id))].map(lopTheoId).filter(Boolean);
-  const sapHet = S.lop.filter(L => { const k = khoaHienTai(L.id), t = k ? tk(k) : null; return k && !k.ket_thuc && t && t.conLai > 0 && t.conLai <= nguongGiaHan(); });
+  const sapHet = S.lop.filter(L => { const k = khoaHienTai(L.id), t = k ? tk(k) : null; return k && !k.ket_thuc && t && t.conLai > 0 && t.conLai <= nguongGiaHan() && !khoaCuaLop(L.id).some(x => x.id > k.id); });
   return { a, b, day, nghi, phut: day.reduce((s, x) => s + (Number(x.thoi_luong_phut) || 0), 0), cong: ky.doanhThu, hp, chi, thu, tqPhan: can ? Math.round(dat / can * 100) : null, tq, dm: Object.entries(dm).sort((x, y) => y[1] - x[1]).slice(0, 3), lop, sapHet, tin: typeof goiYTin === 'function' ? goiYTin().length : 0 };
 }
 function htmlTuan(x) {
