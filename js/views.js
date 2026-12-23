@@ -724,8 +724,8 @@ function moGiaHan(lopId) {
       <label class="hai-cot">Học phí khoá mới <small class="mo" id="goi-y-hp"></small><input data-so name="hoc_phi" value="${cu ? cu.hoc_phi : ''}"></label>
       ${typeof oVoucher === 'function' ? oVoucher(hvCuaLop(L.id)) : ''}
       <label class="hop-chon-dong"><input type="checkbox" name="da_dong"> Đã nhận học phí hôm nay</label>
-      ${cu && !cu.ket_thuc && chuyen !== 0 ? `<label class="ca-dong hop-chon-dong noi-bat"><input type="checkbox" name="chuyen" checked> ${chuyen > 0 ? `Chuyển <b>${luongChu(t, chuyen)} còn lại</b> (trị giá ${tien(chuyen * t.donGiaBuoi)}) sang khoá mới` : `Khoá cũ đã học vượt <b>${luongChu(t, -chuyen)}</b> – trừ vào khoá mới`}</label>` : ''}
-      ${cu && !cu.ket_thuc && chuyen > 0 ? `<label class="ca-dong hop-chon-dong"><input type="checkbox" name="hoc_not"> Chỉ ghi trước khoá kế tiếp: <b>học nốt ${luongChu(t, chuyen)}</b> ở khoá ${cu.ma}, xong mới sang khoá mới (vd. phụ huynh đóng tiền sớm)</label>` : ''}
+      ${cu && !cu.ket_thuc && chuyen !== 0 ? `<label class="ca-dong hop-chon-dong noi-bat"><input type="checkbox" name="chuyen" ${chuyen > 0 ? '' : 'checked'}> ${chuyen > 0 ? `Chuyển <b>${luongChu(t, chuyen)} còn lại</b> (trị giá ${tien(chuyen * t.donGiaBuoi)}) sang khoá mới` : `Khoá cũ đã học vượt <b>${luongChu(t, -chuyen)}</b> – trừ vào khoá mới`}</label>` : ''}
+      ${cu && !cu.ket_thuc && chuyen > 0 ? `<label class="ca-dong hop-chon-dong"><input type="checkbox" name="hoc_not" checked> Ghi trước khoá kế tiếp: <b>học nốt ${luongChu(t, chuyen)}</b> ở khoá ${cu.ma}, xong mới sang khoá mới (vd. phụ huynh đóng tiền sớm)</label>` : ''}
       <label class="hai-cot">Giáo trình / tài liệu<input name="giao_trinh" value="${esc(cu ? cu.giao_trinh || '' : L.trinh_do || '')}"></label>
       <label>Lịch học<input name="lich_hoc" value="${esc(cu ? cu.lich_hoc || '' : '')}"></label>
       <label class="ca-dong">Mục tiêu khoá<input name="muc_tieu" value="${esc(cu ? cu.muc_tieu || '' : '')}"></label>
@@ -758,6 +758,7 @@ function moGiaHan(lopId) {
       ganOTien(n);
       const cap = () => { const tl = Number($('[name=tl]', n).value) || 90, gio = $('[name=_che]', n).value === 'gio', so = gio ? (docGio($('[name=_gio_tong]', n).value) || 0) / tl : Number($('[name=so_buoi]', n).value) || 8; const g = so > 0 ? goiYHocPhi(L.bang_gia_id, tl, so) : 0; $('#goi-y-hp', n).textContent = g && L.loai !== 'nhom' ? `bảng giá: ${tien(Math.round(g))}` : ''; };
       ['tl', 'so_buoi', '_gio_tong'].forEach(x => $(`[name=${x}]`, n).addEventListener('input', cap)); ganCheDo(n, cap);
+      { const a = $('[name=chuyen]', n), b = $('[name=hoc_not]', n); if (a && b) { a.addEventListener('change', () => { if (a.checked) b.checked = false; }); b.addEventListener('change', () => { if (b.checked) a.checked = false; }); } }
     },
   });
 }
