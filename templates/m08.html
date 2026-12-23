@@ -169,8 +169,8 @@
 </style>
 <style>
 .g4{border:1px solid var(--vnhat);border-radius:10px;overflow:hidden;margin-bottom:12px}
-.g4 .r{display:grid;grid-template-columns:1.25fr 1fr 1.1fr 1.1fr;align-items:center;border-top:1px solid var(--vnhat);background:#FFFDF6}
-.g4.c3 .r{grid-template-columns:1.3fr 1fr 1.2fr}.g4.c2 .r{grid-template-columns:1.4fr 1fr}
+.g4 .r{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr 1fr;align-items:center;border-top:1px solid var(--vnhat);background:#FFFDF6}
+.g4 .r>span{padding:8px 10px}.g4 .so small{color:var(--phu)!important;font-weight:400!important}.g4 .v b{font-size:13.5px}.g4 .h>span{text-align:right}.g4 .h>span:first-child{text-align:left}.g4 .h small{color:var(--dong)}.nhom-t{font-family:'Lora',serif;font-weight:700;font-size:13px;color:var(--pinyin,#49717E);letter-spacing:.06em;text-transform:uppercase;margin:4px 0 6px}
 .g4 .r:nth-child(odd){background:var(--kem)}
 .g4 .r>span{padding:9px 12px;text-align:right}.g4 .r>span:first-child{text-align:left}
 .g4 .h{background:var(--xx)!important;border-top:0;color:#fff}
@@ -202,9 +202,9 @@
 
   <div class="card">
     <section class="info">
-      <div class="eyebrow"><i></i><h2 id="g-ten" contenteditable>Giao tiếp Cơ bản – Quyển 1</h2><span class="zh" id="g-zh" contenteditable>汉语口语速成（第一册）</span><span class="line"></span></div>
-      <p class="mo-ta" id="g-mota" contenteditable></p>
-      <div class="g4" id="g-bang"></div>
+      <div class="eyebrow"><i></i><h2>Học phí lớp nhóm</h2><span class="zh">小组课学费</span><span class="line"></span></div>
+      <p class="mo-ta" contenteditable>Học online qua Zoom. Học phí tính <b>theo giờ, cho mỗi bạn</b>. Học chung càng đông, mỗi bạn được giảm càng nhiều: <b>2 bạn giảm 25%</b> · <b>3 bạn giảm 40%</b> · <b>4 bạn giảm 50%</b>.</p>
+      <div id="g-bang"></div>
     </section>
     <section class="notes">
       <div class="eyebrow"><i></i><h2>Ghi chú</h2><span class="zh">备注</span><span class="line"></span></div>
@@ -406,29 +406,23 @@
   };
 })();
 </script>
-<script>/* mẫu 08 · học phí lớp nhóm: web quản lý gọi dien({ten, zh, phut, b1, b2, ds:[{ten,giam,gio,k1,k2,noi}]}) */
+<script>/* mẫu 08 · học phí lớp nhóm theo giờ: web quản lý gọi dien({nhom:[{ten, ds:[{ten, phu, gia:[1-1, 2 bạn, 3 bạn, 4 bạn]}]}]}) */
 (function () {
   function e(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function ve(d) {
-    if (d.ten) document.getElementById('g-ten').textContent = d.ten;
-    document.getElementById('g-zh').textContent = d.zh || '';
-    var mt = 'Học online qua Zoom, mỗi buổi ' + (d.phut || 90) + ' phút.';
-    if (d.b1 && d.b2) mt += ' Lộ trình dự kiến <b>' + d.b2 + ' buổi</b>, có thể đóng <b>1/2 khoá (' + d.b1 + ' buổi)</b> hoặc <b>cả khoá (' + d.b2 + ' buổi)</b>.';
-    else if (d.b1 || d.b2) mt += ' Khoá học <b>' + (d.b1 || d.b2) + ' buổi</b>.';
-    mt += ' Học chung càng đông, mỗi bạn được giảm càng nhiều.';
-    document.getElementById('g-mota').innerHTML = mt;
-    var c1 = !!d.b1, c2 = !!d.b2, bang = document.getElementById('g-bang');
-    bang.className = 'g4' + (c1 && c2 ? '' : c1 || c2 ? ' c3' : ' c2');
-    var h = '<div class="r h"><span>Hình thức</span><span>Mỗi bạn<small>theo giờ</small></span>' + (c1 ? '<span>Mỗi bạn<small>' + (c2 ? '1/2 khoá · ' : '') + d.b1 + ' buổi</small></span>' : '') + (c2 ? '<span>Mỗi bạn<small>' + (c1 ? 'cả khoá · ' : '') + d.b2 + ' buổi</small></span>' : '') + '</div>';
-    (d.ds || []).forEach(function (r) {
-      h += '<div class="r' + (r.noi ? ' noi' : '') + '"><span class="so" contenteditable>' + e(r.ten) + (r.giam ? '<small>' + e(r.giam) + '</small>' : '') + '</span><span class="v"><b contenteditable>' + e(r.gio) + '</b><i>/giờ</i></span>' + (c1 ? '<span class="v"><b contenteditable>' + e(r.k1) + '</b></span>' : '') + (c2 ? '<span class="v"><b contenteditable>' + e(r.k2) + '</b></span>' : '') + '</div>';
+    var h = '';
+    (d.nhom || []).forEach(function (g) {
+      h += '<div class="nhom-t">' + e(g.ten) + '</div><div class="g4"><div class="r h"><span>Trình độ</span><span>Kèm 1-1</span><span>2 bạn<small>mỗi bạn</small></span><span>3 bạn<small>mỗi bạn</small></span><span>4 bạn<small>mỗi bạn</small></span></div>';
+      g.ds.forEach(function (r) { h += '<div class="r"><span class="so" contenteditable>' + e(r.ten) + (r.phu ? '<small>' + e(r.phu) + '</small>' : '') + '</span>' + r.gia.map(function (v) { return '<span class="v"><b contenteditable>' + e(v) + '</b><i>/giờ</i></span>'; }).join('') + '</div>'; });
+      h += '</div>';
     });
-    bang.innerHTML = h;
+    document.getElementById('g-bang').innerHTML = h;
   }
   window.dien = function (d) { ve(d || {}); };
-  if (!window.parent || window.parent === window) ve({ ten: 'Giao tiếp Cơ bản – Quyển 1', zh: '汉语口语速成（第一册）', phut: 90, b1: 19, b2: 38, ds: [
-    { ten: 'Học 1-1', gio: '160.000đ', k1: '4.560.000đ', k2: '9.120.000đ' }, { ten: '2 bạn', giam: 'giảm 25%', gio: '120.000đ', k1: '3.420.000đ', k2: '6.840.000đ' },
-    { ten: '3 bạn', giam: 'giảm 40%', gio: '96.000đ', k1: '2.736.000đ', k2: '5.472.000đ' }, { ten: '4 bạn', giam: 'giảm 50%', gio: '80.000đ', k1: '2.280.000đ', k2: '4.560.000đ' }] });
+  if (!window.parent || window.parent === window) ve({ nhom: [
+    { ten: 'HSK 3.0', ds: [['HSK 1', '', 160], ['HSK 2', '', 160], ['HSK 3', '', 170], ['HSK 4', '', 180], ['HSK 5', '', 195]] },
+    { ten: 'Giao tiếp cấp tốc', ds: [['Cơ bản', 'Quyển 1', 160], ['Sơ cấp 1', 'Quyển 2', 160], ['Sơ cấp 2', 'Quyển 3', 170], ['Sơ cấp 3', 'Quyển 4', 170], ['Tiền trung cấp', 'Quyển 5', 180], ['Trung cấp', 'Quyển 6', 190]] }
+  ].map(function (g) { return { ten: g.ten, ds: g.ds.map(function (r) { return { ten: r[0], phu: r[1], gia: [100, 75, 60, 50].map(function (p) { return (Math.round(r[2] * p / 100)).toLocaleString('vi-VN') + '.000đ'; }) }; }) }; }) });
 })();
 </script>
 </body>
