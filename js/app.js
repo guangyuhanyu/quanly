@@ -328,6 +328,8 @@ function daNhanKe(k, zh) {
   const d = t.tt[t.tt.length - 1].ngay;
   return zh ? `（已收 ✓ ${Number(d.slice(0, 4))}年${Number(d.slice(5, 7))}月${Number(d.slice(8))}日）` : ` · Đã nhận ✓ ngày ${ngayVN(d)}`;
 }
+/* lớp nhóm: [số bạn, % giảm cho mỗi bạn] – Thầy chốt 23/12/2026 */
+const GIAM_NHOM = [[1, 0], [2, 25], [3, 40], [4, 50]];
 const keSoBuoi = ke => Math.round(((ke.so_buoi || 0) + (ke.buoi_chuyen_sang || 0)) * 100) / 100;
 /* ===== XUẤT PNG (bản 8.1): 5 mẫu mới của Thầy, tự điền dữ liệu; bản 中文 của mẫu 01/02 dùng mẫu cũ ===== */
 const MAU_PNG = [
@@ -338,6 +340,7 @@ const MAU_PNG = [
   { id: '05', ten: 'Giấy chứng nhận', file: 'chung-nhan' },
   { id: '06', ten: 'Bảng học phí', file: 'bang-hoc-phi' },
   { id: '07', ten: 'Hướng dẫn học viên mới', file: 'huong-dan-hoc-vien' },
+  { id: '08', ten: 'Học phí lớp nhóm', file: 'hoc-phi-lop-nhom' },
 ];
 const thuNgayZh = ymd => ymd ? `${ngayZh(ymd)}（星期${'日一二三四五六'[s2d(ymd).getDay()]}）` : '';
 const thuNgay = ymd => ymd ? `${['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'][s2d(ymd).getDay()]}, ${ngayVN(ymd)}` : '';
@@ -346,6 +349,13 @@ function duLieuMauMoi(L, k, st) {
   if (st.mau === '07') {   // tranh hướng dẫn buổi đầu: điền sẵn mã lớp của lớp này
     const c = (typeof congCD === 'function' ? congCD() : {})[L.id] || {}, u = typeof congUrl === 'function' ? congUrl() : '';
     return { ma: c.ma && c.bat !== false ? maDep(c.ma) : '', dia_chi: u ? u.replace(/^https?:\/\//, '').replace(/\/$/, '') : '' };
+  }
+  if (st.mau === '08') {
+    const b = (S.bang_gia || []).find(x => x.id === Number(st.gnBg)) || {}, gia = Number(b.don_gia_gio || 0), ph = Number(st.gnPhut) || 60, b1 = Number(st.gnB1) || 0, b2 = Number(st.gnB2) || 0, gio = ph / 60;
+    const lam = v => Math.round(v / 1000) * 1000, f = v => NF.format(v) + 'đ';
+    const ds = GIAM_NHOM.map(([n, g]) => { const h = lam(gia * (100 - g) / 100); return { ten: n === 1 ? 'Học 1-1' : n + ' bạn', giam: g ? 'giảm ' + g + '%' : '', gio: f(h), k1: b1 ? f(h * b1 * gio) : '', k2: b2 ? f(h * b2 * gio) : '', noi: n === Number(st.gnNoi) }; });
+    const tenTD = b.nhom === 'Giao tiếp' ? `Giao tiếp ${b.ten}${b.mo_ta ? ' – ' + b.mo_ta : ''}` : (b.ten || '');
+    return { ten: tenTD, zh: b.ten_zh || '', phut: ph, b1, b2, ds };
   }
   if (st.mau === '06') {
     const dong = nhom => S.bang_gia.filter(b => b.nhom === nhom && b.dang_dung !== false).sort((a, b) => a.thu_tu - b.thu_tu)
@@ -435,6 +445,9 @@ function moXuatPNG(lopId, mau) {
   const st = { mau, lang: L.ngon_ngu === 'zh' ? 'zh' : 'vi', khoa: k0.id, noiDung: false, khoaSau: t0.conLai <= nguongGiaHan() || !!khoaKe(k0), soBuoiSau: khoaKe(k0) ? keSoBuoi(khoaKe(k0)) : k0.so_buoi, hpSau: khoaKe(k0) ? khoaKe(k0).hoc_phi : k0.hoc_phi,
     tt: (ttCua(k0.id)[0] || {}).id, du: t0.conNo <= 0, loai: 'le', hv: (hv[0] || {}).id };
   const optTT = kid => { const ds = ttCua(kid); return ds.length ? ds.map(x => `<option value="${x.id}">${ngayVN(x.ngay)} · ${tien(x.so_tien)}${x.hinh_thuc ? ' · ' + esc(x.hinh_thuc) : ''}</option>`).join('') : '<option value="">Khoá này chưa ghi khoản thanh toán</option>'; };
+  { const bg = (S.bang_gia || []).filter(b => b.dang_dung !== false), gt = String(k0.giao_trinh || ''), q = (gt.match(/(?:Q|Quyển\s*)(\d)/i) || [])[1], h = (gt.match(/HSK\s*(\d)/i) || [])[1];
+    const tim = bg.find(b => q && b.nhom === 'Giao tiếp' && b.mo_ta === 'Quyển ' + q) || bg.find(b => h && b.ten === 'HSK ' + h) || bg.find(b => b.nhom === 'Giao tiếp') || bg[0] || {};
+    Object.assign(st, { gnBg: tim.id, gnPhut: k0.thoi_luong_phut || 60, gnB1: 19, gnB2: 38, gnNoi: Math.min(4, Math.max(1, hv.length || 1)) }); }
   const { nen } = moHop({
     tieuDe: `Xuất PNG – ${esc(L.ten)}`, rong: true,
     noiDung: `<div class="xuat-png">
@@ -451,6 +464,10 @@ function moXuatPNG(lopId, mau) {
         ${typeof VC_PNG !== 'undefined' && VC_PNG ? `<div data-chi="01 02 03" class="xp-vc">${typeof oVoucher === 'function' ? oVoucher(hv, null, vcGiamCu(k0) || { pt: '' }) : ''}
           <label class="hop-chon-dong" data-chi="01 03"><input type="checkbox" data-xp-ap> Lưu học phí sau giảm vào khoá này (khi tải/chép ảnh)</label></div>` : ''}
         <label data-chi="04">Loại thông báo<select data-xp-in="loai" data-chuoi><option value="le">Nghỉ lễ</option><option value="tet">Nghỉ Tết</option><option value="doi">Đổi lịch học</option><option value="kt">Lịch kiểm tra</option><option value="tk">Tổng kết khóa học</option></select></label>
+        <div data-chi="08"><label>Trình độ<select data-xp-in="gnBg">${(S.bang_gia || []).filter(b => b.dang_dung !== false).sort((a, b) => a.thu_tu - b.thu_tu).map(b => `<option value="${b.id}" ${b.id === st.gnBg ? 'selected' : ''}>${esc(b.nhom)} · ${esc(b.ten)}${b.mo_ta ? ' (' + esc(b.mo_ta) + ')' : ''} · ${NF.format(b.don_gia_gio)}đ/giờ</option>`).join('')}</select></label>
+          <div class="luoi-form"><label>Phút/buổi<input type="number" data-xp-in="gnPhut" value="${st.gnPhut}"></label><label>Tô nổi dòng<select data-xp-in="gnNoi">${[1, 2, 3, 4].map(x => `<option value="${x}" ${x === st.gnNoi ? 'selected' : ''}>${x === 1 ? '1-1' : x + ' bạn'}</option>`).join('')}</select></label></div>
+          <div class="luoi-form"><label>1/2 khoá (buổi)<input type="number" data-xp-in="gnB1" value="${st.gnB1}"></label><label>Cả khoá (buổi)<input type="number" data-xp-in="gnB2" value="${st.gnB2}"></label></div>
+          <p class="mo nho">Mức giảm: 2 bạn 25% · 3 bạn 40% · 4 bạn 50% (mỗi bạn). Để trống số buổi nếu không muốn hiện cột đó.</p></div>
         <label data-chi="05">Học viên<select data-xp-in="hv">${hv.length ? hv.map(h => `<option value="${h.id}">${esc(h.ho_ten || h.ten_goi)}</option>`).join('') : '<option value="">Lớp chưa có học viên</option>'}</select></label>
         <p class="mo nho">Bấm thẳng vào chữ trong ảnh xem trước để sửa hoặc thêm trước khi tải (ví dụ tên tiếng Trung, lời nhắn).</p>
         <button class="nut chinh rong" data-xp="tai">⤓ Tải ảnh PNG</button>
@@ -480,7 +497,7 @@ function moXuatPNG(lopId, mau) {
         $$('[data-xp=lang]', n).forEach(b => b.classList.toggle('on', b.dataset.v === st.lang));
         $$('[data-chi]', n).forEach(x => { x.style.display = x.dataset.chi.split(' ').includes(st.mau) ? '' : 'none'; });
         $('[data-khoa-sau]', n).style.display = st.khoaSau ? '' : 'none';
-        const src = `templates/m${st.mau}${st.lang === 'zh' && st.mau !== '07' ? 'z' : ''}.html?v=10.36`;
+        const src = `templates/m${st.mau}${st.lang === 'zh' && !['07', '08'].includes(st.mau) ? 'z' : ''}.html?v=10.36`;
         const dien = () => {
           const w = khung.contentWindow; if (!w || !w.dien) return setTimeout(dien, 60);
           const k = khoaTheoId(st.khoa);
