@@ -131,11 +131,12 @@ function moTinTuVan(id) {
   const r = dkTim(id); if (!r) return; const d = r.du_lieu || {}, ds = dkTinMau(r), zalo = String(d.zalo || '').replace(/\D/g, '');
   moHop({ tieuDe: `💬 Tin tư vấn – ${esc(d.ten || '')}`, rong: true,
     noiDung: `<p class="mo nho" style="margin:0 0 8px">Sửa thoải mái trong ô rồi bấm Chép, dán vào Zalo. ${zalo ? `<a href="https://zalo.me/${zalo}" target="_blank" rel="noopener">Mở Zalo ${esc(d.zalo)}</a>` : ''}</p>` +
-      ds.map((t, i) => `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${esc(t[0])}</b><button class="nut nho chinh" data-act="dk-chep" data-i="${i}">📋 Chép</button></div><textarea id="dk-tm-${i}" rows="${Math.min(14, t[1].split('\n').length + 2)}" style="width:100%;font:inherit;font-size:14px;margin-top:4px;padding:8px;border-radius:8px;border:1px solid var(--vien,#d6c997)">${esc(t[1])}</textarea></div>`).join(''),
+      ds.map((t, i) => `<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>${esc(t[0])}</b><span class="nhom-nut">${i === 1 ? '<button class="nut nho" data-act="dk-bang-gia">🖼 Ảnh bảng học phí</button>' : ''}<button class="nut nho chinh" data-act="dk-chep" data-i="${i}">📋 Chép</button></span></div><textarea id="dk-tm-${i}" rows="${Math.min(14, t[1].split('\n').length + 2)}" style="width:100%;font:inherit;font-size:14px;margin-top:4px;padding:8px;border-radius:8px;border:1px solid var(--vien,#d6c997)">${esc(t[1])}</textarea></div>`).join(''),
     nut: [{ chu: 'Đóng', bam: () => {} }, ...(r.trang_thai === 'moi' ? [{ chu: 'Đánh dấu Đang tư vấn', kieu: 'chinh', bam: async () => { try { await dkCapNhat(r.id, { trang_thai: 'tu_van' }); ve(); } catch (e) { baoLoi(e); } } }] : [])] });
 }
 HD_THEM.push({
   'dk-tin': el => { if (DK.ds === null) { dkTai().then(() => moTinTuVan(el.dataset.id)); } else moTinTuVan(el.dataset.id); },
+  'dk-bang-gia': () => { if (typeof HD !== 'undefined' && HD['bg-png']) HD['bg-png'](); },
   'dk-chep': async el => { const t = document.getElementById('dk-tm-' + el.dataset.i); try { await navigator.clipboard.writeText(t.value); toast('Đã chép ✓ – dán vào Zalo nhé'); } catch (e) { t.select(); document.execCommand('copy'); toast('Đã chép ✓'); } },
 });
 /* ---------- báo có đơn mới: banner + thông báo máy (nếu Thầy cho phép) ---------- */
