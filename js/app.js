@@ -447,7 +447,7 @@ function moXuatPNG(lopId, mau) {
   const optTT = kid => { const ds = ttCua(kid); return ds.length ? ds.map(x => `<option value="${x.id}">${ngayVN(x.ngay)} · ${tien(x.so_tien)}${x.hinh_thuc ? ' · ' + esc(x.hinh_thuc) : ''}</option>`).join('') : '<option value="">Khoá này chưa ghi khoản thanh toán</option>'; };
   { const bg = (S.bang_gia || []).filter(b => b.dang_dung !== false), gt = String(k0.giao_trinh || ''), q = (gt.match(/(?:Q|Quyển\s*)(\d)/i) || [])[1], h = (gt.match(/HSK\s*(\d)/i) || [])[1];
     const tim = bg.find(b => q && b.nhom === 'Giao tiếp' && b.mo_ta === 'Quyển ' + q) || bg.find(b => h && b.ten === 'HSK ' + h) || bg.find(b => b.nhom === 'Giao tiếp') || bg[0] || {};
-    Object.assign(st, { gnBg: tim.id, gnPhut: k0.thoi_luong_phut || 60, gnB1: 19, gnB2: 38, gnNoi: 0 }); }
+    Object.assign(st, { hpKieu: 'chung', hpHv: (hv[0] || {}).id, gnBg: tim.id, gnPhut: k0.thoi_luong_phut || 60, gnB1: 19, gnB2: 38, gnNoi: 0 }); }
   const { nen } = moHop({
     tieuDe: `Xuất PNG – ${esc(L.ten)}`, rong: true,
     noiDung: `<div class="xuat-png">
@@ -456,6 +456,8 @@ function moXuatPNG(lopId, mau) {
         <div class="phan-doan rong"><button data-xp="lang" data-v="vi">Tiếng Việt</button><button data-xp="lang" data-v="zh">中文 + tiếng Việt</button></div>
         <label data-chi="01 02 03 05">Khoá<select data-xp-in="khoa">${ks.map(k => `<option value="${k.id}" ${k.id === k0.id ? 'selected' : ''}>${k.ma} · ${luongNgan(tk(k), tk(k).daHoc)}/${luongNgan(tk(k), tk(k).tong)}${tk(k).theoGio ? '' : ' buổi'}</option>`).join('')}</select></label>
         <div data-chi="01 02 03" id="xp-hp-goiy"></div>
+        ${hv.length > 1 ? `<div data-chi="01 03"><label>Báo học phí<select data-xp-in="hpKieu" data-chuoi><option value="chung">Chung cả lớp (${hv.length} bạn)</option><option value="rieng">Riêng từng bạn</option></select></label>
+          <label data-hp-rieng>Phiếu của bạn<select data-xp-in="hpHv">${hv.map(h => `<option value="${h.id}">${esc(h.ho_ten || h.ten_goi)}</option>`).join('')}</select></label></div>` : ''}
         <div data-chi="02">
           <label class="hop-chon-dong"><input type="checkbox" data-xp-in="khoaSau" ${st.khoaSau ? 'checked' : ''}> Báo học phí khoá tiếp theo</label>
           <div class="luoi-form" data-khoa-sau>${t0.theoGio ? `<label>Số giờ<input data-xp-in="gioSau" inputmode="decimal" value="${gioO(st.soBuoiSau * t0.tl)}"></label>` : `<label>Số buổi<input type="number" data-xp-in="soBuoiSau" value="${st.soBuoiSau}"></label>`}<label>Học phí<input data-so data-xp-in="hpSau" value="${st.hpSau}"></label></div>
@@ -498,6 +500,7 @@ function moXuatPNG(lopId, mau) {
         $$('[data-xp=lang]', n).forEach(b => b.classList.toggle('on', b.dataset.v === st.lang));
         $$('[data-chi]', n).forEach(x => { x.style.display = x.dataset.chi.split(' ').includes(st.mau) ? '' : 'none'; });
         $('[data-khoa-sau]', n).style.display = st.khoaSau ? '' : 'none';
+        { const r = $('[data-hp-rieng]', n); if (r) r.style.display = st.hpKieu === 'rieng' && st.mau === '03' ? '' : 'none'; }
         { const o = $('#xp-hp-goiy', n), kk = khoaTheoId(st.khoa), coTT = (S.thanh_toan || []).some(x => x.khoa_id === kk.id), sn = typeof soNguoiLop === 'function' ? soNguoiLop(L) : 1;
           const g = kk && !kk.giam && !coTT && typeof goiYHocPhi === 'function' ? goiYHocPhi(L.bang_gia_id, kk.thoi_luong_phut || 90, kk.so_buoi || 0, sn) : 0;
           o.innerHTML = g && g !== Number(kk.hoc_phi) ? `<p class="canh-bao" style="margin:0 0 8px">Khoá ${kk.ma} đang lưu học phí <b>${tien(kk.hoc_phi)}</b>, theo bảng giá ${sn > 1 ? `lớp ${sn} bạn` : 'kèm 1-1'} (${kk.so_buoi} buổi × ${kk.thoi_luong_phut || 90} phút) là <b>${tien(g)}</b>.<br><button class="nut nho chinh" data-xp="cap-hp" data-g="${g}" style="margin-top:6px">Cập nhật thành ${tien(g)}</button></p>` : ''; }
@@ -507,6 +510,15 @@ function moXuatPNG(lopId, mau) {
           const k = khoaTheoId(st.khoa);
           const vc = xpVc(L, k, st, n), du = cu() ? duLieuPNG(L, k, st.mau, st) : duLieuMauMoi(L, k, st);
           if (vc && st.mau === '03') du.soTien = vc.so;
+          { const hvs = hvCuaLop(L.id), sn = hvs.length;
+            if (sn > 1 && ['01', '03'].includes(st.mau) && du.k) {
+              const vi = st.lang !== 'zh', M = vi ? tien : tienZh, tong = st.mau === '03' ? Number(du.soTien) || 0 : (vc ? vc.so : Number(k.hoc_phi) || 0), moi = Math.round(tong / sn / 1000) * 1000, rieng = st.hpKieu === 'rieng';
+              if (st.mau === '03') {
+                const h = hvs.find(x => x.id === Number(st.hpHv)) || hvs[0];
+                if (rieng) { du.soTien = moi; du.k.hv = h.ho_ten || h.ten_goi; }
+                du.k.gc = vi ? (rieng ? `Học phí riêng của ${h.ho_ten || h.ten_goi} · cả lớp ${sn} bạn: ${M(tong)}` : `Học phí chung cả lớp ${sn} bạn · mỗi bạn ${M(moi)}`) : (rieng ? `${h.ho_ten || h.ten_goi} 个人学费 · 全班 ${sn} 人：${M(tong)}` : `全班 ${sn} 人学费 · 每人 ${M(moi)}`);
+              } else if (!vc) du.k.hp = vi ? (rieng ? `${M(moi)} mỗi bạn (cả lớp ${sn} bạn: ${M(tong)})` : `${M(tong)} cả lớp ${sn} bạn (mỗi bạn ${M(moi)})`) : (rieng ? `每人 ${M(moi)}（全班 ${sn} 人：${M(tong)}）` : `全班 ${sn} 人 ${M(tong)}（每人 ${M(moi)}）`);
+            } }
           if (vc && st.mau === '01') { const t = tk(k), con = vc.so - t.daDong, M = st.lang === 'zh' ? tienZh : tien, ttm = con <= 0 ? null : t.daDong > 0 ? (st.lang === 'zh' ? `已收 ${M(t.daDong)}，尚欠 ${M(con)}` : `Đã nhận ${M(t.daDong)} – còn ${M(con)}`) : (st.lang === 'zh' ? `待缴 ${M(vc.so)}` : `Chưa đóng (${M(vc.so)})`);
             if (ttm) { if (du.k) du.k.tt = ttm; else du.tinh_trang = ttm; } }
           if (cu()) w.dien(du, st.lang); else w.dien(du);
