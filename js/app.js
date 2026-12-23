@@ -447,7 +447,7 @@ function moXuatPNG(lopId, mau) {
   const optTT = kid => { const ds = ttCua(kid); return ds.length ? ds.map(x => `<option value="${x.id}">${ngayVN(x.ngay)} · ${tien(x.so_tien)}${x.hinh_thuc ? ' · ' + esc(x.hinh_thuc) : ''}</option>`).join('') : '<option value="">Khoá này chưa ghi khoản thanh toán</option>'; };
   { const bg = (S.bang_gia || []).filter(b => b.dang_dung !== false), gt = String(k0.giao_trinh || ''), q = (gt.match(/(?:Q|Quyển\s*)(\d)/i) || [])[1], h = (gt.match(/HSK\s*(\d)/i) || [])[1];
     const tim = bg.find(b => q && b.nhom === 'Giao tiếp' && b.mo_ta === 'Quyển ' + q) || bg.find(b => h && b.ten === 'HSK ' + h) || bg.find(b => b.nhom === 'Giao tiếp') || bg[0] || {};
-    Object.assign(st, { hpKieu: 'chung', hpHv: (hv[0] || {}).id, gnBg: tim.id, gnPhut: k0.thoi_luong_phut || 60, gnB1: 19, gnB2: 38, gnNoi: 0 }); }
+    Object.assign(st, { hpKieu: 'chung', hpHv: (hv[0] || {}).id, gnBg: tim.id, gnPhut: k0.thoi_luong_phut || 90, gnB1: 19, gnB2: 38, gnNoi: 0 }); }
   const { nen } = moHop({
     tieuDe: `Xuất PNG – ${esc(L.ten)}`, rong: true,
     noiDung: `<div class="xuat-png">

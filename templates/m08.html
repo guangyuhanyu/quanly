@@ -412,7 +412,7 @@
   function ve(d) {
     if (d.ten) document.getElementById('g-ten').textContent = d.ten;
     document.getElementById('g-zh').textContent = d.zh || '';
-    var mt = 'Học online qua Zoom, mỗi buổi ' + (d.phut || 60) + ' phút.';
+    var mt = 'Học online qua Zoom, mỗi buổi ' + (d.phut || 90) + ' phút.';
     if (d.b1 && d.b2) mt += ' Lộ trình dự kiến <b>' + d.b2 + ' buổi</b>, có thể đóng <b>1/2 khoá (' + d.b1 + ' buổi)</b> hoặc <b>cả khoá (' + d.b2 + ' buổi)</b>.';
     else if (d.b1 || d.b2) mt += ' Khoá học <b>' + (d.b1 || d.b2) + ' buổi</b>.';
     mt += ' Học chung càng đông, mỗi bạn được giảm càng nhiều.';
@@ -426,9 +426,9 @@
     bang.innerHTML = h;
   }
   window.dien = function (d) { ve(d || {}); };
-  if (!window.parent || window.parent === window) ve({ ten: 'Giao tiếp Cơ bản – Quyển 1', zh: '汉语口语速成（第一册）', phut: 60, b1: 19, b2: 38, ds: [
-    { ten: 'Học 1-1', gio: '160.000đ', k1: '3.040.000đ', k2: '6.080.000đ' }, { ten: '2 bạn', giam: 'giảm 25%', gio: '120.000đ', k1: '2.280.000đ', k2: '4.560.000đ', noi: 1 },
-    { ten: '3 bạn', giam: 'giảm 40%', gio: '96.000đ', k1: '1.824.000đ', k2: '3.648.000đ' }, { ten: '4 bạn', giam: 'giảm 50%', gio: '80.000đ', k1: '1.520.000đ', k2: '3.040.000đ' }] });
+  if (!window.parent || window.parent === window) ve({ ten: 'Giao tiếp Cơ bản – Quyển 1', zh: '汉语口语速成（第一册）', phut: 90, b1: 19, b2: 38, ds: [
+    { ten: 'Học 1-1', gio: '160.000đ', k1: '4.560.000đ', k2: '9.120.000đ' }, { ten: '2 bạn', giam: 'giảm 25%', gio: '120.000đ', k1: '3.420.000đ', k2: '6.840.000đ' },
+    { ten: '3 bạn', giam: 'giảm 40%', gio: '96.000đ', k1: '2.736.000đ', k2: '5.472.000đ' }, { ten: '4 bạn', giam: 'giảm 50%', gio: '80.000đ', k1: '2.280.000đ', k2: '4.560.000đ' }] });
 })();
 </script>
 </body>
