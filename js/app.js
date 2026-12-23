@@ -486,6 +486,8 @@ function moXuatPNG(lopId, mau) {
           const k = khoaTheoId(st.khoa);
           const vc = xpVc(L, k, st, n), du = cu() ? duLieuPNG(L, k, st.mau, st) : duLieuMauMoi(L, k, st);
           if (vc && st.mau === '03') du.soTien = vc.so;
+          if (vc && st.mau === '01') { const t = tk(k), con = vc.so - t.daDong, M = st.lang === 'zh' ? tienZh : tien, ttm = con <= 0 ? null : t.daDong > 0 ? (st.lang === 'zh' ? `已收 ${M(t.daDong)}，尚欠 ${M(con)}` : `Đã nhận ${M(t.daDong)} – còn ${M(con)}`) : (st.lang === 'zh' ? `待缴 ${M(vc.so)}` : `Chưa đóng (${M(vc.so)})`);
+            if (ttm) { if (du.k) du.k.tt = ttm; else du.tinh_trang = ttm; } }
           if (cu()) w.dien(du, st.lang); else w.dien(du);
           if (w.dienVc) w.dienVc(['01', '02', '03'].includes(st.mau) ? vc : null);
           setTimeout(() => dinhCo(w), 250);
