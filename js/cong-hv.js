@@ -100,12 +100,15 @@ function moDuyetHoSo() {
   const dong = CONG.hs.map(g => {
     const h = hvTheoId(g.hoc_vien_id); if (!h) return '';
     const doi = TRUONG.filter(([k]) => g[k] && String(g[k]) !== String(h[k] || ''));
-    return `<div class="hs-dong" data-id="${g.id}"><div class="hs-dau"><b>${esc(h.ten_goi || h.ho_ten)}</b><small>${esc((lopTheoId(g.lop_id) || {}).ten || '')} · gửi ${new Date(g.tao_luc).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}</small></div>
+    return `<div class="hs-dong" data-id="${g.id}"><div class="hs-dau"><button type="button" class="nut nho" data-hs-bo="${g.id}" style="float:right">Bỏ qua hồ sơ này</button><b>${esc(h.ten_goi || h.ho_ten)}</b><small>${esc((lopTheoId(g.lop_id) || {}).ten || '')} · gửi ${new Date(g.tao_luc).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}</small></div>
       ${doi.length ? doi.map(([k, n]) => `<label class="hs-truong"><input type="checkbox" name="${g.id}_${k}" ${k === 'ngay_sinh' && !nsHopLe(g[k]) ? '' : 'checked'}><span>${n}</span><span class="hs-cu">${h[k] ? esc(k === 'ngay_sinh' ? ngayVN(h[k]) : h[k]) : '<i>trống</i>'}</span><span>→</span><b>${esc(k === 'ngay_sinh' ? ngayVN(g[k]) : g[k])}</b>${k === 'ngay_sinh' && !nsHopLe(g[k]) ? ' <span class="the canh">⚠️ năm sinh có vẻ gõ nhầm</span>' : ''}</label>`).join('') : '<p class="mo nho">Không có gì mới so với hồ sơ hiện tại.</p>'}</div>`;
   }).join('');
   moHop({
     tieuDe: 'Hồ sơ học viên gửi lên', rong: true,
-    noiDung: `<p class="mo nho">Tick những thông tin muốn ghi vào hồ sơ. Bỏ tick nếu thấy chưa đúng.</p><div class="hs-ds">${dong}</div>`,
+    noiDung: `<p class="mo nho">Tick những thông tin muốn ghi vào hồ sơ. Mục bỏ tick sẽ được giữ lại chờ Thầy duyệt sau.</p><div class="hs-ds">${dong}</div>`,
+    khiMo: n => n.addEventListener('click', async e => { const b = e.target.closest('[data-hs-bo]'); if (!b) return; e.preventDefault();
+      if (!(await hoi('Bỏ qua hồ sơ này? Thông tin bạn gửi sẽ không được ghi vào hồ sơ.', 'Bỏ qua', 'nguy'))) return;
+      await danhDauHS([Number(b.dataset.hsBo)]); n.remove(); if (CONG.hs.length) moDuyetHoSo(); ve(); }),
     nut: [{ chu: 'Bỏ qua tất cả', trai: true, bam: async () => { if (!(await hoi('Bỏ qua tất cả hồ sơ đang chờ? Thông tin học viên gửi sẽ không được ghi vào hồ sơ.', 'Bỏ qua', 'nguy'))) return false; await danhDauHS(CONG.hs.map(g => g.id)); ve(); } }, { chu: 'Để sau', bam: () => { } },
       { chu: 'Cập nhật hồ sơ', kieu: 'chinh', bam: async n => {
         /* Thầy chốt 24/12: chỉ đánh dấu "đã xử lý" khi mọi mục khác đã được duyệt; mục Thầy bỏ tick thì giữ lại chờ duyệt sau */
