@@ -367,7 +367,7 @@ function duLieuMauMoi(L, k, st) {
     const h = (S.hoc_vien || []).find(x => x.id === Number(st.hv)) || hvCuaLop(L.id)[0];
     const cg = h && typeof cachGoi === 'function' ? cachGoi(h) : null;
     const goi = cg ? cg.goi : (h ? (h.ten_goi || h.ho_ten) : 'anh/chị/bạn');
-    const kieu = st.snKieu || (/^(anh|chú|ông|bác|cậu|em trai)\b/i.test(goi) ? 'nam' : 'nu');
+    const kieu = st.snKieu || (/^(anh|chú|ông|bác|cậu|em trai)(\s|$)/i.test(goi) ? 'nam' : 'nu');
     return { kieu, nen: (caiDat('thiep_sn', {}) || {}).nen || '', ten: goi.charAt(0).toUpperCase() + goi.slice(1), goi: goi.charAt(0).toLowerCase() + goi.slice(1), ve: st.snVe !== false };
   }
   if (st.mau === '08') {   // học phí lớp nhóm: mỗi bạn/giờ theo từng trình độ
