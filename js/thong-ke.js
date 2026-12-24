@@ -3,7 +3,7 @@
    (trang chủ, Lớp của tôi, Đăng ký). Máy Thầy đã mở web quản lý thì không bị đếm.
    ========================================================= */
 try { localStorage.setItem('gy_khong_dem', '1'); } catch (e) { }
-const TK = { ngay: 30, ds: null, dang: false };
+const TKX = { ngay: 30, ds: null, dang: false };
 const TK_TRANG = { '/': 'Trang chủ', '/lop/': 'Lớp của tôi', '/dangky/': 'Đăng ký học' };
 const tkGio = s => { s = Math.round(s || 0); if (s < 60) return s + ' giây'; const m = Math.floor(s / 60), g = s % 60; return m < 60 ? `${m} phút${g ? ' ' + g + ' giây' : ''}` : `${Math.floor(m / 60)} giờ ${m % 60} phút`; };
 const tkNgayVN = d => new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' });
@@ -12,16 +12,16 @@ async function tkTai() {
   const o = document.getElementById('tk-hop'); if (!o) return;
   if (!coSupa()) { o.innerHTML = '<p class="mo">Cần đăng nhập Supabase để xem thống kê.</p>'; return; }
   o.innerHTML = '<p class="mo">Đang tải thống kê…</p>';
-  const tu = new Date(Date.now() - TK.ngay * 864e5).toISOString();
+  const tu = new Date(Date.now() - TKX.ngay * 864e5).toISOString();
   const { data, error } = await DBX.sb.from('truy_cap').select('vid,sid,trang,nguon,thiet_bi,bat_dau,giay').gte('bat_dau', tu).order('bat_dau', { ascending: false }).limit(20000);
   if (error) { o.innerHTML = `<p class="canh-bao">Không tải được thống kê: ${esc(error.message || '')}</p>`; return; }
-  TK.ds = data || []; tkVe();
+  TKX.ds = data || []; tkVe();
 }
 
 function tkVe() {
   const o = document.getElementById('tk-hop'); if (!o) return;
-  const ds = TK.ds || [];
-  const nut = `<div class="tk-loc">${[[7, '7 ngày'], [30, '30 ngày'], [90, '90 ngày']].map(([n, t]) => `<button class="nut nho ${TK.ngay === n ? 'chinh' : ''}" data-tk-ngay="${n}">${t}</button>`).join('')}<button class="nut nho" data-tk-tai>↻ Tải lại</button></div>`;
+  const ds = TKX.ds || [];
+  const nut = `<div class="tk-loc">${[[7, '7 ngày'], [30, '30 ngày'], [90, '90 ngày']].map(([n, t]) => `<button class="nut nho ${TKX.ngay === n ? 'chinh' : ''}" data-tk-ngay="${n}">${t}</button>`).join('')}<button class="nut nho" data-tk-tai>↻ Tải lại</button></div>`;
   if (!ds.length) { o.innerHTML = nut + '<p class="mo">Chưa có lượt truy cập nào trong khoảng này. Số liệu bắt đầu được ghi từ 24/12/2026; máy của Thầy không bị tính.</p>'; return; }
   const nguoi = new Set(ds.map(x => x.vid)).size;
   const phien = new Map(); ds.forEach(x => { const p = phien.get(x.sid) || { giay: 0, vid: x.vid }; p.giay += x.giay || 0; phien.set(x.sid, p); });
@@ -31,7 +31,7 @@ function tkVe() {
   const dem = k => { const m = {}; ds.forEach(x => { const v = (typeof k === 'function' ? k(x) : x[k]) || 'Khác'; m[v] = (m[v] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
   const thanh = (ds2, mau) => { const max = Math.max(...ds2.map(x => x[1])); return ds2.map(([t, n]) => `<div class="tk-dong"><span class="tk-ten">${esc(t)}</span><span class="tk-thanh"><i style="width:${Math.max(3, n / max * 100)}%;background:${mau}"></i></span><b>${n}</b><small>${Math.round(n / ds.length * 100)}%</small></div>`).join(''); };
   /* theo ngày */
-  const ngay = []; for (let i = TK.ngay - 1; i >= 0; i--) ngay.push(tkNgayVN(Date.now() - i * 864e5));
+  const ngay = []; for (let i = TKX.ngay - 1; i >= 0; i--) ngay.push(tkNgayVN(Date.now() - i * 864e5));
   const theoNgay = {}; ds.forEach(x => { const d = tkNgayVN(x.bat_dau); theoNgay[d] = (theoNgay[d] || 0) + 1; });
   const maxN = Math.max(1, ...ngay.map(d => theoNgay[d] || 0));
   const cot = ngay.map(d => `<div class="tk-cot" title="${ngayVN(d)}: ${theoNgay[d] || 0} lượt"><i style="height:${(theoNgay[d] || 0) / maxN * 100}%"></i></div>`).join('');
@@ -61,5 +61,5 @@ function tkVe() {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('[data-tk-ngay],[data-tk-tai]'); if (!b) return;
-  if (b.dataset.tkNgay) TK.ngay = Number(b.dataset.tkNgay); tkTai();
+  if (b.dataset.tkNgay) TKX.ngay = Number(b.dataset.tkNgay); tkTai();
 });

@@ -23,7 +23,7 @@ async function nhLuu(k, sua) { const c = tcCfg(); c.nhac = Object.assign({}, c.n
 const tcKhoang = x => x.tu || x.den ? `${x.tu ? ngayNgan(x.tu) : '…'} → ${x.den ? ngayNgan(x.den) : 'không hạn'}` : 'Không giới hạn ngày';
 
 function vTrangChu() {
-  setTimeout(() => { if (typeof tkTai === 'function') { if (TK.ds) tkVe(); else tkTai(); } }, 0);
+  setTimeout(() => { if (typeof tkTai === 'function') { if (TKX.ds) tkVe(); else tkTai(); } }, 0);
   const c = tcCfg();
   const the = (x, tt) => `<span class="the ${tt[1]}">${tt[0]}</span>`;
   const dsThiep = c.thiep.length ? c.thiep.map(t => { const tt = tcTinhTrang(t); return `<div class="tc-dong">
