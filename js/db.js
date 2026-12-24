@@ -146,7 +146,9 @@ const SupaDB = {
   mode: 'supabase',
   sb: null,
   async init(conn) {
+    this.khoiPhuc = /type=recovery/.test(location.hash);   // bấm link "đặt lại mật khẩu" trong Gmail
     this.sb = window.supabase.createClient(conn.url, conn.key, { auth: { persistSession: true, storageKey: 'gyq_auth' } });
+    this.sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') { this.khoiPhuc = true; setTimeout(() => { if (typeof moDatMatKhau === 'function') moDatMatKhau(); }, 400); } });
     const { data } = await this.sb.auth.getSession();
     return !!data.session;
   },
@@ -155,6 +157,8 @@ const SupaDB = {
     if (error) { if (/invalid api key/i.test(error.message)) { localStorage.removeItem('gyq_ket_noi'); localStorage.removeItem('gyq_che_do'); throw new Error('Key kết nối bị gõ sai. Web đã tự đặt lại key đúng, Thầy tải lại trang rồi đăng nhập lại nhé.'); } throw new Error(error.message === 'Invalid login credentials' ? 'Sai email hoặc mật khẩu' : error.message); }
   },
   async logout() { await this.sb.auth.signOut(); },
+  async quenMatKhau(email) { const { error } = await this.sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); if (error) throw new Error(error.message); },
+  async doiMatKhau(mk) { const { error } = await this.sb.auth.updateUser({ password: mk }); if (error) throw new Error(error.message); },
   async _caiDatNhe() {   // cài đặt nhưng bỏ ảnh (khoá 'anh:…'), ảnh tải khi cần
     const { data, error } = await this.sb.from('cai_dat').select('*').not('khoa', 'like', 'anh:%');
     if (error) throw new Error('cai_dat: ' + error.message); return data;

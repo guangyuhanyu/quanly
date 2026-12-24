@@ -702,6 +702,8 @@ function manHinhDau(loi) {
       <form id="f-dang-nhap" class="form"><label>Email<input name="email" type="email" autocomplete="username" required></label>
         <label>Mật khẩu<input name="mk" type="password" autocomplete="current-password" required></label>
         <button class="nut chinh rong">Đăng nhập</button></form>
+      <button class="nut-chu" id="quen-mk">Quên mật khẩu?</button>
+      <p class="mo nho" id="quen-tb" hidden></p>
       <button class="nut-chu" id="doi-kn">Đổi kết nối Supabase</button>`
     : `
       <form id="f-ket-noi" class="form">
@@ -715,6 +717,14 @@ function manHinhDau(loi) {
   const fk = $('#f-ket-noi'); if (fk) fk.onsubmit = e => { e.preventDefault(); const f = docForm(fk); let url = f.url.trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, ''); if (!/^https?:\/\//.test(url)) url = 'https://' + url; localStorage.setItem('gyq_ket_noi', JSON.stringify({ url, key: f.key.replace(/\s/g, '') })); localStorage.setItem('gyq_che_do', 'supabase'); location.reload(); };
   const dt = $('#dung-thu'); if (dt) dt.onclick = () => { localStorage.setItem('gyq_che_do', 'local'); location.reload(); };
   const dk = $('#doi-kn'); if (dk) dk.onclick = () => { localStorage.removeItem('gyq_che_do'); manHinhDau(); };
+  const qm = $('#quen-mk'); if (qm) qm.onclick = async () => {
+    const em = ($('#f-dang-nhap [name=email]') || {}).value || '', tb = $('#quen-tb');
+    if (!/.+@.+\..+/.test(em.trim())) { tb.hidden = false; tb.textContent = 'Thầy gõ email vào ô Email trước, rồi bấm lại "Quên mật khẩu?" nhé.'; return; }
+    qm.disabled = true; tb.hidden = false; tb.textContent = 'Đang gửi…';
+    try { await DBX.quenMatKhau(em.trim()); tb.innerHTML = `Đã gửi link đặt lại mật khẩu vào <b>${esc(em.trim())}</b>. Thầy mở Gmail (xem cả mục Spam), bấm link trong thư <b>trên chính máy này</b> để đặt mật khẩu mới.`; }
+    catch (er) { tb.textContent = 'Chưa gửi được: ' + er.message + (/rate|seconds/i.test(er.message) ? ' (đợi khoảng 1 phút rồi thử lại)' : ''); }
+    qm.disabled = false;
+  };
   const fd = $('#f-dang-nhap'); if (fd) fd.onsubmit = async e => {
     e.preventDefault(); const f = docForm(fd); const btn = $('button', fd); btn.disabled = true; btn.textContent = 'Đang đăng nhập…';
     try { await DBX.login(f.email, f.mk); o.classList.remove('hien'); await vaoApp(); } catch (er) { manHinhDau(er.message); }
@@ -762,7 +772,7 @@ async function khoiDong() {
       p.then(co => { if (!co) manHinhDau(); }).catch(e => manHinhDau('Kết nối Supabase lỗi: ' + e.message));
       return vaoApp();
     }
-    try { const co = await DBX.init(conn); if (co) return vaoApp(); } catch (e) { return manHinhDau('Kết nối Supabase lỗi: ' + e.message); }
+    try { const co = await DBX.init(conn); if (co) { await vaoApp(); if (DBX.khoiPhuc) moDatMatKhau(); return; } } catch (e) { return manHinhDau('Kết nối Supabase lỗi: ' + e.message); }
   }
   manHinhDau();
 }
@@ -784,3 +794,16 @@ document.addEventListener('click', async e => {
   const cu = caiDat('thiep_sn', {}) || {}; await luuCaiDat('thiep_sn', { nen: '', file: cu.file || '' });
   toast('Đã chuyển về tranh bóng bay'); const cb = document.querySelector('[data-xp-in=snVe]'); if (cb) cb.dispatchEvent(new Event('change'));
 });
+
+/* đặt mật khẩu mới sau khi bấm link khôi phục trong Gmail */
+function moDatMatKhau() {
+  if (document.querySelector('[data-dat-mk]')) return;
+  DBX.khoiPhuc = false; try { history.replaceState(null, '', location.pathname); } catch (e) { }
+  moHop({ tieuDe: '🔑 Đặt mật khẩu mới', noiDung: `<div class="form" data-dat-mk><p class="mo nho" style="margin-top:0">Thầy đặt mật khẩu mới cho web quản lý (ít nhất 8 ký tự). Nhớ lưu vào Chùm chìa khoá iCloud hoặc ghi lại chỗ an toàn.</p>
+    <label>Mật khẩu mới<input type="password" name="mk1" autocomplete="new-password" minlength="8"></label><label>Nhập lại<input type="password" name="mk2" autocomplete="new-password"></label></div>`,
+    nut: [{ chu: 'Để sau', bam: () => { } }, { chu: 'Lưu mật khẩu', kieu: 'chinh', bam: async n => {
+      const f = docForm(n); if ((f.mk1 || '').length < 8) { toast('Mật khẩu cần ít nhất 8 ký tự', 'canh'); return false; }
+      if (f.mk1 !== f.mk2) { toast('Hai lần nhập chưa giống nhau', 'canh'); return false; }
+      try { await DBX.doiMatKhau(f.mk1); toast('Đã đổi mật khẩu ✓'); } catch (e) { toast('Chưa đổi được: ' + e.message, 'loi'); return false; }
+    } }] });
+}
