@@ -106,15 +106,18 @@ function moDuyetHoSo() {
   moHop({
     tieuDe: 'Hồ sơ học viên gửi lên', rong: true,
     noiDung: `<p class="mo nho">Tick những thông tin muốn ghi vào hồ sơ. Bỏ tick nếu thấy chưa đúng.</p><div class="hs-ds">${dong}</div>`,
-    nut: [{ chu: 'Bỏ qua tất cả', trai: true, bam: async () => { await danhDauHS(CONG.hs.map(g => g.id)); ve(); } }, { chu: 'Để sau', bam: () => { } },
+    nut: [{ chu: 'Bỏ qua tất cả', trai: true, bam: async () => { if (!(await hoi('Bỏ qua tất cả hồ sơ đang chờ? Thông tin học viên gửi sẽ không được ghi vào hồ sơ.', 'Bỏ qua', 'nguy'))) return false; await danhDauHS(CONG.hs.map(g => g.id)); ve(); } }, { chu: 'Để sau', bam: () => { } },
       { chu: 'Cập nhật hồ sơ', kieu: 'chinh', bam: async n => {
-        const f = docForm(n); let so = 0;
+        /* Thầy chốt 24/12: chỉ đánh dấu "đã xử lý" khi mọi mục khác đã được duyệt; mục Thầy bỏ tick thì giữ lại chờ duyệt sau */
+        const f = docForm(n); let so = 0; const xong = [], cho = [];
         for (const g of CONG.hs) {
-          const h = hvTheoId(g.hoc_vien_id); if (!h) continue; const patch = {};
-          TRUONG.forEach(([k]) => { if (f[`${g.id}_${k}`] && g[k]) patch[k] = g[k]; });
+          const h = hvTheoId(g.hoc_vien_id); if (!h) { cho.push(g.id); continue; } const patch = {};
+          const doi = TRUONG.filter(([k]) => g[k] && String(g[k]) !== String(h[k] || ''));
+          doi.forEach(([k]) => { if (f[`${g.id}_${k}`]) patch[k] = g[k]; });
           if (Object.keys(patch).length) { await luu('hoc_vien', patch, h.id); so++; }
+          (doi.length === Object.keys(patch).length ? xong : cho).push(g.id);
         }
-        await danhDauHS(CONG.hs.map(g => g.id)); toast(`Đã cập nhật hồ sơ ${so} học viên ✓`); ve();
+        await danhDauHS(xong); toast(`Đã cập nhật hồ sơ ${so} học viên ✓` + (cho.length ? ` · còn ${cho.length} hồ sơ có mục Thầy chưa duyệt, vẫn giữ lại` : '')); ve();
       } }],
   });
 }
