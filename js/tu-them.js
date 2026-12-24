@@ -14,8 +14,30 @@ function dienTinRieng(nd, c) {
 }
 function napTinRieng() {
   if (typeof TIN === 'undefined') return;
+  const sua = caiDat('tin_mau_sua', {}) || {};
+  TIN.forEach(t => { if (t.rieng) return; if (!t.f0) { t.f0 = t.f; t.ten0 = t.ten; } const o = sua[t.id]; if (o && o.nd) { t.f = c => dienTinRieng(o.nd, c); t.ten = o.ten || t.ten0; t.daSua = true; } else { t.f = t.f0; t.ten = t.ten0; t.daSua = false; } });
   for (let i = TIN.length - 1; i >= 0; i--) if (TIN[i].rieng) TIN.splice(i, 1);
   tinRieng().forEach((t, i) => TIN.push({ id: 'R' + (i + 1), rid: t.id, rieng: true, nhom: t.nhom || 'Thầy tự thêm', ten: t.ten, f: c => dienTinRieng(t.nd, c) }));
+}
+/* dựng bản tin gốc dạng ô tự điền {goi} {xung}… để Thầy sửa */
+function tinGocThanhMau(T) {
+  const tok = { g: '{goi}', G: '{goi}', HS: '{goi}', hs: '{goi}', gh: '{Goi}', Gh: '{Goi}', HSh: '{Goi}', hsh: '{Goi}', X: '{xung}', Xh: '{Xung}', ten_lop: '{lop}', lich: '{lich}', zoom: '{zoom}', link_lop: '{link_lop}', ma_lop: '{ma_lop}', luong_moi: '{so_buoi}', trinh_do: '{lop}', nhom: false, ph: false };
+  const c = new Proxy(tok, { get: (o, k) => k in o ? o[k] : (k === 'hp_moi' ? 0 : ['k', 't', 'toi', 'vua', 'dau', 'L', 'h', 'sdt', 'han', 'bai_giang', 'drive'].includes(k) ? undefined : '') });
+  try { return T.f0 ? T.f0(c) : T.f(c); } catch (e) { try { return T.f0(Object.assign(ctxTin(null, null), tok)); } catch (e2) { return ''; } }
+}
+function moSuaTinGoc(id) {
+  const T = TIN.find(x => x.id === id); if (!T) return;
+  const sua = caiDat('tin_mau_sua', {}) || {}, o = sua[id];
+  moHop({ tieuDe: `Sửa tin ${id} · ${esc(T.ten0 || T.ten)}`, rong: true, noiDung: `
+    <label>Tên tin<input name="ten" value="${esc((o && o.ten) || T.ten0 || T.ten)}"></label>
+    <label>Nội dung<textarea name="nd" rows="14">${esc((o && o.nd) || tinGocThanhMau(T))}</textarea></label>
+    <p class="mo nho" style="margin:4px 0">Bấm để chèn ô tự điền (web tự thay bằng dữ liệu lớp / học viên đang chọn):</p>
+    <div class="tm-o-chen">${O_TIN.map(([k, mt]) => `<button type="button" class="nut nho" data-chen="{${k}}" title="${mt}">{${k}} <small class="mo">${mt}</small></button>`).join('')}</div>`,
+    khiMo: n => { const ta = $('[name=nd]', n); n.addEventListener('click', e => { const b = e.target.closest('[data-chen]'); if (!b) return; const s0 = ta.selectionStart, en = ta.selectionEnd; ta.value = ta.value.slice(0, s0) + b.dataset.chen + ta.value.slice(en); ta.focus(); ta.selectionStart = ta.selectionEnd = s0 + b.dataset.chen.length; }); },
+    nut: [...(o ? [{ chu: '↩ Về tin gốc', trai: true, bam: async () => { if (!(await hoi('Bỏ bản Thầy sửa, quay về tin gốc?', 'Về tin gốc'))) return false; const s2 = { ...(caiDat('tin_mau_sua', {}) || {}) }; delete s2[id]; await luuCaiDat('tin_mau_sua', s2); napTinRieng(); toast('Đã về tin gốc'); ve(); } }] : []),
+      { chu: 'Huỷ', bam: () => { } },
+      { chu: 'Lưu', kieu: 'chinh', bam: async n => { const f = docForm(n); if (!(f.nd || '').trim()) { toast('Nội dung đang trống', 'canh'); return false; }
+        const s2 = { ...(caiDat('tin_mau_sua', {}) || {}) }; s2[id] = { ten: (f.ten || '').trim(), nd: f.nd }; await luuCaiDat('tin_mau_sua', s2); napTinRieng(); toast('Đã lưu tin ✓'); ve(); } }] });
 }
 function moSuaTinRieng(rid) {
   const ds = tinRieng(), t = ds.find(x => x.id === rid), x = t || {};
@@ -74,5 +96,6 @@ function moAnhRieng() {
 HD_THEM.push({
   'tm-them': () => moSuaTinRieng(),
   'tm-sua-rieng': el => moSuaTinRieng(el.dataset.rid),
+  'tm-sua-goc': el => moSuaTinGoc(el.dataset.id),
   'anh-rieng': () => moAnhRieng(),
 });
