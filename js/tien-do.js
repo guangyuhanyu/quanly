@@ -2,7 +2,7 @@
    TIẾN ĐỘ XEM BÀI (10.43) – học viên mở được bài trên web bài học thì gy-auth.js ghi vào bảng xem_bai.
    Nút 📖 trên thẻ lớp → bảng từng học viên: đã xem bài nào, lần gần nhất khi nào.
    ========================================================= */
-const TD_TEN = { h1: 'HSK 1', h2: 'HSK 2', h3: 'HSK 3', h4: 'HSK 4', q1: 'Quyển 1', q2: 'Quyển 2', q3: 'Quyển 3', q4: 'Quyển 4', q5: 'Quyển 5' };
+const TD_TEN = { h1: 'HSK 1', h2: 'HSK 2', h3: 'HSK 3', h4: 'HSK 4', q1: 'Quyển 1', q2: 'Quyển 2', q3: 'Quyển 3', q4: 'Quyển 4', q5: 'Quyển 5', lop: 'Trang lớp' };
 const tdBaiSo = t => { const m = t.match(/bai[-_]?(\d+)/i); return m && !/on-tap|kiem-tra|thi/i.test(t) ? +m[1] : null; };
 const tdKieu = t => { t = t.toLowerCase(); return /bai-giang/.test(t) ? 'bài giảng' : /phien-am/.test(t) ? 'bài học' : /luyen-tap/.test(t) ? 'luyện tập' : /nhan-dien/.test(t) ? 'chữ Hán' : /on-tap/.test(t) ? 'ôn tập' : /thi|kiem-tra|de-/.test(t) ? 'thi thử' : 'bài'; };
 const tdNgay = s => { const a = new Date(s), h = new Date(); a.setHours(0, 0, 0, 0); h.setHours(0, 0, 0, 0); const d = Math.round((h - a) / 864e5); return d <= 0 ? 'hôm nay' : d === 1 ? 'hôm qua' : d + ' ngày trước'; };
@@ -11,7 +11,7 @@ async function moTienDo(lopId) {
   const h = moHop({ tieuDe: `📖 Tiến độ xem bài · ${esc(L ? L.ten : '')}`, rong: true, noiDung: '<p class="mo">Đang tải…</p>', nut: [{ chu: 'Đóng', bam: () => { } }] });
   const n = h.nen.querySelector('.hop-than') || h.nen;
   if (!coSupa() || !ds.length) { n.innerHTML = '<p class="mo">Cần đăng nhập Supabase và lớp có học viên để xem tiến độ.</p>'; return; }
-  const { data, error } = await DBX.sb.from('xem_bai').select('hoc_vien_id,khoa,trang,lan_cuoi,so_lan').in('hoc_vien_id', ds.map(x => x.id)).order('lan_cuoi', { ascending: false });
+  const { data, error } = await DBX.sb.from('xem_bai').select('hoc_vien_id,khoa,trang,lan_cuoi,so_lan').in('hoc_vien_id', ds.map(x => x.id)).neq('khoa', 'lop').order('lan_cuoi', { ascending: false });
   if (error) { n.innerHTML = `<p class="mo">Chưa đọc được dữ liệu (${esc(error.message)}).</p>`; return; }
   n.innerHTML = `<p class="mo nho">Ghi nhận khi học viên mở được bài trên web bài học bằng mã của mình (mã của Thầy không tính).</p>` + ds.map(hv => {
     const r = (data || []).filter(x => x.hoc_vien_id === hv.id);
@@ -37,7 +37,7 @@ async function xbTai() {
 }
 const xbGio = s => { const d = new Date(s); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 const xbNgayKey = s => { const d = new Date(s); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-function xbTenTrang(x) { const m = /on-tap-tu-vung-bai(\d+)/i.exec(x.trang); if (m) return 'Bài ' + m[1] + ' · ôn từ vựng'; const b = tdBaiSo(x.trang); return (b ? 'Bài ' + b + ' · ' : '') + tdKieu(x.trang); }
+function xbTenTrang(x) { if (x.khoa === 'lop') return ({ tq: 'Tổng quan', lich: 'Lịch học', bt: 'Bài tập', tl: 'Tài liệu', tv: 'Cả lớp', hs: 'Hồ sơ' })[x.trang] || x.trang; const m = /on-tap-tu-vung-bai(\d+)/i.exec(x.trang); if (m) return 'Bài ' + m[1] + ' · ôn từ vựng'; const b = tdBaiSo(x.trang); return (b ? 'Bài ' + b + ' · ' : '') + tdKieu(x.trang); }
 function vXemBai() {
   if (!XB.ds || Date.now() - XB.luc > 60e3) setTimeout(xbTai, 0);
   const ten = id => { const h = hvTheoId(id); return h ? (h.ten_goi || h.ho_ten) : 'Học viên #' + id; };
