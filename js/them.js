@@ -2,7 +2,7 @@
    Bản 4: lời chào & câu chữ Hán mỗi ngày · sinh nhật học viên
           · tin nhắn gợi ý khoá tiếp theo · tổng kết tháng
    ========================================================= */
-const TK_NGAN_HANG = '1098 7076 3995 · Chi Quang Vy · VietinBank';
+let TK_NGAN_HANG = '1098 7076 3995 · Chi Quang Vy · VietinBank';   /* sửa ở mục Nội dung web */
 
 /* ---------- lời chào + câu của ngày ---------- */
 function loiChao() {

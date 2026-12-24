@@ -3,14 +3,14 @@
    ========================================================= */
 const MENU = [
   ['hom-nay', 'Hôm nay', '今日'], ['lich', 'Lịch dạy', '课表'], ['lop', 'Lớp học', '班级'], ['hoc-vien', 'Học viên', '学员'], ['ma-hv', 'Mã học viên', '学员码'], ['dang-ky', 'Đăng ký mới', '报名'], ['bai-nop', 'Bài nộp', '作业'], ['so-tu', 'Sổ từ', '生词本'],
-  ['tai-chinh', 'Tài chính', '财务'], ['cong-viec', 'Công việc', '事务'], ['tin-mau', 'Mẫu', '模板'], ['trang-chu', 'Trang chủ', '主页'], ['uu-dai', 'Ưu đãi', '优惠'], ['tu-sach', 'Sách & đáp án', '教材'],
+  ['tai-chinh', 'Tài chính', '财务'], ['cong-viec', 'Công việc', '事务'], ['tin-mau', 'Mẫu', '模板'], ['trang-chu', 'Trang chủ', '主页'], ['uu-dai', 'Ưu đãi', '优惠'], ['noi-dung', 'Nội dung web', '内容'], ['tu-sach', 'Sách & đáp án', '教材'],
   ['-', 'Cá nhân'], ['muc-tieu', 'Mục tiêu', '目标'], ['manifest', 'Manifest', '显化'], ['thoi-quen', 'Thói quen', '习惯'], ['nen-79', 'Ảnh nền 7–9', '壁纸'], ['tong-ket', 'Tổng kết tuần', '回顾'], ['quy', 'Quỹ tiết kiệm', '存钱'], ['chi-tieu', 'Chi tiêu', '记账'],
   ['-', 'Đời sống'], ['style', 'Style', '风格'], ['ky-niem', 'Kỷ niệm', '回忆'], ['chiem-tinh', 'Chiêm tinh', '星座'],
   ['-', ''], ['cai-dat', 'Cài đặt', '设置'],
 ];
 let NAV_DUOI = ['hom-nay', 'lich', 'lop', 'thoi-quen'];
 /* (10.14) 2 không gian: 🏮 Dạy học · 🌿 Cá nhân — mỗi bên menu, trang Hôm nay, Cần làm, thanh dưới riêng */
-const BEN_DS = { day: ['hom-nay', 'lich', 'lop', 'hoc-vien', 'bai-nop', 'tu-sach', 'tai-chinh', 'tin-mau', 'trang-chu', 'uu-dai'], ca: ['hom-nay', 'thoi-quen', 'muc-tieu', 'chi-tieu', 'quy', 'tong-ket', 'style', 'ky-niem'] };
+const BEN_DS = { day: ['hom-nay', 'lich', 'lop', 'hoc-vien', 'bai-nop', 'tu-sach', 'tai-chinh', 'tin-mau', 'trang-chu', 'uu-dai', 'noi-dung'], ca: ['hom-nay', 'thoi-quen', 'muc-tieu', 'chi-tieu', 'quy', 'tong-ket', 'style', 'ky-niem'] };
 const BEN_CHUNG = ['cong-viec', 'cai-dat'];
 const BEN_TEN = { day: ['🏮', 'Dạy học', '教学'], ca: ['🌿', 'Cá nhân', '生活'] };
 /* trang gộp thành tab trong 1 mục menu */
@@ -113,6 +113,7 @@ function ve() {
     case 'tin-mau': html = vTinMau(); break;
     case 'trang-chu': html = vTrangChu(); break;
     case 'uu-dai': html = vUuDai(); break;
+    case 'noi-dung': html = vNoiDung(); break;
     case 'tu-sach': html = vSach(); break;
     default: html = vHomNay();
   }
@@ -545,6 +546,7 @@ function moXuatPNG(lopId, mau, them) {
             if (ttm) { if (du.k) du.k.tt = ttm; else du.tinh_trang = ttm; } }
           if (cu()) w.dien(du, st.lang); else w.dien(du);
           if (w.dienVc) w.dienVc(['01', '02', '03'].includes(st.mau) ? vc : null);
+          if (typeof ndPng === 'function') ndPng(w);
           setTimeout(() => dinhCo(w), 250);
         };
         if (!khung.src.endsWith(src)) { khung.onload = dien; khung.src = src; } else dien();
@@ -728,12 +730,12 @@ async function vaoApp() {
     Object.assign(S, banSao.S); lamMoi(); ve(); $('#che-do').innerHTML = '<i class="cham" style="--mau:#B08A3E"></i>Đang cập nhật…';
     taiLai().then(() => {
       $('#che-do').innerHTML = CHI_DOC ? '<i class="cham" style="--mau:#B08A3E"></i>Đang xem bản lưu (mất mạng)' : '<i class="cham" style="--mau:#4F8A5B"></i>Đang lưu online';
-      tuSaoLuu(); if (typeof tuDongBoMa === "function" && !CHI_DOC) tuDongBoMa(); if (typeof tuDongTaiBaiNop === "function" && !CHI_DOC) setTimeout(tuDongTaiBaiNop, 4000); if (typeof ktTuDong === "function" && !CHI_DOC) ktTuDong(); if (typeof vcTai === "function" && !CHI_DOC) vcTai().then(() => { if (VC.all && VC.all.length) ve(); }).catch(() => {}); if (typeof tbTai === "function" && !CHI_DOC) setTimeout(() => tbTai().catch(() => {}), 6000); if (typeof chTai === "function" && !CHI_DOC) setTimeout(() => chTai().catch(() => {}), 7000); if (typeof khoiTaoTruVi === "function" && !CHI_DOC) khoiTaoTruVi(); if (typeof donGhiChu === "function" && !CHI_DOC) setTimeout(donGhiChu, 15000); if (typeof nhacCoGiMoi === "function") { nhacCoGiMoi(); setTimeout(kiemTraBan, 8000); }
+      tuSaoLuu(); if (typeof ndApDung === 'function') ndApDung(); if (typeof udApDung === 'function') udApDung(); if (typeof tuDongBoMa === "function" && !CHI_DOC) tuDongBoMa(); if (typeof tuDongTaiBaiNop === "function" && !CHI_DOC) setTimeout(tuDongTaiBaiNop, 4000); if (typeof ktTuDong === "function" && !CHI_DOC) ktTuDong(); if (typeof vcTai === "function" && !CHI_DOC) vcTai().then(() => { if (VC.all && VC.all.length) ve(); }).catch(() => {}); if (typeof tbTai === "function" && !CHI_DOC) setTimeout(() => tbTai().catch(() => {}), 6000); if (typeof chTai === "function" && !CHI_DOC) setTimeout(() => chTai().catch(() => {}), 7000); if (typeof khoiTaoTruVi === "function" && !CHI_DOC) khoiTaoTruVi(); if (typeof donGhiChu === "function" && !CHI_DOC) setTimeout(donGhiChu, 15000); if (typeof nhacCoGiMoi === "function") { nhacCoGiMoi(); setTimeout(kiemTraBan, 8000); }
     }).catch(e => manHinhDau('Không tải được dữ liệu mới: ' + e.message));
   } else $('#man-cho').classList.add('hien');
   if (!banSao) try {
     await taiLai();
-    tuSaoLuu(); if (typeof tuDongBoMa === "function" && !CHI_DOC) tuDongBoMa(); if (typeof tuDongTaiBaiNop === "function" && !CHI_DOC) setTimeout(tuDongTaiBaiNop, 4000); if (typeof ktTuDong === "function" && !CHI_DOC) ktTuDong(); if (typeof vcTai === "function" && !CHI_DOC) vcTai().then(() => { if (VC.all && VC.all.length) ve(); }).catch(() => {}); if (typeof tbTai === "function" && !CHI_DOC) setTimeout(() => tbTai().catch(() => {}), 6000); if (typeof chTai === "function" && !CHI_DOC) setTimeout(() => chTai().catch(() => {}), 7000); if (typeof khoiTaoTruVi === "function" && !CHI_DOC) khoiTaoTruVi(); if (typeof donGhiChu === "function" && !CHI_DOC) setTimeout(donGhiChu, 15000); if (typeof nhacCoGiMoi === "function") { nhacCoGiMoi(); setTimeout(kiemTraBan, 8000); }
+    tuSaoLuu(); if (typeof ndApDung === 'function') ndApDung(); if (typeof udApDung === 'function') udApDung(); if (typeof tuDongBoMa === "function" && !CHI_DOC) tuDongBoMa(); if (typeof tuDongTaiBaiNop === "function" && !CHI_DOC) setTimeout(tuDongTaiBaiNop, 4000); if (typeof ktTuDong === "function" && !CHI_DOC) ktTuDong(); if (typeof vcTai === "function" && !CHI_DOC) vcTai().then(() => { if (VC.all && VC.all.length) ve(); }).catch(() => {}); if (typeof tbTai === "function" && !CHI_DOC) setTimeout(() => tbTai().catch(() => {}), 6000); if (typeof chTai === "function" && !CHI_DOC) setTimeout(() => chTai().catch(() => {}), 7000); if (typeof khoiTaoTruVi === "function" && !CHI_DOC) khoiTaoTruVi(); if (typeof donGhiChu === "function" && !CHI_DOC) setTimeout(donGhiChu, 15000); if (typeof nhacCoGiMoi === "function") { nhacCoGiMoi(); setTimeout(kiemTraBan, 8000); }
     if (!caiDat('ngay_dung_web', null)) await luuCaiDat('ngay_dung_web', homNay());
     if (!S.lop.length && !location.hash) location.hash = '#/cai-dat';
     if (DBX.thieuBang && DBX.thieuBang.some(t => t !== 'so_tu')) toast('Có mục mới (Thói quen, Chi tiêu): Thầy chạy file SQL số 3 trên Supabase để dùng nhé', 'canh');

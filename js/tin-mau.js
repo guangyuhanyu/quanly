@@ -170,7 +170,7 @@ async function danhDauGui(key) {
 function moTin(id, lopId, hvId, key) {
   const T = tinTheoId(id); if (!T) return;
   const L = lopId ? lopTheoId(lopId) : null, hv = hvId ? hvTheoId(hvId) : null;
-  const c = ctxNguoiMoi(T, ctxTin(L, hv)), txt = T.f(c), sdt = (hv && hv.sdt) || c.sdt || '';
+  const c = ctxNguoiMoi(T, ctxTin(L, hv)), txt = (typeof ndThay === 'function' ? ndThay(T.f(c)) : T.f(c)), sdt = (hv && hv.sdt) || c.sdt || '';
   moHop({
     tieuDe: `💬 ${T.id} ${T.ten}${L ? ' · ' + esc(L.ten) : ''}`, rong: true,
     noiDung: `<p class="mo nho">Đã điền sẵn từ dữ liệu lớp${L ? ` · xưng "${esc(c.X)}", gọi "${esc(c.G)}"` : ''}. Chỗ […] Thầy điền thêm; sửa thẳng trong ô được.</p>
@@ -271,7 +271,7 @@ function vTinMau() {
       ${T.lop === false && L ? '<p class="mo nho">Tin này dành cho người chưa học, nên chỉ lấy cách xưng của lớp, không điền dữ liệu lớp.</p>' : ''}
       ${!L && T.lop !== false ? '<p class="mo nho">Chọn lớp để web tự điền tên, lịch, link, học phí…</p>' : ''}
       <h3 class="tm-tieu">${T.id} ${esc(T.ten)}${T.rieng ? ` <button class="nut nho" data-act="tm-sua-rieng" data-rid="${T.rid}">✎ Sửa tin này</button>` : ` <button class="nut nho" data-act="tm-sua-goc" data-id="${T.id}">✎ Sửa tin này</button>${T.daSua ? ' <span class="the canh">Thầy đã sửa</span>' : ''}`}</h3>
-      <textarea class="o-tin tm-o" id="tm-o" rows="18">${esc(T.f(c))}</textarea>
+      <textarea class="o-tin tm-o" id="tm-o" rows="18">${esc(typeof ndThay === 'function' ? ndThay(T.f(c)) : T.f(c))}</textarea>
       <div class="nhom-nut"><button class="nut" data-act="tm-chep">⧉ Chép</button><button class="nut chinh" data-act="tm-zalo" data-sdt="${esc(c.sdt || '')}">💬 ${c.sdt ? 'Gửi Zalo' : 'Chép & mở Zalo'}</button></div>
     </section>
   </div>`;

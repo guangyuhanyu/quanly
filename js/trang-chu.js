@@ -6,6 +6,9 @@
    Trang chủ đọc qua hàm trang_chu_cong_khai() (chỉ đọc đúng mục này).
    ========================================================= */
 const TC_URL = 'https://guangyuhanyu.github.io/';
+const TC_LE = [['01-tet-duong-lich', 'Tết Dương lịch', '1/1'], ['02-le-tinh-nhan', 'Lễ Tình nhân', '14/2'], ['03-giao-thua', 'Giao thừa', '30 Tết'], ['04-tet-nguyen-dan', 'Tết Nguyên đán', 'Mùng 1–3 Tết'], ['05-tet-nguyen-tieu', 'Rằm tháng Giêng', '15/1 âm'],
+  ['06-quoc-te-phu-nu', 'Quốc tế Phụ nữ', '8/3'], ['07-30-4-1-5', 'Lễ 30/4 – 1/5', '30/4, 1/5'], ['08-quoc-te-thieu-nhi', 'Quốc tế Thiếu nhi', '1/6'], ['09-tet-doan-ngo', 'Tết Đoan Ngọ', '5/5 âm'], ['10-that-tich', 'Thất tịch', '7/7 âm'],
+  ['11-quoc-khanh', 'Quốc khánh', '2/9'], ['12-trung-thu', 'Trung thu', '15/8 âm'], ['13-phu-nu-viet-nam', 'Phụ nữ Việt Nam', '20/10'], ['14-nha-giao-viet-nam', 'Nhà giáo Việt Nam', '20/11'], ['15-giang-sinh', 'Giáng sinh', '24–25/12']];
 const tcCfg = () => Object.assign({ thiep: [], banner: [] }, caiDat('trang_chu', {}) || {});
 async function tcLuu(cfg) { await luuCaiDat('trang_chu', cfg); }
 function tcTinhTrang(x) {
@@ -65,6 +68,12 @@ function vTrangChu() {
     </section>
     <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>🎴 Thiệp / ảnh thông báo</h2><button class="nut chinh nho" data-act="tc-sua-thiep">＋ Thầy tự thêm</button></div>
       <p class="mo nho">Hiện giữa màn hình khi học viên mở trang chủ, mỗi máy 1 lần/ngày. Nhiều thiệp cùng lúc thì hiện thiệp đứng đầu danh sách.</p>${dsThiep}</section>
+    <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>🎉 Thiệp chúc lễ tự động</h2></div>
+      <p class="mo nho" style="margin-top:0">Đúng ngày lễ, trang chủ tự hiện thiệp (mỗi máy 1 lần/ngày). Thầy tắt dịp không muốn chúc, hoặc thay bằng ảnh thiệp mới.</p>
+      <div class="le-luoi">${TC_LE.map(([id, ten, ngay]) => { const x = (c.le || {})[id] || {}; return `<div class="le-the ${x.bat === false ? 'tat' : ''}">
+        <img src="${esc(x.anh || TC_URL + 'le/' + id + '.jpg?v=4')}" alt="" loading="lazy">
+        <div><b>${ten}</b><small class="mo">${ngay}${x.anh ? ' · ảnh Thầy thay' : ''}</small></div>
+        <div class="tc-nut"><button class="nut nho" data-act="le-bat" data-id="${id}">${x.bat === false ? 'Bật' : 'Tắt'}</button><label class="nut nho" style="cursor:pointer">Đổi ảnh<input type="file" accept="image/*" data-le-anh="${id}" hidden></label>${x.anh ? `<button class="nut nho" data-act="le-goc" data-id="${id}">Ảnh gốc</button>` : ''}</div></div>`; }).join('')}</div></section>
     <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>📣 Câu banner nhỏ</h2><button class="nut chinh nho" data-act="tc-sua-banner">＋ Thầy tự thêm</button></div>
       <p class="mo nho">Dải chữ mảnh trên cùng trang chủ, có thể gắn link. Nhiều câu thì tự chạy vòng 6 giây/câu.</p>${dsBanner}</section>
     <style>.tc-dong{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px dashed var(--vien,#e3d9bd)}.tc-anh{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:0 0 auto;background:#eee}.tc-nd{flex:1;min-width:0}.tc-nd small{display:block;margin-top:2px}.tc-nut{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.dau-the{display:flex;justify-content:space-between;align-items:center;gap:8px}.dau-the h2{margin:0}.nh-vol{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:4px}.nh-vol input{flex:1}.tb-cong{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 6px}.tb-cong select{font:inherit;font-size:13px;padding:4px 6px;border-radius:8px}.tb-mau{display:inline-flex;gap:4px;align-items:center}.tb-mau button{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #c9bf9f;cursor:pointer;padding:0}.tb-mau input{width:28px;height:24px;border:0;padding:0;background:none}.tb-emoji{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:6px}.tb-emoji button{border:0;background:none;font-size:20px;cursor:pointer;padding:2px 4px;border-radius:6px}.tb-emoji button:hover{background:#f3ead2}.tb-soan{min-height:120px;padding:14px 16px;border:1px solid #d6c997;border-radius:12px;background:#fff;font:15px/1.7 'Be Vietnam Pro',sans-serif;color:#0D0E05;outline:none}.tb-soan:focus{box-shadow:0 0 0 2px rgba(200,163,58,.35)}.tb-soan:empty::before{content:'Gõ thông báo ở đây… VD: Lớp nghỉ Tết từ 14/2 đến 22/2 🧧';color:#a8a08a}</style>`;
@@ -194,5 +203,19 @@ HD_THEM.push({
   'nh-bat': async el => { const k = el.dataset.k, n = nhCua(tcCfg(), k); await nhLuu(k, { bat: !n.bat }); toast(!n.bat ? 'Đã bật nhạc ✓' : 'Đã tắt nhạc'); ve(); },
   'nh-goc': async el => { const k = el.dataset.k, n = nhCua(tcCfg(), k); if (n.file && coSupa()) DBX.sb.storage.from('tai-lieu').remove([n.file]).catch(() => { }); await nhLuu(k, { url: '', file: '', ten: '' }); toast('Đã dùng lại nhạc sẵn ✓'); ve(); },
   'tc-sua-banner': el => moSuaBanner(el.dataset.id),
+  'le-bat': async el => { const c = tcCfg(); c.le = c.le || {}; const x = c.le[el.dataset.id] = c.le[el.dataset.id] || {}; x.bat = x.bat === false; await tcLuu(c); toast(x.bat ? 'Đã bật thiệp ✓' : 'Đã tắt thiệp ✓'); ve(); },
+  'le-goc': async el => { const c = tcCfg(); const x = (c.le || {})[el.dataset.id]; if (!x) return; if (x.file && coSupa()) DBX.sb.storage.from('tai-lieu').remove([x.file]).catch(() => { }); delete x.anh; delete x.file; await tcLuu(c); toast('Đã dùng lại ảnh gốc ✓'); ve(); },
   'tc-bat': async el => { const c = tcCfg(), ds = c[el.dataset.loai] || [], x = ds.find(y => y.id === el.dataset.id); if (!x) return; x.bat = x.bat === false; await tcLuu(c); toast(x.bat ? 'Đã bật ✓' : 'Đã tắt'); ve(); },
+});
+
+/* đổi ảnh thiệp lễ tự động */
+document.addEventListener('change', async e => {
+  const i = e.target.closest && e.target.closest('[data-le-anh]'); if (!i || !i.files[0]) return;
+  if (!coSupa()) { toast('Cần đăng nhập Supabase', 'canh'); return; }
+  toast('Đang tải ảnh thiệp…');
+  const f = await tcNenAnh(i.files[0]), duoi = (f.name.match(/\.\w+$/) || ['.jpg'])[0].toLowerCase(), path = `trang-chu/le-${i.dataset.leAnh}-${Date.now().toString(36)}${duoi}`;
+  const { error } = await DBX.sb.storage.from('tai-lieu').upload(path, f, { contentType: f.type || 'image/jpeg' }); if (error) { baoLoi(error); return; }
+  const c = tcCfg(); c.le = c.le || {}; const x = c.le[i.dataset.leAnh] = c.le[i.dataset.leAnh] || {};
+  if (x.file) DBX.sb.storage.from('tai-lieu').remove([x.file]).catch(() => { });
+  x.anh = DBX.sb.storage.from('tai-lieu').getPublicUrl(path).data.publicUrl; x.file = path; await tcLuu(c); toast('Đã thay ảnh thiệp ✓'); ve();
 });

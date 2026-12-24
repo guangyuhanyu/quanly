@@ -113,7 +113,7 @@ HD_THEM.push({
   'copy-zoom': el => {
     const L = lopTheoId(Number(el.dataset.lop)), T = typeof tinTheoId === 'function' ? tinTheoId('3.1') : null;
     let txt = el.dataset.url;
-    if (L && T) { try { txt = T.f(ctxNguoiMoi(T, ctxTin(L, null))); } catch (e) { } }
+    if (L && T) { try { txt = T.f(ctxNguoiMoi(T, ctxTin(L, null))); if (typeof ndThay === 'function') txt = ndThay(txt); } catch (e) { } }
     chepNgay(txt); toast('Đã chép tin Zoom ✓ – dán vào Zalo lớp');
     if (el.dataset.b && typeof danhDauGui === 'function') danhDauGui(`3.1:b${el.dataset.b}`).then(() => ve());
   },

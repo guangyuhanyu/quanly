@@ -7,6 +7,7 @@ const _k = d => `<svg class="ic ic-khoi" viewBox="0 0 24 24" fill="currentColor"
 const ICON_KHOI = {
   // mái đình
   'uu-dai': _k('<path d="M3 8.5h18v4H3zM5 13.5h6V21H5zM13 13.5h6V21h-6zM12 8.2C10.4 4.6 6.2 4.3 6.2 6.8c0 1.5 2.9 1.4 5.8 1.4zM12 8.2c1.6-3.6 5.8-3.9 5.8-1.6 0 1.5-2.9 1.6-5.8 1.6z"/>'),
+  'noi-dung': _k('<path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm2 4v2h10V7zm0 4v2h10v-2zm0 4v2h6v-2z"/>'),
   'trang-chu': _k('<path d="M12 2 1 9.6c1.6.3 2.8-.1 3.4-1V21h5.6v-6h4v6h5.6V8.6c.6.9 1.8 1.3 3.4 1z"/>'),
   // tờ bài làm gấp góc + dấu son chấm bài
   'bai-nop': _k('<path d="M5 2h9.5L19 6.5v6.7a6 6 0 0 0-6.8 8.8H5zm9 .9V7h4.1zM7.8 9v1.5h7.4V9zm0 3.2v1.5h6.4v-1.5zm0 3.2v1.5H11v-1.5z"/><path d="M17.6 13.6a4.4 4.4 0 1 1 0 8.8 4.4 4.4 0 0 1 0-8.8zm-2.2 4.5 1.6 1.6 3-3.1-.9-.9-2.1 2.2-.7-.7z"/>'),

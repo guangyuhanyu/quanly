@@ -13,7 +13,7 @@ function duLieuLichTrong() {
     let trong = k.trong.map(([a, b]) => [i === 0 ? Math.max(a, Math.ceil(bayGio / 30) * 30) : a, b]).filter(([a, b]) => b - a >= cd.it);
     ngay.push({ n, off: k.off ? 'nghỉ' : '', k: trong.map(([a, b]) => [p2g(a), p2g(b)]) });
   }
-  return { ngay, it: cd.it, loi: caiDat('lich_trong_loi', '') || '', zalo: '0358840411', luc: new Date().toISOString() };
+  return { ngay, it: cd.it, loi: caiDat('lich_trong_loi', '') || '', zalo: typeof lhSoZalo === 'function' ? lhSoZalo() : '0358840411', luc: new Date().toISOString() };
 }
 let LT_HEN = 0;
 async function dayLichTrong(bao) {
