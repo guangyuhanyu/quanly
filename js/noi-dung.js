@@ -71,7 +71,8 @@ function vNoiDung() {
       <label class="hop-chon-dong"><input type="checkbox" data-k="bat" ${x.bat !== false ? 'checked' : ''}> Hiện</label>
       <label class="hop-chon-dong"><input type="checkbox" data-k="sap" ${sap ? 'checked' : ''}> Sắp ra mắt</label>
       <input data-k="mo" value="${esc(x.mo || '')}" placeholder="Mô tả mới (không bắt buộc)"></div>`; }).join('')}
-    <p class="mo nho"><a href="https://guangyuhanyu.github.io/dangky/" target="_blank" rel="noopener">Mở trang Đăng ký ↗</a></p></section>`;
+    <p class="mo nho"><a href="https://guangyuhanyu.github.io/dangky/" target="_blank" rel="noopener">Mở trang Đăng ký ↗</a></p></section>
+  ${vBaiGiang()}`;
 }
 async function ndTaiAnh(f, ten) {
   const f2 = typeof tcNenAnh === 'function' ? await tcNenAnh(f) : f, duoi = (f2.name.match(/\.\w+$/) || ['.png'])[0].toLowerCase(), path = 'lien-he/' + ten + '-' + Date.now() + duoi;
@@ -104,4 +105,48 @@ document.addEventListener('change', async e => {
   if (!coSupa()) { toast('Cần đăng nhập Supabase', 'canh'); return; }
   toast('Đang tải ảnh…'); const url = await ndTaiAnh(i.files[0], i.dataset.lhQr); if (!url) return;
   const l = lhCfg(); l[i.dataset.lhQr] = url; await luuCaiDat('lien_he', l); toast('Đã lưu ảnh QR ✓'); ve();
+});
+
+/* ---------- 📚 Trang bài giảng: C thông báo · B lời dặn · A chỗ đã sửa ---------- */
+const BG_BO = [['*', 'Tất cả bộ sách'], ['nhapmon', 'Nhập môn'], ['q1', 'Quyển 1'], ['q2', 'Quyển 2'], ['q3', 'Quyển 3'], ['q4', 'Quyển 4'], ['q5', 'Quyển 5'], ['q6', 'Quyển 6'], ['h1', 'HSK 1'], ['h2', 'HSK 2'], ['h3', 'HSK 3'], ['h4', 'HSK 4'], ['h5', 'HSK 5']];
+const bgTen = k => (BG_BO.find(x => x[0] === k) || [k, k])[1];
+const bgTb = () => (caiDat('bai_tb', null) || { ds: [] });
+const BGX = { dan: null, sua: null };
+function vBaiGiang() {
+  setTimeout(bgTai, 0);
+  const tb = bgTb().ds, hn = homNay();
+  return `<section class="the-giay" style="margin-top:16px"><div class="dau-the"><h2>📚 Trang bài giảng</h2></div>
+    <p class="mo nho" style="margin-top:0">Trên máy đã đăng nhập web quản lý, mở trang bài giảng bất kỳ sẽ thấy nút <b>✏️</b> ở góc trái dưới: sửa chữ trên trang, viết lời dặn cho bài. Học viên thấy ngay.</p>
+    <h4 style="margin:12px 0 6px">📣 Thông báo trên trang bài giảng <button class="nut chinh nho" data-act="bgtb-sua" data-id="">＋ Thêm</button></h4>
+    ${tb.length ? tb.map(x => { const chay = x.bat !== false && (!x.tu || x.tu <= hn) && (!x.den || x.den >= hn); return `<div class="ud-dong"><div class="ud-nd"><b>${esc(bgTen(x.bo || '*'))}</b> <span class="the ${chay ? 'tot' : 'mo'}">${x.bat === false ? 'Đã tắt' : chay ? 'Đang hiện' : x.tu && x.tu > hn ? 'Bắt đầu ' + ngayVN(x.tu) : 'Đã hết'}</span><small class="mo">${x.tu ? 'từ ' + ngayVN(x.tu) : ''}${x.den ? ' đến ' + ngayVN(x.den) : ''}</small><p class="nho" style="margin:4px 0 0">${esc(x.chu)}</p></div><div class="ud-nut"><button class="nut nho" data-act="bgtb-sua" data-id="${x.id}">Sửa</button></div></div>`; }).join('') : '<p class="mo nho">Chưa có thông báo.</p>'}
+    <h4 style="margin:16px 0 6px">📝 Lời dặn theo bài</h4><div id="bg-dan"><p class="mo nho">Đang tải…</p></div>
+    <h4 style="margin:16px 0 6px">✏️ Các chỗ Thầy đã sửa</h4><div id="bg-sua"><p class="mo nho">Đang tải…</p></div></section>`;
+}
+async function bgTai() {
+  if (!coSupa()) return;
+  const [a, b] = await Promise.all([DBX.sb.from('bai_dan').select('*').order('cap_nhat', { ascending: false }), DBX.sb.from('bai_sua').select('*').order('cap_nhat', { ascending: false })]);
+  BGX.dan = a.data || []; BGX.sua = b.data || [];
+  const lk = (k, t) => `<a href="https://guangyuhanyu.github.io/${k}/${t === '*' ? '' : t}" target="_blank" rel="noopener">${esc(bgTen(k))}${t === '*' ? ' · cả bộ' : ' · ' + esc(t.replace(/\.html$/, ''))}</a>`;
+  const o1 = document.getElementById('bg-dan'), o2 = document.getElementById('bg-sua');
+  if (o1) o1.innerHTML = BGX.dan.filter(x => x.html).length ? BGX.dan.filter(x => x.html).map(x => `<div class="ud-dong"><div class="ud-nd">${lk(x.khoa, x.trang)} <small class="mo">${new Date(x.cap_nhat).toLocaleDateString('vi-VN')}</small><p class="nho" style="margin:4px 0 0;white-space:pre-wrap">${esc(x.html)}</p></div><div class="ud-nut"><button class="nut nho" data-bg-xoa-dan="${esc(x.khoa)}|${esc(x.trang)}">Xoá</button></div></div>`).join('') : '<p class="mo nho">Chưa có lời dặn nào.</p>';
+  if (o2) o2.innerHTML = BGX.sua.length ? BGX.sua.map(x => `<div class="ud-dong"><div class="ud-nd">${lk(x.khoa, x.trang)}<p class="nho" style="margin:4px 0 0"><s class="mo">${esc(x.goc)}</s> → <b>${esc(x.moi)}</b></p></div><div class="ud-nut"><button class="nut nho" data-bg-bo-sua="${x.id}">↩ Bỏ sửa</button></div></div>`).join('') : '<p class="mo nho">Chưa có chỗ nào Thầy sửa.</p>';
+}
+function bgTbSua(id) {
+  const c = bgTb(), x0 = c.ds.find(x => x.id === id), x = x0 || { id: 'tb' + Date.now().toString(36), bo: '*', chu: '', tu: homNay(), den: '', bat: true };
+  moHop({ tieuDe: x0 ? 'Sửa thông báo' : '＋ Thông báo trên trang bài giảng', noiDung: `<div class="form">
+    <label>Hiện ở<select name="bo">${BG_BO.map(([k, t]) => `<option value="${k}" ${x.bo === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+    <label>Nội dung <small class="mo">(dán link là tự thành nút; **chữ** để in đậm)</small><textarea name="chu" rows="3">${esc(x.chu)}</textarea></label>
+    <div class="luoi-form"><label>Từ ngày<input type="date" name="tu" value="${x.tu || ''}"></label><label>Đến ngày <small class="mo">(trống = không giới hạn)</small><input type="date" name="den" value="${x.den || ''}"></label></div>
+    <label class="hop-chon-dong" style="flex-direction:row;align-items:center"><input type="checkbox" name="bat" ${x.bat !== false ? 'checked' : ''}> Đang bật</label></div>`,
+    nut: [...(x0 ? [{ chu: 'Xoá', trai: true, bam: async () => { c.ds = c.ds.filter(y => y.id !== x.id); await luuCaiDat('bai_tb', c); toast('Đã xoá ✓'); ve(); } }] : []),
+      { chu: 'Huỷ', bam: () => { } }, { chu: 'Lưu', kieu: 'chinh', bam: async n => { const f = docForm(n); if (!(f.chu || '').trim()) { toast('Thầy nhập nội dung nhé', 'canh'); return false; }
+        const moi = { ...x, bo: f.bo, chu: f.chu.trim(), tu: f.tu || '', den: f.den || '', bat: !!f.bat }; const i = c.ds.findIndex(y => y.id === x.id); if (i >= 0) c.ds[i] = moi; else c.ds.push(moi);
+        await luuCaiDat('bai_tb', c); toast('Đã lưu ✓ – trang bài giảng hiện ngay'); ve(); } }] });
+}
+HD_THEM.push({ 'bgtb-sua': el => bgTbSua(el.dataset.id) });
+document.addEventListener('click', async e => {
+  const a = e.target.closest && e.target.closest('[data-bg-xoa-dan],[data-bg-bo-sua]'); if (!a) return;
+  if (a.dataset.bgBoSua) { if (!(await hoi('Bỏ chỗ sửa này, về chữ gốc?', 'Bỏ sửa'))) return; const r = await DBX.sb.from('bai_sua').delete().eq('id', Number(a.dataset.bgBoSua)); if (r.error) { baoLoi(r.error); return; } toast('Đã về chữ gốc ✓'); bgTai(); return; }
+  const [k, t] = a.dataset.bgXoaDan.split('|'); if (!(await hoi('Xoá lời dặn của bài này?', 'Xoá', 'nguy'))) return;
+  const r = await DBX.sb.from('bai_dan').delete().eq('khoa', k).eq('trang', t); if (r.error) { baoLoi(r.error); return; } toast('Đã xoá ✓'); bgTai();
 });
