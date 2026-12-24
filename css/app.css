@@ -2261,3 +2261,9 @@ body.sv-mo { overflow: hidden; }
 .kd-dong{display:grid;grid-template-columns:170px 70px 110px 1fr;gap:8px;align-items:center;padding:8px 0;border-top:1px dashed #E3D6B4}.kd-ten small{display:block}.kd-dong input[data-k=mo]{font:inherit;font-size:13px;padding:6px 8px;border:1px solid #D6C997;border-radius:8px}
 @media(max-width:700px){.kd-dong{grid-template-columns:1fr 1fr}.kd-dong input[data-k=mo]{grid-column:1/-1}}
 .le-luoi{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}.le-the{display:flex;gap:10px;align-items:center;padding:8px;border:1px solid #E6DCC0;border-radius:10px;background:#FFFCF4;flex-wrap:wrap}.le-the img{width:48px;height:85px;object-fit:cover;border-radius:6px;flex:none}.le-the>div:nth-child(2){flex:1;min-width:110px}.le-the small{display:block}.le-the.tat{opacity:.55}.le-the .tc-nut{display:flex;gap:4px;flex-wrap:wrap;width:100%}
+
+/* số bài nộp chưa xem */
+.so-moi { position: absolute; top: 3px; left: 24px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--nhan); color: #fff; font: 700 10.5px/17px system-ui, sans-serif; font-style: normal; text-align: center; border: 2px solid var(--kinh-dam); box-sizing: content-box; }
+#nav-duoi button { position: relative; }
+#nav-duoi .so-moi { top: 2px; left: 50%; margin-left: 4px; }
+.bn-bao-goi { background: #FBF6EA; border: 1px dashed var(--vang-tram, #AEA56B); border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

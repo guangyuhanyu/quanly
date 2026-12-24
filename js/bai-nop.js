@@ -108,6 +108,7 @@ async function taiBaiNop({ im } = {}) {
   await buoc('tu-vung', () => typeof taiTuVung === 'function' && taiTuVung());
   BN.ds = out.sort((a, b) => bnThoiGian(b) - bnThoiGian(a)); BN.luc = Date.now(); BN.dang = false;
   try { localStorage.setItem('gyq_bn_chua', String(bnChuaXem().length)); } catch (e) { }
+  try { bnBaoMoi(); } catch (e) { console.warn('bn-bao', e); }
   if ((location.hash || '').includes('bai-nop')) { try { ve(); } catch (e) { } }   // hiện danh sách ngay, các bước đồng bộ chạy sau
   await buoc('chua-nop', bnLuuChuaNop);
   await buoc('so-tu', bnNhapSoTu);
@@ -227,9 +228,34 @@ async function bnNhapSoTu() {
   if (doi) { const ks = Object.keys(da); if (ks.length > 3000) ks.slice(0, ks.length - 3000).forEach(k => delete da[k]); await luuCaiDat('bai_nop_nhap', da); }
 }
 
+/* ---- báo bài mới: chuông + thông báo máy + số trên tab ---- */
+function bnBaoMoi() {
+  const ds = bnChuaXem(), n = ds.length;
+  try { document.title = (n ? `(${n}) ` : '') + document.title.replace(/^\(\d+\)\s*/, ''); } catch (e) { }
+  let biet = null; try { biet = JSON.parse(localStorage.getItem('gyq_bn_biet') || 'null'); } catch (e) { }
+  const keys = (BN.ds || []).map(x => x.key);
+  try { localStorage.setItem('gyq_bn_biet', JSON.stringify(keys.slice(0, 600))); } catch (e) { }
+  if (!Array.isArray(biet)) return;                       // lần đầu trên máy này: chỉ ghi nhớ, không báo dồn
+  const cu = new Set(biet), moi = ds.filter(x => !cu.has(x.key));
+  if (!moi.length) return;
+  const ten = x => x.hv ? (x.hv.ten_goi || x.hv.ho_ten) : x.ten;
+  const dong = moi.slice(0, 3).map(x => `${ten(x)} · ${String(x.bai || '').split(' (')[0]}`).join('\n') + (moi.length > 3 ? `\n… và ${moi.length - 3} bài nữa` : '');
+  if (typeof toast === 'function') toast(`📥 ${moi.length} bài mới: ${dong.replace(/\n/g, ' · ')}`);
+  try { if ('Notification' in window && Notification.permission === 'granted') {
+    const tb = { body: dong, tag: 'gy-bai-nop', renotify: true, icon: 'assets/icon-512.png' };
+    const thuong = () => { try { new Notification('📥 Học viên vừa nộp bài', tb); } catch (e) { } };
+    if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(r => r ? r.showNotification('📥 Học viên vừa nộp bài', tb) : thuong()).catch(thuong);
+    else thuong();
+  } } catch (e) { }
+}
+HD_THEM.push({ 'bn-bao-bat': async () => {
+  if (!('Notification' in window)) { toast('Trình duyệt này chưa hỗ trợ thông báo. Trên iPhone: thêm web quản lý ra Màn hình chính rồi mở từ biểu tượng đó.', 'canh'); return; }
+  const kq = await Notification.requestPermission();
+  toast(kq === 'granted' ? 'Đã bật: máy này sẽ báo khi học viên nộp bài' : 'Thầy chưa cho phép thông báo trên máy này', kq === 'granted' ? '' : 'canh'); ve();
+} });
 function tuDongTaiBaiNop() {
   const urls = bnUrl(); if (!Object.values(urls).some(Boolean) || !maQT()) return;
-  if (Date.now() - BN.luc > 20 * 60e3) taiBaiNop({ im: true });
+  if (Date.now() - BN.luc > 3 * 60e3) taiBaiNop({ im: true });
 }
 
 function vBaiNop() {
@@ -262,6 +288,7 @@ function vBaiNop() {
   ${!maQT() ? `<section class="the-giay"><p class="canh-bao">Thầy dán mã quản trị ở trang <a href="#/ma-hv">Mã học viên</a> trước nhé.</p></section>` : ''}
   ${!coUrl ? `<section class="the-giay">${oTrong('Chưa nối Sheet nhận bài. Thầy dán đoạn BaoBai-HSKx.gs vào Apps Script của từng Sheet kết quả, triển khai, rồi dán link /exec vào đây.', '<button class="nut chinh" data-act="bn-cai">Dán link Sheet</button>')}</section>` : ''}
   ${BN.loiDay ? `<p class="bao-loi">⚠ Có bài chưa đưa được lên trang Lớp của tôi: ${esc(BN.loiDay)} – Thầy chụp dòng này gửi em nhé.</p>` : ''}${BN.coBang === false ? `<p class="bao-loi">⚠ Chưa đưa được bài lên trang Lớp của tôi: Supabase chưa có bảng bai_lam (chạy file SQL 12).</p>` : ''}
+  ${('Notification' in window) && Notification.permission !== 'granted' ? `<p class="bn-bao-goi">🔔 Muốn máy này tự báo khi học viên nộp bài? <button class="nut nho chinh" data-act="bn-bao-bat">Bật thông báo</button></p>` : ''}
   ${Object.keys(BN.loi).length ? `<p class="bao-loi">⚠ ${Object.entries(BN.loi).map(([r, m]) => `<b>${BN_SACH[r]}</b>: ${esc(m)}`).join('<br>')}</p>` : ''}
   ${khoiChuaNop()}
   ${BN.ds ? `<nav class="phan-doan">${[['chua', `Chưa xem (${chua})`], ['nx', `Đã nhận xét (${soNx})`], ['tat', `Tất cả (${BN.ds.length})`]].map(([v, c]) => `<button data-act="bn-loc" data-v="${v}" class="${BN.loc === v ? 'on' : ''}">${c}</button>`).join('')}
