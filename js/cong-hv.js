@@ -93,13 +93,15 @@ function hsHomNay() {
   return `<section class="the-giay hs-moi"><div class="dau-muc"><h2 class="co-icon">${ICON['hoc-vien'] || ''}Hồ sơ học viên mới gửi</h2><button class="nut chinh nho" data-act="hs-duyet">Xem & cập nhật (${CONG.hs.length})</button></div>
     <p class="mo">${[...new Set(ds.map(h => h.ten_goi || h.ho_ten))].map(esc).join(', ')} vừa tự điền thông tin trên trang học viên.</p></section>`;
 }
+/* năm sinh gõ nhầm (VD 0998) → không tick sẵn, hiện cảnh báo */
+const nsHopLe = d => { const y = Number(String(d || '').slice(0, 4)); return y >= 1930 && y <= new Date().getFullYear() - 3; };
 function moDuyetHoSo() {
   const TRUONG = [['ho_ten', 'Họ tên'], ['sdt', 'SĐT'], ['email', 'Gmail'], ['ngay_sinh', 'Ngày sinh'], ['muc_tieu', 'Mục tiêu']];
   const dong = CONG.hs.map(g => {
     const h = hvTheoId(g.hoc_vien_id); if (!h) return '';
     const doi = TRUONG.filter(([k]) => g[k] && String(g[k]) !== String(h[k] || ''));
     return `<div class="hs-dong" data-id="${g.id}"><div class="hs-dau"><b>${esc(h.ten_goi || h.ho_ten)}</b><small>${esc((lopTheoId(g.lop_id) || {}).ten || '')} · gửi ${new Date(g.tao_luc).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' })}</small></div>
-      ${doi.length ? doi.map(([k, n]) => `<label class="hs-truong"><input type="checkbox" name="${g.id}_${k}" checked><span>${n}</span><span class="hs-cu">${h[k] ? esc(k === 'ngay_sinh' ? ngayVN(h[k]) : h[k]) : '<i>trống</i>'}</span><span>→</span><b>${esc(k === 'ngay_sinh' ? ngayVN(g[k]) : g[k])}</b></label>`).join('') : '<p class="mo nho">Không có gì mới so với hồ sơ hiện tại.</p>'}</div>`;
+      ${doi.length ? doi.map(([k, n]) => `<label class="hs-truong"><input type="checkbox" name="${g.id}_${k}" ${k === 'ngay_sinh' && !nsHopLe(g[k]) ? '' : 'checked'}><span>${n}</span><span class="hs-cu">${h[k] ? esc(k === 'ngay_sinh' ? ngayVN(h[k]) : h[k]) : '<i>trống</i>'}</span><span>→</span><b>${esc(k === 'ngay_sinh' ? ngayVN(g[k]) : g[k])}</b>${k === 'ngay_sinh' && !nsHopLe(g[k]) ? ' <span class="the canh">⚠️ năm sinh có vẻ gõ nhầm</span>' : ''}</label>`).join('') : '<p class="mo nho">Không có gì mới so với hồ sơ hiện tại.</p>'}</div>`;
   }).join('');
   moHop({
     tieuDe: 'Hồ sơ học viên gửi lên', rong: true,
