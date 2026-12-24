@@ -476,7 +476,7 @@ function moXuatPNG(lopId, mau, them) {
         <div class="phan-doan rong"><button data-xp="lang" data-v="vi">Tiếng Việt</button><button data-xp="lang" data-v="zh">中文 + tiếng Việt</button></div>
         <label data-chi="01 02 03 05">Khoá<select data-xp-in="khoa">${ks.map(k => `<option value="${k.id}" ${k.id === k0.id ? 'selected' : ''}>${k.ma} · ${luongNgan(tk(k), tk(k).daHoc)}/${luongNgan(tk(k), tk(k).tong)}${tk(k).theoGio ? '' : ' buổi'}</option>`).join('')}</select></label>
         <label class="hop-chon-dong" data-chi="09"><input type="checkbox" data-xp-in="snVe" checked> Kèm quà sinh nhật −5% học phí</label>
-        <div data-chi="09" class="nho" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 8px"><span>🎨 Nền thiệp (Canva):</span><label class="nut nho" style="cursor:pointer">${(caiDat('thiep_sn', {}) || {}).nen ? 'Đổi ảnh nền' : 'Tải ảnh nền lên'}<input type="file" accept="image/*" data-sn-nen hidden></label>${(caiDat('thiep_sn', {}) || {}).nen ? '<button type="button" class="nut nho" data-sn-bo-nen>Dùng nền vẽ sẵn</button>' : '<span class="mo">đang dùng nền vẽ sẵn</span>'}</div>
+        <div data-chi="09" class="nho" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 8px"><span>🎨 Tranh minh hoạ (Canva):</span><label class="nut nho" style="cursor:pointer">${(caiDat('thiep_sn', {}) || {}).nen ? 'Đổi tranh' : 'Tải tranh lên'}<input type="file" accept="image/*" data-sn-nen hidden></label>${(caiDat('thiep_sn', {}) || {}).nen ? '<button type="button" class="nut nho" data-sn-bo-nen>Dùng tranh bóng bay</button>' : '<span class="mo">đang dùng tranh bóng bay</span>'}</div>
         <div data-chi="01 02 03" id="xp-hp-goiy"></div>
         ${hv.length > 1 ? `<div data-chi="01 03"><label>Báo học phí<select data-xp-in="hpKieu" data-chuoi><option value="chung">Chung cả lớp (${hv.length} bạn)</option><option value="rieng">Riêng từng bạn</option></select></label>
           <label data-hp-rieng>Phiếu của bạn<select data-xp-in="hpHv">${hv.map(h => `<option value="${h.id}">${esc(h.ho_ten || h.ten_goi)}</option>`).join('')}</select></label></div>` : ''}
@@ -523,7 +523,7 @@ function moXuatPNG(lopId, mau, them) {
         { const o = $('#xp-hp-goiy', n), kk = khoaTheoId(st.khoa), coTT = (S.thanh_toan || []).some(x => x.khoa_id === kk.id), sn = typeof soNguoiLop === 'function' ? soNguoiLop(L) : 1;
           const g = kk && !kk.giam && !coTT && typeof goiYHocPhi === 'function' ? goiYHocPhi(L.bang_gia_id, kk.thoi_luong_phut || 90, kk.so_buoi || 0, sn) : 0;
           o.innerHTML = g && g !== Number(kk.hoc_phi) ? `<p class="canh-bao" style="margin:0 0 8px">Khoá ${kk.ma} đang lưu học phí <b>${tien(kk.hoc_phi)}</b>, theo bảng giá ${sn > 1 ? `lớp ${sn} bạn` : 'kèm 1-1'} (${kk.so_buoi} buổi × ${kk.thoi_luong_phut || 90} phút) là <b>${tien(g)}</b>.<br><button class="nut nho chinh" data-xp="cap-hp" data-g="${g}" style="margin-top:6px">Cập nhật thành ${tien(g)}</button></p>` : ''; }
-        const src = `templates/m${st.mau}${st.lang === 'zh' && !['07', '08', '09', '10'].includes(st.mau) ? 'z' : ''}.html?v=10.75`;
+        const src = `templates/m${st.mau}${st.lang === 'zh' && !['07', '08', '09', '10'].includes(st.mau) ? 'z' : ''}.html?v=10.76`;
         const dien = () => {
           const w = khung.contentWindow; if (!w || !w.dien) return setTimeout(dien, 60);
           const k = khoaTheoId(st.khoa);
@@ -772,10 +772,10 @@ document.addEventListener('change', async e => {
   const up = await DBX.sb.storage.from('tai-lieu').upload(path, f, { contentType: f.type || 'image/jpeg' }); if (up.error) { baoLoi(up.error); return; }
   const cu = caiDat('thiep_sn', {}) || {}; if (cu.file) DBX.sb.storage.from('tai-lieu').remove([cu.file]).catch(() => { });
   await luuCaiDat('thiep_sn', { nen: DBX.sb.storage.from('tai-lieu').getPublicUrl(path).data.publicUrl, file: path });
-  toast('Đã lưu nền thiệp ✓'); const cb = document.querySelector('[data-xp-in=snVe]'); if (cb) cb.dispatchEvent(new Event('change'));
+  toast('Đã lưu tranh minh hoạ ✓'); const cb = document.querySelector('[data-xp-in=snVe]'); if (cb) cb.dispatchEvent(new Event('change'));
 });
 document.addEventListener('click', async e => {
   if (!e.target.closest || !e.target.closest('[data-sn-bo-nen]')) return;
   const cu = caiDat('thiep_sn', {}) || {}; await luuCaiDat('thiep_sn', { nen: '', file: cu.file || '' });
-  toast('Đã chuyển về nền vẽ sẵn'); const cb = document.querySelector('[data-xp-in=snVe]'); if (cb) cb.dispatchEvent(new Event('change'));
+  toast('Đã chuyển về tranh bóng bay'); const cb = document.querySelector('[data-xp-in=snVe]'); if (cb) cb.dispatchEvent(new Event('change'));
 });

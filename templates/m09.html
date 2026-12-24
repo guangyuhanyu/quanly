@@ -181,28 +181,22 @@
 .mo-ta{font-size:12px;line-height:1.6;color:var(--phu);margin:0 0 12px}.mo-ta b{color:var(--naudo)}
 </style>
 <style>
-.sheet.sn{background:#E9CFC9;padding:12px}
-.sn-giay{position:relative;overflow:hidden;border-radius:6px;background:linear-gradient(180deg,#F3E2DC 0%,#FAF4EE 38%,#FBF7F1 100%);padding:44px 60px 0;text-align:center}
-.sn-giay:before{content:'';position:absolute;inset:14px;border:1px solid rgba(200,163,58,.45);border-radius:3px;pointer-events:none}
-.hd-vom{position:relative;width:340px;height:300px;margin:0 auto;border-radius:170px 170px 8px 8px;background:linear-gradient(180deg,#FBF7F1,#F6ECE6);box-shadow:inset 0 0 0 1px rgba(157,181,165,.5);display:flex;align-items:flex-end;justify-content:center;padding-bottom:20px}
-.hd-ve{width:300px}
-.hd-chu-en{font:italic 500 46px/1 'Lora',serif;color:#C27D74;margin:-28px 0 0;position:relative;letter-spacing:.01em;text-shadow:0 0 12px #FAF4EE,0 0 4px #FAF4EE}
-.sn-noi{position:relative}
-.sn-zh{font:500 30px 'Noto Serif SC',serif;color:#425961;letter-spacing:.5em;margin:16px 0 0 .5em}
-.sn-py{font:500 12px 'Be Vietnam Pro',sans-serif;color:#9DB5A5;letter-spacing:.3em;margin:6px 0 0;text-transform:uppercase}
-.hd-gach{display:flex;align-items:center;justify-content:center;gap:10px;margin:20px 0 14px}.hd-gach span{width:60px;height:1px;background:#C8A33A;opacity:.6}.hd-gach i{width:6px;height:6px;transform:rotate(45deg);background:#C27D74}
-.sn-loi{font:500 11px 'Be Vietnam Pro',sans-serif;color:#8A9A9F;letter-spacing:.4em;text-transform:uppercase}
-.sn-ten{display:inline-block;font:600 40px/1.25 'Lora',serif;color:#2F3D44;margin:2px auto 14px;min-width:40%}
-.sn-chuc{font:400 14.5px/1.85 'Be Vietnam Pro',sans-serif;color:#4A5A60;margin:0 auto 14px;max-width:500px}
-.sn-cau{font:500 17px 'Noto Serif SC',serif;color:#425961;margin:0 0 22px;letter-spacing:.06em}.sn-cau small{display:block;font:italic 12.5px 'Lora',serif;color:#8A9A9F;margin-top:4px;letter-spacing:0}
-.sn-ve{display:inline-flex;align-items:center;gap:0;border:1px solid #C27D74;border-radius:999px;overflow:hidden;text-align:left;background:#FFFBF7}
-.sn-ve-trai{background:#C27D74;color:#FFF7F2;padding:8px 18px 8px 22px;display:flex;flex-direction:column;justify-content:center}.sn-ve-trai small{font:600 9.5px 'Be Vietnam Pro';letter-spacing:.22em;text-transform:uppercase;opacity:.9}.sn-ve-trai b{font:600 24px 'Lora',serif;line-height:1.1}
-.sn-ve-phai{padding:8px 22px 8px 16px;display:flex;flex-direction:column;justify-content:center}.sn-ve-phai span{font:600 14px 'Be Vietnam Pro';color:#2F3D44}.sn-ve-phai small{font-size:12px;color:#8A9A9F}
+/* thiệp sinh nhật – cùng khung bộ thiệp lễ pastel (story 1080×1920, thu về 700px) */
+.sheet.sn{padding:0;background:none;border-radius:0;box-shadow:none;max-width:700px}
+.sn-giay{position:relative;width:700px;height:1244px;overflow:hidden;background:radial-gradient(115% 62% at 50% 34%,#FFFFFF 0%,#FFF2EA 42%,#F9DACB 100%);font-family:'Be Vietnam Pro',sans-serif;text-align:center}
+.ps-logo{position:absolute;left:45px;top:97px;height:40px}
+.ps-ngay{position:absolute;right:48px;top:106px;font:600 17px 'Be Vietnam Pro';letter-spacing:.14em;color:#A8452B;opacity:.75;text-transform:uppercase}
+.ps-goc{position:absolute;width:54px;opacity:.8}.ps-goc.tl{left:19px;top:162px}.ps-goc.tr{right:19px;top:162px}.ps-goc.bl{left:19px;bottom:91px}.ps-goc.br{right:19px;bottom:91px}
+.ps-icon{position:absolute;left:55px;top:165px;width:590px;height:590px;object-fit:contain}
+.sn-noi{position:absolute;left:0;right:0;top:700px}
+.sn-zh{font:700 90px/1.1 'Noto Serif SC',serif;color:#A8452B;letter-spacing:.06em}
+.sn-py{font:600 27px 'Be Vietnam Pro';color:#D08A6A;margin-top:4px}
+.sn-ten{display:inline-block;font:700 42px/1.2 'Lora',serif;color:#A8452B;margin-top:12px;min-width:40%}
+.sn-chuc{font:400 21px/1.55 'Be Vietnam Pro';color:#4a4540;margin:10px 84px 0}
+.sn-ve{display:inline-flex;flex-direction:column;gap:1px;margin-top:14px;padding:6px 22px;border:1.5px dashed #D08A6A;border-radius:12px;background:rgba(255,255,255,.55)}.sn-ve b{font:700 20px 'Lora',serif;color:#A8452B}.sn-ve span{font:400 14px 'Be Vietnam Pro';color:#6b625b}
 .sn-ve.an{display:none}
-.sn-chan{position:relative;height:110px}
-.sn-ky{position:absolute;left:0;right:0;bottom:36px;display:flex;align-items:center;justify-content:center;gap:10px}.sn-ky>div{text-align:right}.sn-ky .ten{display:block;font:italic 600 19px 'Lora',serif;color:#2F3D44}.sn-ky .phu{display:block;font:500 10px 'Be Vietnam Pro';letter-spacing:.16em;color:#B0A27A;text-transform:uppercase}.sn-ky img{width:40px}
-.sn.co-nen .sn-giay{background:#FBF7F1 var(--nen) top center/100% auto no-repeat;min-height:875px}
-.sn.co-nen .hd-vom,.sn.co-nen .hd-chu-en{display:none}.sn.co-nen .sn-noi{padding-top:300px}
+.ps-ky{position:absolute;left:0;right:0;bottom:97px;display:flex;justify-content:center;align-items:center;gap:13px}.ps-ky span{font:italic 600 30px 'Lora',serif;color:#A8452B}.ps-ky img{width:54px}
+.ps-web{position:absolute;left:0;right:0;bottom:67px;font:600 17px 'Be Vietnam Pro';letter-spacing:.08em;color:#D08A6A}
 </style>
 </head>
 <body>
@@ -212,39 +206,19 @@
   <button onclick="gyExportPNG('.sheet','thiep-sinh-nhat')">Xuất ảnh PNG</button>
 </div>
 
-<div class="sheet sn hd"><div class="sn-giay">
-  <div class="hd-vom">
-    <svg class="hd-ve" viewBox="0 0 320 250" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
-      <!-- cành hoa đào nét mảnh -->
-      <g stroke="#9DB5A5" stroke-width="1.6"><path d="M18 210 C 50 170, 70 150, 112 138"/><path d="M60 168 C 58 150, 66 136, 78 128"/><path d="M302 206 C 270 170, 250 152, 208 140"/><path d="M262 166 C 264 148, 256 134, 244 126"/></g>
-      <g fill="#E8B4AE" stroke="none"><circle cx="78" cy="126" r="6"/><circle cx="112" cy="138" r="5"/><circle cx="44" cy="186" r="4.5"/><circle cx="244" cy="124" r="6"/><circle cx="208" cy="140" r="5"/><circle cx="276" cy="184" r="4.5"/></g>
-      <g fill="#F6DAD5" stroke="none"><circle cx="70" cy="132" r="4"/><circle cx="252" cy="130" r="4"/><circle cx="96" cy="150" r="3"/><circle cx="226" cy="152" r="3"/></g>
-      <!-- bánh kem line-art -->
-      <g stroke="#425961" stroke-width="1.8">
-        <path d="M96 222 H224"/>
-        <path d="M104 222 V172 Q104 164 112 164 H208 Q216 164 216 172 V222"/>
-        <path d="M104 182 q9 10 18 0 q9 10 18 0 q9 10 18 0 q9 10 18 0 q9 10 18 0 q9 10 18 0"/>
-        <path d="M124 164 V128 Q124 122 130 122 H190 Q196 122 196 128 V164"/>
-        <path d="M124 136 q9 8 18 0 q9 8 18 0 q9 8 18 0 q9 8 18 0"/>
-        <path d="M146 122 V100 M160 122 V94 M174 122 V100"/>
-      </g>
-      <g fill="#E8A33A" stroke="none"><path d="M146 92 c4 5 4 8 0 9 c-4 -1 -4 -4 0 -9z"/><path d="M160 86 c4 5 4 8 0 9 c-4 -1 -4 -4 0 -9z"/><path d="M174 92 c4 5 4 8 0 9 c-4 -1 -4 -4 0 -9z"/></g>
-      <g fill="#E8B4AE" stroke="none"><circle cx="130" cy="200" r="3"/><circle cx="160" cy="204" r="3"/><circle cx="190" cy="200" r="3"/></g>
-      <g stroke="#C8A33A" stroke-width="1.4"><path d="M100 70 v10 M95 75 h10"/><path d="M226 58 v8 M222 62 h8"/><path d="M60 96 v6 M57 99 h6"/></g>
-    </svg>
-  </div>
-  <div class="hd-chu-en">Happy Birthday</div>
+<div class="sheet sn ps"><div class="sn-giay">
+  <img class="ps-icon" id="sn-minh-hoa" src="anh/sn-minh-hoa.webp" alt="">
+  <img class="ps-logo" src="anh/logo-ngang-sang.webp" alt=""><div class="ps-ngay" contenteditable>Sinh nhật</div>
+  <img class="ps-goc tl" src="anh/sn-goc-tl.png" alt=""><img class="ps-goc tr" src="anh/sn-goc-tr.png" alt=""><img class="ps-goc bl" src="anh/sn-goc-bl.png" alt=""><img class="ps-goc br" src="anh/sn-goc-br.png" alt="">
   <div class="sn-noi">
     <div class="sn-zh">生日快乐</div>
     <div class="sn-py">Shēngrì kuàilè</div>
-    <div class="hd-gach"><span></span><i></i><span></span></div>
-    <div class="sn-loi">Gửi</div>
     <div class="sn-ten" id="sn-ten" contenteditable data-ph="Tên học viên">Anh/chị/bạn</div>
-    <p class="sn-chuc" id="sn-chuc" contenteditable>Chúc <span class="sn-goi">anh/chị/bạn</span> tuổi mới thật nhiều sức khoẻ, niềm vui và bình an. Mong rằng mỗi buổi học tiếng Trung đều mang lại cho <span class="sn-goi">anh/chị/bạn</span> thêm một niềm vui nhỏ, và chặng đường chinh phục Hán ngữ luôn vững vàng, rộn ràng tiếng cười.</p>
-    <p class="sn-cau" contenteditable>岁岁平安，万事如意。<small>Suìsuì píng'ān, wànshì rúyì · Năm năm bình an, vạn sự như ý</small></p>
-    <div class="sn-ve" id="sn-ve"><div class="sn-ve-trai"><small>Quà sinh nhật</small><b contenteditable>−5%</b></div><div class="sn-ve-phai"><span contenteditable>học phí khoá tiếp theo</span><small contenteditable>dùng trong 3 tháng</small></div></div>
+    <p class="sn-chuc" id="sn-chuc" contenteditable>Chúc <span class="sn-goi">anh/chị/bạn</span> tuổi mới thật nhiều sức khoẻ, niềm vui và bình an, tiếng Trung ngày càng tiến bộ.</p>
+    <div class="sn-ve" id="sn-ve"><b contenteditable>Quà sinh nhật −5%</b><span contenteditable>học phí khoá tiếp theo · dùng trong 3 tháng</span></div>
   </div>
-  <div class="sn-chan"><div class="sn-ky"><div><span class="ten">Guangyu Laoshi</span><span class="phu">Guangyu Hanyu · 光余汉语</span></div><img src="anh/19e940dca1.webp" alt=""></div></div>
+  <div class="ps-ky"><span>Guangyu Laoshi</span><img src="anh/19e940dca1.webp" alt=""></div>
+  <div class="ps-web">guangyuhanyu.github.io</div>
 </div></div>
 
 <script src="vendor/qrcode-gen.js"></script>
@@ -421,8 +395,7 @@
 (function () {
   window.dien = function (d) {
     d = d || {};
-    var sh = document.querySelector('.sheet');
-    if (d.nen) { sh.classList.add('co-nen'); sh.style.setProperty('--nen', 'url(' + JSON.stringify(d.nen) + ')'); } else { sh.classList.remove('co-nen'); sh.style.removeProperty('--nen'); }
+    var mh = document.getElementById('sn-minh-hoa'); mh.src = d.nen || 'anh/sn-minh-hoa.webp';
     if (d.ten != null) document.getElementById('sn-ten').textContent = d.ten;
     if (d.goi) document.querySelectorAll('.sn-goi').forEach(function (e) { e.textContent = d.goi; });
     if (d.chuc) document.getElementById('sn-chuc').textContent = d.chuc;
