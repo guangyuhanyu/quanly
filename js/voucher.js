@@ -6,11 +6,12 @@
    · Lưu ở bảng voucher (Supabase) – học viên xem trên "Lớp của tôi", Thầy trừ vào học phí khoá sau.
    ========================================================= */
 /* VC_BAT: tự bật từ ngày VC_TU (Thầy chốt 24/12/2026: áp dụng từ 1/1/2027); chỉ bài nộp từ ngày đó mới được bốc thăm */
-const VC_TU = '2027-01-01';
-const VC_BAT = (() => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` >= VC_TU; })();  /* Thầy chốt 24/12: áp dụng từ 1/1/2027 */
+/* (10.83) cấu hình lấy từ mục "🎁 Ưu đãi" (cai_dat 'uu_dai') – mặc định: tự bật từ 1/1/2027 */
+let VC_TU = '2027-01-01', VC_DEN = '', VC_DAT = 0.7, VC_HIEM = 0.2;
+let VC_BAT = (() => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` >= VC_TU; })();
 /* VC_PNG: ô Voucher (%) + Giảm thêm khi xuất PNG 01/02/03 và khi gia hạn khoá – BẬT (Thầy nhập % tay khi chưa bật bốc thăm) */
 const VC_PNG = true;
-const VC_TI_LE = 1 / 20, VC_TRAN = 10, VC_THANG = 6;
+let VC_TI_LE = 1 / 20, VC_TRAN = 10, VC_THANG = 6;
 const VC = { ds: null, co: null, all: null };
 
 function vcBam(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
@@ -22,6 +23,7 @@ function vcTiLe(diem) {
 }
 /* VC.all: MỌI voucher (ưu đãi riêng + học tập) – luôn tải để Thầy thấy trên trang lớp; VC.ds: phần dùng cho bốc thăm/xuất PNG */
 async function vcTai() {
+  if (typeof udApDung === 'function') udApDung();
   if (typeof coSupa !== 'function' || !coSupa()) return null;
   const { data, error } = await DBX.sb.from('voucher').select('*').order('ngay');
   if (error) { VC.co = !/voucher|relation|schema cache/i.test(error.message || ''); VC.ds = []; VC.all = []; return null; }
@@ -62,9 +64,10 @@ async function vcBocTham() {
   const cong = {};
   Object.values(dau).forEach(({ t, x }) => {
     if (!(t >= moc) || vcCuaBai(x.key)) return;
-    const tl = vcTiLe(x.diem); if (tl == null || tl < 0.7) return;
+    if (VC_DEN && d2s(new Date(t)) > VC_DEN) return;
+    const tl = vcTiLe(x.diem); if (tl == null || tl < VC_DAT) return;
     if (vcBam('gy-vc|' + x.key) >= VC_TI_LE) return;
-    let pt = vcBam('gy-pt|' + x.key) < 0.8 ? 1 : 2;
+    let pt = vcBam('gy-pt|' + x.key) < 1 - VC_HIEM ? 1 : 2;
     const da = vcTong(x.hv.id) + (cong[x.hv.id] || 0); pt = Math.min(pt, VC_TRAN - da); if (pt <= 0) return;
     cong[x.hv.id] = (cong[x.hv.id] || 0) + pt;
     const ngay = d2s(new Date(t)), hh = new Date(t); hh.setMonth(hh.getMonth() + VC_THANG);
@@ -94,7 +97,7 @@ function vcThem(goc, them) {
   return Number(s.replace(/[^\d]/g, '')) || 0;
 }
 /* tổng mọi ưu đãi (voucher + giảm thêm: học lại, sinh nhật, giới thiệu…) không quá VC_TRAN_TONG % học phí gốc */
-const VC_TRAN_TONG = 15;
+let VC_TRAN_TONG = 15;
 /* ngoại lệ: Túi ẩn lì xì Tết giảm 20% → trần lên 20% cho khoá đó */
 const vcTranPt = ly => /túi ẩn/i.test(ly || '') ? Math.max(VC_TRAN_TONG, 20) : VC_TRAN_TONG;
 function vcTinh(goc, pt, them, ly_do) {
@@ -109,9 +112,9 @@ function vcTinh(goc, pt, them, ly_do) {
 }
 
 /* ---------- quà sinh nhật (bản 10.29): giảm 5% khoá tiếp theo, hạn 3 tháng từ ngày sinh nhật ---------- */
-const SN_PT = 5, SN_THANG = 3;
+let SN_PT = 5, SN_THANG = 3, SN_BAT = true;
 function snVoucher(h) {
-  if (!h || !h.ngay_sinh) return null;
+  if (!SN_BAT || !h || !h.ngay_sinh) return null;
   const hn = homNay(), [, m, d] = h.ngay_sinh.split('-').map(Number), y0 = Number(hn.slice(0, 4));
   const ngaySN = y => { const cuoi = new Date(y, m, 0).getDate(); return `${y}-${String(m).padStart(2, '0')}-${String(Math.min(d, cuoi)).padStart(2, '0')}`; };
   let sn = ngaySN(y0); if (sn > hn) sn = ngaySN(y0 - 1);

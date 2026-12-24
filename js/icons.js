@@ -2,6 +2,7 @@
 const _i = (d, extra = '') => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>${extra}`;
 const ICON = {
   // Trang chủ: mái đình
+  'uu-dai': _i('<rect x="3" y="8.5" width="18" height="4" rx="1"/><path d="M5 12.5V21h14v-8.5M12 8.5V21"/><path d="M12 8.5C10.5 5 6.5 4.5 6.5 6.8c0 1.6 3 1.7 5.5 1.7zM12 8.5c1.5-3.5 5.5-4 5.5-1.7 0 1.6-3 1.7-5.5 1.7z"/>'),
   'trang-chu': _i('<path d="M2 9.5 12 3l10 6.5"/><path d="M4.5 8.2V21h15V8.2"/><path d="M9.5 21v-6h5v6"/><path d="M1.5 10.5c1.5.2 2.6-.3 3-1.3M22.5 10.5c-1.5.2-2.6-.3-3-1.3"/>'),
   // Mã học viên: chìa khoá cổ
   'ma-hv': _i('<circle cx="7.5" cy="8" r="4.3"/><circle cx="6.8" cy="7.5" r="1.3"/><path d="M10.6 11.1 20.5 21h-2.6v-1.8h-1.8v-1.8h-1.8l-3-3"/>'),

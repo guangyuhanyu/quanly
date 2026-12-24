@@ -109,12 +109,13 @@ async function moUuDaiHV(hvId) {
   const hn = homNay(), hh = new Date(); hh.setMonth(hh.getMonth() + 6); const han = d2s(hh);
   const ds = data || [], tt = v => v.da_dung ? '<span class="the mo">Đã dùng</span>' : v.het_han && v.het_han < hn ? '<span class="the mo">Hết hạn</span>' : '<span class="the tot">Còn dùng</span>';
   moHop({ tieuDe: `🎁 Ưu đãi của ${esc(h.ten_goi || h.ho_ten)}`, noiDung: `
-    <p class="mo nho" style="margin-top:0">Ưu đãi hiện trên trang "Lớp của tôi" của học viên, kèm lời chúc mừng lần đầu mở trang.</p>
+    <div class="form"><p class="mo nho" style="margin-top:0">Ưu đãi hiện trên trang "Lớp của tôi" của học viên, kèm lời chúc mừng lần đầu mở trang.</p>
     <p class="nho" style="margin:0 0 8px;padding:8px 10px;background:#FBF3E6;border-radius:8px">${esc(udCach(hvId).chu)}</p>
     ${ds.length ? `<div>${ds.map(v => `<div class="tc-dong" style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px dashed #e3d9bd"><b style="min-width:42px">${Number(v.phan_tram)}%</b><span style="flex:1">${esc(v.sach || '')}<small class="mo" style="display:block">Tặng ${ngayNgan(v.ngay)}${v.het_han ? ' · hạn ' + ngayNgan(v.het_han) : ' · dùng cho khoá tiếp theo'} · ${maPhieuUD(v.id)}</small></span>${tt(v)}${v.da_dung ? '' : `<button class="nut nho" data-ud-xoa="${v.id}">Xoá</button>`}</div>`).join('')}</div>` : '<p class="mo">Chưa có ưu đãi riêng.</p>'}
     <h4 style="margin:14px 0 6px">＋ Thầy tặng thêm</h4>
+    ${typeof udTangTay === 'function' && udTangTay().length ? `<label>Theo chương trình<select name="ct" data-ud-ct><option value="">— Tự nhập —</option>${udTangTay().map(x => `<option value="${esc(x.id)}" data-pt="${x.pt ?? ''}" data-ten="${esc(x.ten)}" data-han="${x.han || 'khoa'}" data-thang="${x.han_thang || ''}">${esc(x.icon || '')} ${esc(x.ten)} · ${x.pt}%</option>`).join('')}</select></label>` : ''}
     <div class="luoi-form"><label>Giảm (%)<input name="pt" type="number" min="1" max="50" value="5"></label><label>Hạn dùng <small class="mo">(để trống = khoá học tiếp theo)</small><input name="han" type="date" value=""></label></div>
-    <label>Lý do (học viên sẽ thấy)<input name="ly_do" value="Giới thiệu bạn mới đăng ký thành công" list="ud-ly-do"><datalist id="ud-ly-do"><option value="Giới thiệu bạn mới đăng ký thành công"><option value="Học viên chăm chỉ"><option value="Quà tri ân học viên lâu năm"><option value="Quà sinh nhật"></datalist></label>
+    <label>Lý do (học viên sẽ thấy)<input name="ly_do" value="Giới thiệu bạn mới đăng ký thành công" list="ud-ly-do"><datalist id="ud-ly-do"><option value="Giới thiệu bạn mới đăng ký thành công"><option value="Học viên chăm chỉ"><option value="Quà tri ân học viên lâu năm"><option value="Quà sinh nhật"></datalist></label></div>
     <div class="luoi-form"><label>Kiểu phiếu PNG<select name="kieu"><option value="kem">Kem cổ phong</option><option value="xam">Xám xanh</option><option value="dao">Hồng đào</option></select></label><label class="hop-chon-dong" style="align-self:end"><input type="checkbox" name="png" checked> Tặng xong mở ảnh phiếu để sửa và tải</label></div>`,
     khiMo: n => n.addEventListener('click', async e => { const b = e.target.closest('[data-ud-xoa]'); if (!b) return; if (!(await hoi('Xoá ưu đãi này?', 'Xoá', 'nguy'))) return; const r = await DBX.sb.from('voucher').delete().eq('id', Number(b.dataset.udXoa)); if (r.error) { baoLoi(r.error); return; } n.remove(); await vcTai(); ve(); moUuDaiHV(hvId); }),
     nut: [{ chu: 'Đóng', bam: () => { } }, { chu: '🎁 Tặng ưu đãi', kieu: 'chinh', bam: async n => {
@@ -137,3 +138,12 @@ function moThemVoucherLop(lopId) {
     nut: [{ chu: 'Đóng', bam: () => { } }] });
 }
 HD_THEM.push({ 'them-vc-lop': el => moThemVoucherLop(Number(el.dataset.lop)) });
+
+/* chọn chương trình → tự điền %, lý do, hạn */
+document.addEventListener('change', e => {
+  const sl = e.target.closest && e.target.closest('[data-ud-ct]'); if (!sl) return;
+  const o = sl.selectedOptions[0], f = sl.closest('.hop'); if (!o || !o.value || !f) return;
+  const q = n => f.querySelector(`[name=${n}]`);
+  if (q('pt')) q('pt').value = o.dataset.pt; if (q('ly_do')) q('ly_do').value = o.dataset.ten;
+  if (q('han')) { if (o.dataset.han === 'thang' && o.dataset.thang) { const d = new Date(); d.setMonth(d.getMonth() + Number(o.dataset.thang)); q('han').value = d2s(d); } else q('han').value = ''; }
+});
