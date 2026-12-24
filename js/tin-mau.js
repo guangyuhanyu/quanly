@@ -240,7 +240,7 @@ function tinHomNay() {
 }
 
 /* ---------- trang Tin nhắn mẫu ---------- */
-const TM = { lop: null, hv: null, chon: '4.1' };
+const TM = { lop: null, hv: null, chon: '4.1', tab: 'tin' };
 function vTinMau() {
   if (typeof napTinRieng === 'function') napTinRieng();
   const lops = S.lop.filter(L => L.dang_hoat_dong !== false).sort((a, b) => a.ten.localeCompare(b.ten));
@@ -250,7 +250,10 @@ function vTinMau() {
   const T = tinTheoId(TM.chon) || TIN[0], x = xhLop(L);
   const c = ctxNguoiMoi(T, ctxTin(L, TM.hv ? hvTheoId(TM.hv) : null));
   const nhoms = [...new Set(TIN.map(t => t.nhom))];
-  return `<header class="dau-trang gon"><div><p class="mat-tren">Copy – dán Zalo</p><h1>${ICON['tin-mau'] || ''} Tin nhắn mẫu</h1></div></header>
+  const tabs = `<header class="dau-trang gon"><div><p class="mat-tren">Tin nhắn & ảnh PNG</p><h1>${ICON['tin-mau'] || ''} Mẫu</h1></div></header>
+  <div class="tk-loc"><button class="nut ${TM.tab !== 'png' ? 'chinh' : ''}" data-act="tm-tab" data-tab="tin">💬 Tin nhắn mẫu</button><button class="nut ${TM.tab === 'png' ? 'chinh' : ''}" data-act="tm-tab" data-tab="png">🖼 PNG mẫu</button></div>`;
+  if (TM.tab === 'png') return tabs + vPngMau(lops, L);
+  return tabs + `
   <div class="tm-luoi">
     <aside class="the-giay tm-trai">
       <button class="nut chinh nho" data-act="tm-them" style="width:100%;margin-bottom:8px">＋ Thầy tự thêm tin</button>
@@ -271,7 +274,18 @@ function vTinMau() {
     </section>
   </div>`;
 }
+/* tab PNG mẫu: mọi mẫu xuất PNG + ảnh mẫu Thầy tự thêm */
+function vPngMau(lops, L) {
+  const mo = { '01': 'Gửi khi lớp mới khai giảng', '02': 'Báo buổi đã học, học phí', '03': 'Xác nhận đã nhận học phí', '04': 'Thông báo nghỉ, đổi lịch…', '05': 'Chứng nhận hoàn thành khoá', '06': 'Bảng học phí kèm 1-1', '07': 'Hướng dẫn cho học viên mới', '08': 'Bảng học phí lớp nhóm', '09': 'Thiệp sinh nhật học viên', '10': 'Phiếu ưu đãi / voucher' };
+  return `<section class="the-giay">
+    <div class="tm-cd"><label>Lớp<select data-act-change="tm-lop"><option value="">— Chọn lớp để web tự điền dữ liệu —</option>${lops.map(l => `<option value="${l.id}" ${L && l.id === L.id ? 'selected' : ''}>${esc(l.ten)}</option>`).join('')}</select></label></div>
+    <div class="png-luoi">${(typeof MAU_PNG !== 'undefined' ? MAU_PNG : []).map(m => `<button class="png-the" data-act="png-mau" data-mau="${m.id}"><i>${m.id}</i><b>${esc(m.ten)}</b><small>${mo[m.id] || ''}</small></button>`).join('')}
+      <button class="png-the rieng" data-act="anh-rieng"><i>＋</i><b>Ảnh mẫu của Thầy</b><small>Thầy tự thêm, chép, tải</small></button></div>
+    <p class="mo nho" style="margin-top:10px">Bấm một mẫu để mở trình xuất PNG: chữ trên ảnh bấm vào sửa trực tiếp được, xong bấm tải ảnh.</p></section>`;
+}
 const HD_TM = {
+  'tm-tab': el => { TM.tab = el.dataset.tab; ve(); },
+  'png-mau': el => { if (!TM.lop) { toast('Thầy chọn lớp trước nhé', 'canh'); const s = document.querySelector('[data-act-change=tm-lop]'); if (s) s.focus(); return; } moXuatPNG(TM.lop, el.dataset.mau); },
   'tm-lop-mo': el => { TM.lop = Number(el.dataset.lop); TM.hv = null; location.hash = '#/tin-mau'; },
   'tm-mo': el => moTin(el.dataset.id, Number(el.dataset.lop) || null, Number(el.dataset.hv) || null, el.dataset.key),
   'tm-bo': async el => { await danhDauGui(el.dataset.key); ve(); },

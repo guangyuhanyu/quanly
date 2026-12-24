@@ -23,6 +23,7 @@ async function nhLuu(k, sua) { const c = tcCfg(); c.nhac = Object.assign({}, c.n
 const tcKhoang = x => x.tu || x.den ? `${x.tu ? ngayNgan(x.tu) : '…'} → ${x.den ? ngayNgan(x.den) : 'không hạn'}` : 'Không giới hạn ngày';
 
 function vTrangChu() {
+  setTimeout(() => { if (typeof tkTai === 'function') { if (TK.ds) tkVe(); else tkTai(); } }, 0);
   const c = tcCfg();
   const the = (x, tt) => `<span class="the ${tt[1]}">${tt[0]}</span>`;
   const dsThiep = c.thiep.length ? c.thiep.map(t => { const tt = tcTinhTrang(t); return `<div class="tc-dong">
@@ -34,6 +35,7 @@ function vTrangChu() {
       <div class="tc-nut"><button class="nut nho" data-act="tc-bat" data-loai="banner" data-id="${b.id}">${b.bat === false ? 'Bật' : 'Tắt'}</button><button class="nut nho" data-act="tc-sua-banner" data-id="${b.id}">Sửa</button></div></div>`; }).join('') : oTrong('Chưa có câu banner nào.');
   return `<header class="dau-trang gon"><div><p class="mat-tren">guangyuhanyu.github.io</p><h1>${ICON['trang-chu'] || '🏠'} Trang chủ</h1></div></header>
     <p class="mo">Thầy tự thêm thiệp chúc mừng, ảnh thông báo và câu banner cho <a href="${TC_URL}" target="_blank" rel="noopener">guangyuhanyu.github.io</a>. Mục đang bật và trong khoảng ngày sẽ hiện cho mọi người, lưu xong là có ngay (không cần đăng lại web).</p>
+    <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>📊 Thống kê truy cập</h2></div><div id="tk-hop"></div></section>
     <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>🪧 Khung thông báo</h2>${tbTinh(c)}</div>
       <p class="mo nho">Khung có viền mây nằm dưới câu giới thiệu ở đầu trang chủ. Bôi đen chữ rồi bấm nút để định dạng.</p>
       <div class="tb-cong">
