@@ -1,0 +1,78 @@
+/* =========================================================
+   Thầy tự thêm:
+   1) Tin nhắn mẫu riêng  – cai_dat 'tin_mau_rieng' = [{ id, nhom, ten, nd }]
+      nd dùng ô tự điền: {goi} {Goi} {xung} {Xung} {lop} {lich} {zoom} {link_lop} {ma_lop} {hoc_phi} {so_buoi} {buoi_toi}
+   2) Ảnh mẫu riêng (PNG/JPG có sẵn: bảng giá Canva, thông báo…) – cai_dat 'anh_mau_rieng' = [{ id, ten, url, file }]
+   ========================================================= */
+const O_TIN = [['goi', 'cách gọi học viên', 'anh Nam'], ['Goi', 'cách gọi – viết hoa đầu', 'Anh Nam'], ['xung', 'Thầy tự xưng', 'mình'], ['Xung', 'tự xưng – viết hoa', 'Mình'],
+  ['lop', 'tên lớp', ''], ['lich', 'lịch học', ''], ['zoom', 'link Zoom', ''], ['link_lop', 'link trang lớp', ''], ['ma_lop', 'mã lớp', ''], ['hoc_phi', 'học phí khoá', ''], ['so_buoi', 'số buổi khoá', ''], ['buoi_toi', 'buổi học tới', '']];
+const tinRieng = () => (caiDat('tin_mau_rieng', []) || []);
+function dienTinRieng(nd, c) {
+  const v = { goi: c.G, Goi: c.Gh, xung: c.X, Xung: c.Xh, lop: c.ten_lop, lich: c.lich || '[lịch học]', zoom: c.zoom || '[link Zoom]', link_lop: c.link_lop || '[link lớp]', ma_lop: c.ma_lop || '[mã lớp]',
+    hoc_phi: c.hp_moi ? tien(c.hp_moi) : '[học phí]', so_buoi: c.luong_moi || '[số buổi]', buoi_toi: typeof buoiChu === 'function' ? buoiChu(c.toi) : '' };
+  return String(nd || '').replace(/\{(\w+)\}/g, (m, k) => k in v ? v[k] : m);
+}
+function napTinRieng() {
+  if (typeof TIN === 'undefined') return;
+  for (let i = TIN.length - 1; i >= 0; i--) if (TIN[i].rieng) TIN.splice(i, 1);
+  tinRieng().forEach((t, i) => TIN.push({ id: 'R' + (i + 1), rid: t.id, rieng: true, nhom: t.nhom || 'Thầy tự thêm', ten: t.ten, f: c => dienTinRieng(t.nd, c) }));
+}
+function moSuaTinRieng(rid) {
+  const ds = tinRieng(), t = ds.find(x => x.id === rid), x = t || {};
+  const nhoms = [...new Set([...(typeof TIN !== 'undefined' ? TIN.map(z => z.nhom) : []), 'Thầy tự thêm'])];
+  moHop({ tieuDe: t ? 'Sửa tin nhắn mẫu của Thầy' : '＋ Thêm tin nhắn mẫu', rong: true, noiDung: `
+    <div class="luoi-form"><label>Tên tin<input name="ten" value="${esc(x.ten || '')}" placeholder="VD: Nhắc mang sách buổi đầu"></label>
+    <label>Nằm trong nhóm<input name="nhom" list="tm-nhom-ds" value="${esc(x.nhom || 'Thầy tự thêm')}"><datalist id="tm-nhom-ds">${nhoms.map(n => `<option value="${esc(n)}">`).join('')}</datalist></label></div>
+    <label>Nội dung<textarea name="nd" rows="12" placeholder="Dạ chào {goi}, {xung} nhắn {goi}…">${esc(x.nd || '')}</textarea></label>
+    <p class="mo nho" style="margin:4px 0">Bấm để chèn ô tự điền (web tự thay bằng dữ liệu của lớp / học viên đang chọn):</p>
+    <div class="tm-o-chen">${O_TIN.map(([k, mt]) => `<button type="button" class="nut nho" data-chen="{${k}}" title="${mt}">{${k}} <small class="mo">${mt}</small></button>`).join('')}</div>`,
+    khiMo: n => { const ta = $('[name=nd]', n); n.addEventListener('click', e => { const b = e.target.closest('[data-chen]'); if (!b) return; const s = ta.selectionStart, en = ta.selectionEnd; ta.value = ta.value.slice(0, s) + b.dataset.chen + ta.value.slice(en); ta.focus(); ta.selectionStart = ta.selectionEnd = s + b.dataset.chen.length; }); },
+    nut: [...(t ? [{ chu: 'Xoá', trai: true, bam: async () => { if (!(await hoi(`Xoá tin "${esc(t.ten)}"?`, 'Xoá', 'nguy'))) return false; await luuCaiDat('tin_mau_rieng', tinRieng().filter(y => y.id !== t.id)); napTinRieng(); TM.chon = null; toast('Đã xoá tin'); ve(); } }] : []),
+      { chu: 'Huỷ', bam: () => { } },
+      { chu: 'Lưu', kieu: 'chinh', bam: async n => {
+        const f = docForm(n); if (!(f.ten || '').trim() || !(f.nd || '').trim()) { toast('Thầy nhập tên và nội dung tin nhé', 'canh'); return false; }
+        const moi = { id: t ? t.id : 'tm' + Date.now().toString(36), ten: f.ten.trim(), nhom: (f.nhom || '').trim() || 'Thầy tự thêm', nd: f.nd };
+        const ds2 = tinRieng(); await luuCaiDat('tin_mau_rieng', t ? ds2.map(y => y.id === t.id ? moi : y) : [...ds2, moi]);
+        napTinRieng(); const m = TIN.find(z => z.rid === moi.id); if (m) TM.chon = m.id; toast(t ? 'Đã lưu tin ✓' : 'Đã thêm tin ✓'); ve();
+      } }] });
+}
+
+/* ---------- ảnh mẫu của Thầy ---------- */
+const anhRieng = () => (caiDat('anh_mau_rieng', []) || []);
+function moAnhRieng() {
+  const ds = anhRieng();
+  const { nen } = moHop({ tieuDe: '🖼 Ảnh mẫu của Thầy', rong: true, noiDung: `
+    <p class="mo nho" style="margin-top:0">Ảnh Thầy làm sẵn (bảng giá, thông báo, lịch nghỉ…). Bấm Chép ảnh rồi dán vào Zalo.</p>
+    <label class="nut chinh nho" style="display:inline-block;cursor:pointer">＋ Thầy tự thêm ảnh<input type="file" accept="image/*" hidden data-am-tai></label> <span class="mo nho" data-am-tt></span>
+    <div class="am-luoi">${ds.length ? ds.map(a => `<figure class="am-the"><img src="${esc(a.url)}" alt="" loading="lazy"><figcaption><b data-am-ten="${a.id}" title="Bấm để đổi tên">${esc(a.ten)}</b>
+      <span class="nhom-nut"><button class="nut nho chinh" data-am-chep="${a.id}">⧉ Chép ảnh</button><a class="nut nho" href="${esc(a.url)}" download target="_blank" rel="noopener">Tải</a><button class="nut nho" data-am-xoa="${a.id}">Xoá</button></span></figcaption></figure>`).join('') : '<p class="mo">Chưa có ảnh nào.</p>'}</div>
+    <style>.am-luoi{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:12px}.am-the{margin:0;border:1px solid #e3d9bd;border-radius:12px;overflow:hidden;background:#fff}.am-the img{width:100%;height:160px;object-fit:contain;background:#f6f1e3;display:block}.am-the figcaption{padding:8px;display:flex;flex-direction:column;gap:6px}.am-the b{cursor:text}</style>`,
+    nut: [{ chu: 'Đóng', bam: () => { } }] });
+  const tt = $('[data-am-tt]', nen);
+  $('[data-am-tai]', nen).addEventListener('change', async e => {
+    const f0 = e.target.files[0]; if (!f0) return;
+    if (!coSupa()) { tt.textContent = '⚠ Cần đăng nhập Supabase để tải ảnh'; return; }
+    tt.textContent = 'Đang tải lên…';
+    try {
+      const f = typeof tcNenAnh === 'function' ? await tcNenAnh(f0) : f0, duoi = (f.name.match(/\.\w+$/) || ['.png'])[0].toLowerCase(), path = `anh-mau/${Date.now().toString(36)}${duoi}`;
+      const { error } = await DBX.sb.storage.from('tai-lieu').upload(path, f, { contentType: f.type || 'image/png' }); if (error) throw error;
+      const url = DBX.sb.storage.from('tai-lieu').getPublicUrl(path).data.publicUrl;
+      await luuCaiDat('anh_mau_rieng', [{ id: 'am' + Date.now().toString(36), ten: f0.name.replace(/\.\w+$/, ''), url, file: path }, ...anhRieng()]);
+      nen.remove(); moAnhRieng(); toast('Đã thêm ảnh ✓');
+    } catch (er) { tt.textContent = '⚠ Chưa tải được: ' + (er.message || er); }
+  });
+  nen.addEventListener('click', async e => {
+    const c = e.target.closest('[data-am-chep]'), x = e.target.closest('[data-am-xoa]'), t = e.target.closest('[data-am-ten]');
+    if (c) { const a = anhRieng().find(z => z.id === c.dataset.amChep); if (!a) return;
+      try { const blob = await (await fetch(a.url)).blob(), png = blob.type === 'image/png' ? blob : await new Promise(res => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { const cv = document.createElement('canvas'); cv.width = im.naturalWidth; cv.height = im.naturalHeight; cv.getContext('2d').drawImage(im, 0, 0); cv.toBlob(res, 'image/png'); }; im.src = URL.createObjectURL(blob); });
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]); toast('Đã chép ảnh – dán vào Zalo nhé ✓'); }
+      catch (er) { toast('Máy chưa cho chép ảnh, Thầy bấm Tải nhé', 'canh'); } }
+    if (x) { if (!(await hoi('Xoá ảnh này?', 'Xoá', 'nguy'))) return; const a = anhRieng().find(z => z.id === x.dataset.amXoa); if (a && a.file && coSupa()) DBX.sb.storage.from('tai-lieu').remove([a.file]).catch(() => { }); await luuCaiDat('anh_mau_rieng', anhRieng().filter(z => z.id !== x.dataset.amXoa)); nen.remove(); moAnhRieng(); }
+    if (t) { const a = anhRieng().find(z => z.id === t.dataset.amTen); const ten = prompt('Tên ảnh', a ? a.ten : ''); if (!ten || !a) return; await luuCaiDat('anh_mau_rieng', anhRieng().map(z => z.id === a.id ? { ...z, ten: ten.trim() } : z)); nen.remove(); moAnhRieng(); }
+  });
+}
+HD_THEM.push({
+  'tm-them': () => moSuaTinRieng(),
+  'tm-sua-rieng': el => moSuaTinRieng(el.dataset.rid),
+  'anh-rieng': () => moAnhRieng(),
+});

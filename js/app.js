@@ -453,6 +453,7 @@ function moXuatPNG(lopId, mau) {
     noiDung: `<div class="xuat-png">
       <aside class="xp-ben">
         <div class="xp-mau">${MAU_PNG.map(m => `<button data-xp="mau" data-v="${m.id}"><b>${m.id}</b>${m.ten}</button>`).join('')}</div>
+        <button type="button" class="nut nho" data-act="anh-rieng" style="width:100%;margin:6px 0 10px">🖼 Ảnh mẫu của Thầy (tự thêm)</button>
         <div class="phan-doan rong"><button data-xp="lang" data-v="vi">Tiếng Việt</button><button data-xp="lang" data-v="zh">中文 + tiếng Việt</button></div>
         <label data-chi="01 02 03 05">Khoá<select data-xp-in="khoa">${ks.map(k => `<option value="${k.id}" ${k.id === k0.id ? 'selected' : ''}>${k.ma} · ${luongNgan(tk(k), tk(k).daHoc)}/${luongNgan(tk(k), tk(k).tong)}${tk(k).theoGio ? '' : ' buổi'}</option>`).join('')}</select></label>
         <div data-chi="01 02 03" id="xp-hp-goiy"></div>

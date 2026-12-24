@@ -241,6 +241,7 @@ function tinHomNay() {
 /* ---------- trang Tin nhắn mẫu ---------- */
 const TM = { lop: null, hv: null, chon: '4.1' };
 function vTinMau() {
+  if (typeof napTinRieng === 'function') napTinRieng();
   const lops = S.lop.filter(L => L.dang_hoat_dong !== false).sort((a, b) => a.ten.localeCompare(b.ten));
   if (TM.lop && !lopTheoId(TM.lop)) TM.lop = null;
   const L = TM.lop ? lopTheoId(TM.lop) : null, hvs = L ? hvCuaLop(L.id) : [];
@@ -251,6 +252,7 @@ function vTinMau() {
   return `<header class="dau-trang gon"><div><p class="mat-tren">Copy – dán Zalo</p><h1>${ICON['tin-mau'] || ''} Tin nhắn mẫu</h1></div></header>
   <div class="tm-luoi">
     <aside class="the-giay tm-trai">
+      <button class="nut chinh nho" data-act="tm-them" style="width:100%;margin-bottom:8px">＋ Thầy tự thêm tin</button>
       ${nhoms.map(n => `<h4>${n}</h4>${TIN.filter(t => t.nhom === n).map(t => `<button class="tm-muc ${t.id === T.id ? 'on' : ''}" data-act="tm-chon" data-id="${t.id}"><i>${t.id}</i>${esc(t.ten)}</button>`).join('')}`).join('')}
     </aside>
     <section class="the-giay tm-phai">
@@ -262,7 +264,7 @@ function vTinMau() {
       </div>
       ${T.lop === false && L ? '<p class="mo nho">Tin này dành cho người chưa học, nên chỉ lấy cách xưng của lớp, không điền dữ liệu lớp.</p>' : ''}
       ${!L && T.lop !== false ? '<p class="mo nho">Chọn lớp để web tự điền tên, lịch, link, học phí…</p>' : ''}
-      <h3 class="tm-tieu">${T.id} ${esc(T.ten)}</h3>
+      <h3 class="tm-tieu">${T.id} ${esc(T.ten)}${T.rieng ? ` <button class="nut nho" data-act="tm-sua-rieng" data-rid="${T.rid}">✎ Sửa tin này</button>` : ''}</h3>
       <textarea class="o-tin tm-o" id="tm-o" rows="18">${esc(T.f(c))}</textarea>
       <div class="nhom-nut"><button class="nut" data-act="tm-chep">⧉ Chép</button><button class="nut chinh" data-act="tm-zalo" data-sdt="${esc(c.sdt || '')}">💬 ${c.sdt ? 'Gửi Zalo' : 'Chép & mở Zalo'}</button></div>
     </section>
