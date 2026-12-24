@@ -15,6 +15,7 @@ function tcTinhTrang(x) {
   if (x.den && x.den < h) return ['Đã hết hạn', 'mo'];
   return ['Đang hiện trên trang chủ', 'tot'];
 }
+function tbTinh(c) { const t = c.thong_bao; if (!t || !t.html) return '<span class="the mo">Chưa có</span>'; const tt = tcTinhTrang(t); return `<span class="the ${tt[1]}">${tt[0]}</span>`; }
 const tcKhoang = x => x.tu || x.den ? `${x.tu ? ngayNgan(x.tu) : '…'} → ${x.den ? ngayNgan(x.den) : 'không hạn'}` : 'Không giới hạn ngày';
 
 function vTrangChu() {
@@ -29,11 +30,28 @@ function vTrangChu() {
       <div class="tc-nut"><button class="nut nho" data-act="tc-bat" data-loai="banner" data-id="${b.id}">${b.bat === false ? 'Bật' : 'Tắt'}</button><button class="nut nho" data-act="tc-sua-banner" data-id="${b.id}">Sửa</button></div></div>`; }).join('') : oTrong('Chưa có câu banner nào.');
   return `<header class="dau-trang gon"><div><p class="mat-tren">guangyuhanyu.github.io</p><h1>${ICON['trang-chu'] || '🏠'} Trang chủ</h1></div></header>
     <p class="mo">Thầy tự thêm thiệp chúc mừng, ảnh thông báo và câu banner cho <a href="${TC_URL}" target="_blank" rel="noopener">guangyuhanyu.github.io</a>. Mục đang bật và trong khoảng ngày sẽ hiện cho mọi người, lưu xong là có ngay (không cần đăng lại web).</p>
+    <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>🪧 Khung thông báo</h2>${tbTinh(c)}</div>
+      <p class="mo nho">Khung có viền mây nằm dưới câu giới thiệu ở đầu trang chủ. Bôi đen chữ rồi bấm nút để định dạng.</p>
+      <div class="tb-cong">
+        <button type="button" class="nut nho" data-tb="bold" title="In đậm"><b>B</b></button><button type="button" class="nut nho" data-tb="italic" title="In nghiêng"><i>I</i></button><button type="button" class="nut nho" data-tb="underline" title="Gạch chân"><u>U</u></button><button type="button" class="nut nho" data-tb="strikeThrough" title="Gạch ngang"><s>S</s></button>
+        <select data-tb-font title="Font chữ"><option value="">Font</option><option value="Be Vietnam Pro">Be Vietnam Pro</option><option value="Lora">Lora (tiêu đề)</option><option value="Noto Serif SC">Noto Serif SC (chữ Hán)</option><option value="Ma Shan Zheng">Thư pháp 毛笔</option></select>
+        <select data-tb-co title="Cỡ chữ"><option value="">Cỡ</option><option value="2">Nhỏ</option><option value="3">Vừa</option><option value="4">Lớn</option><option value="5">Rất lớn</option></select>
+        <span class="tb-mau">${['#0D0E05', '#5E1F0B', '#C8372A', '#8E2C22', '#C8A33A', '#425961', '#49717E', '#2F7A3A', '#B85C78'].map(m => `<button type="button" data-tb-mau="${m}" style="background:${m}" title="${m}"></button>`).join('')}<input type="color" data-tb-mau-tu value="#C8372A" title="Màu khác"></span>
+        <button type="button" class="nut nho" data-tb="insertUnorderedList" title="Gạch đầu dòng">• Dòng</button>
+        <button type="button" class="nut nho" data-tb-link title="Gắn link">🔗 Link</button>
+        <button type="button" class="nut nho" data-tb="removeFormat" title="Bỏ định dạng">⌫ Bỏ định dạng</button>
+      </div>
+      <div class="tb-emoji">${['🎉', '🧧', '🏮', '🌸', '🍁', '❄️', '🎄', '🌕', '📚', '✍️', '📢', '⏰', '📅', '✅', '❗', '❤️', '🙏', '😊', '👉', '⭐', '🔥', '🎁', '☀️', '🍀'].map(e => `<button type="button" data-tb-emoji="${e}">${e}</button>`).join('')}</div>
+      <div id="tb-soan" class="tb-soan" contenteditable="true">${(c.thong_bao && c.thong_bao.html) || ''}</div>
+      <div class="luoi-form" style="margin-top:8px"><label>Hiện từ ngày<input type="date" id="tb-tu" value="${(c.thong_bao || {}).tu || ''}"></label><label>Đến hết ngày<input type="date" id="tb-den" value="${(c.thong_bao || {}).den || ''}"></label></div>
+      <label class="hop-chon-dong"><input type="checkbox" id="tb-bat" ${(c.thong_bao || {}).bat === false ? '' : 'checked'}> Bật khung thông báo</label>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="nut nho" data-act="tc-tb-xoa">Xoá nội dung</button><button class="nut chinh nho" data-act="tc-tb-luu">Lưu thông báo</button></div>
+    </section>
     <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>🎴 Thiệp / ảnh thông báo</h2><button class="nut chinh nho" data-act="tc-sua-thiep">＋ Thầy tự thêm</button></div>
       <p class="mo nho">Hiện giữa màn hình khi học viên mở trang chủ, mỗi máy 1 lần/ngày. Nhiều thiệp cùng lúc thì hiện thiệp đứng đầu danh sách.</p>${dsThiep}</section>
     <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>📣 Câu banner nhỏ</h2><button class="nut chinh nho" data-act="tc-sua-banner">＋ Thầy tự thêm</button></div>
       <p class="mo nho">Dải chữ mảnh trên cùng trang chủ, có thể gắn link. Nhiều câu thì tự chạy vòng 6 giây/câu.</p>${dsBanner}</section>
-    <style>.tc-dong{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px dashed var(--vien,#e3d9bd)}.tc-anh{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:0 0 auto;background:#eee}.tc-nd{flex:1;min-width:0}.tc-nd small{display:block;margin-top:2px}.tc-nut{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.dau-the{display:flex;justify-content:space-between;align-items:center;gap:8px}.dau-the h2{margin:0}</style>`;
+    <style>.tc-dong{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px dashed var(--vien,#e3d9bd)}.tc-anh{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:0 0 auto;background:#eee}.tc-nd{flex:1;min-width:0}.tc-nd small{display:block;margin-top:2px}.tc-nut{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.dau-the{display:flex;justify-content:space-between;align-items:center;gap:8px}.dau-the h2{margin:0}.tb-cong{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 6px}.tb-cong select{font:inherit;font-size:13px;padding:4px 6px;border-radius:8px}.tb-mau{display:inline-flex;gap:4px;align-items:center}.tb-mau button{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #c9bf9f;cursor:pointer;padding:0}.tb-mau input{width:28px;height:24px;border:0;padding:0;background:none}.tb-emoji{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:6px}.tb-emoji button{border:0;background:none;font-size:20px;cursor:pointer;padding:2px 4px;border-radius:6px}.tb-emoji button:hover{background:#f3ead2}.tb-soan{min-height:120px;padding:14px 16px;border:1px solid #d6c997;border-radius:12px;background:#fff;font:15px/1.7 'Be Vietnam Pro',sans-serif;color:#0D0E05;outline:none}.tb-soan:focus{box-shadow:0 0 0 2px rgba(200,163,58,.35)}.tb-soan:empty::before{content:'Gõ thông báo ở đây… VD: Lớp nghỉ Tết từ 14/2 đến 22/2 🧧';color:#a8a08a}</style>`;
 }
 
 /* nén ảnh lớn trước khi tải lên (cạnh dài tối đa 1600px) */
@@ -109,6 +127,35 @@ function moSuaBanner(id) {
       } }] });
 }
 
+/* bộ công cụ soạn khung thông báo */
+let TB_VUNG = null;
+document.addEventListener('selectionchange', () => { const o = document.getElementById('tb-soan'), sel = getSelection(); if (o && sel.rangeCount && o.contains(sel.anchorNode)) TB_VUNG = sel.getRangeAt(0).cloneRange(); });
+function tbLam(fn) { const o = document.getElementById('tb-soan'); if (!o) return; o.focus(); if (TB_VUNG) { const sel = getSelection(); sel.removeAllRanges(); sel.addRange(TB_VUNG); } try { document.execCommand('styleWithCSS', false, true); } catch (e) { } fn(); }
+document.addEventListener('mousedown', e => { if (e.target.closest('.tb-cong button,.tb-emoji button')) e.preventDefault(); });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-tb],[data-tb-mau],[data-tb-emoji],[data-tb-link]'); if (!b || !b.closest('.tb-cong,.tb-emoji')) return;
+  if (b.dataset.tb) tbLam(() => document.execCommand(b.dataset.tb, false, null));
+  else if (b.dataset.tbMau) tbLam(() => document.execCommand('foreColor', false, b.dataset.tbMau));
+  else if (b.dataset.tbEmoji) tbLam(() => document.execCommand('insertText', false, b.dataset.tbEmoji));
+  else if (b.dataset.tbLink != null) { const sel = TB_VUNG && String(TB_VUNG); if (!sel || !sel.trim()) { toast('Thầy bôi đen chữ cần gắn link trước nhé', 'canh'); return; } let u = prompt('Dán link (VD: https://zalo.me/0358840411)'); if (!u) return; u = u.trim(); if (!/^(https?:|mailto:|tel:)/i.test(u)) u = 'https://' + u; tbLam(() => document.execCommand('createLink', false, u)); }
+});
+document.addEventListener('change', e => {
+  const f = e.target.closest('[data-tb-font]'), c = e.target.closest('[data-tb-co]'), m = e.target.closest('[data-tb-mau-tu]');
+  if (f && f.value === 'Ma Shan Zheng' && !document.getElementById('f-msz')) { const lk = document.createElement('link'); lk.id = 'f-msz'; lk.rel = 'stylesheet'; lk.href = 'https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap'; document.head.appendChild(lk); }
+  if (f && f.value) { tbLam(() => document.execCommand('fontName', false, f.value)); f.value = ''; }
+  if (c && c.value) { tbLam(() => document.execCommand('fontSize', false, c.value)); c.value = ''; }
+  if (m) tbLam(() => document.execCommand('foreColor', false, m.value));
+});
+HD_THEM.push({
+  'tc-tb-luu': async () => {
+    const o = document.getElementById('tb-soan'), tu = document.getElementById('tb-tu').value, den = document.getElementById('tb-den').value;
+    if (tu && den && den < tu) { toast('Ngày kết thúc đang trước ngày bắt đầu', 'canh'); return; }
+    const html = o.innerHTML.replace(/<div><br><\/div>$/,'').trim(), c = tcCfg();
+    c.thong_bao = { html: o.textContent.trim() || /<img/i.test(html) ? html : '', tu, den, bat: document.getElementById('tb-bat').checked };
+    await tcLuu(c); toast('Đã lưu khung thông báo ✓'); ve();
+  },
+  'tc-tb-xoa': async () => { if (!(await hoi('Xoá nội dung khung thông báo trên trang chủ?', 'Xoá', 'nguy'))) return; const c = tcCfg(); c.thong_bao = null; await tcLuu(c); toast('Đã xoá thông báo'); ve(); },
+});
 HD_THEM.push({
   'tc-sua-thiep': el => moSuaThiep(el.dataset.id),
   'tc-sua-banner': el => moSuaBanner(el.dataset.id),
