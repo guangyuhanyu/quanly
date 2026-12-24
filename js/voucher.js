@@ -5,11 +5,12 @@
    · Bốc thăm cố định theo khoá bài (băm), tải lại bao nhiêu lần cũng ra cùng kết quả.
    · Lưu ở bảng voucher (Supabase) – học viên xem trên "Lớp của tôi", Thầy trừ vào học phí khoá sau.
    ========================================================= */
-/* VC_BAT: công tắc cả tính năng – Thầy đang cân nhắc (lớp nhóm), tạm TẮT. Bật lại: đổi thành true và đặt VC_TU = ngày bật */
-const VC_BAT = false;
+/* VC_BAT: tự bật từ ngày VC_TU (Thầy chốt 24/12/2026: áp dụng từ 1/1/2027); chỉ bài nộp từ ngày đó mới được bốc thăm */
+const VC_TU = '2027-01-01';
+const VC_BAT = (() => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}` >= VC_TU; })();  /* Thầy chốt 24/12: áp dụng từ 1/1/2027 */
 /* VC_PNG: ô Voucher (%) + Giảm thêm khi xuất PNG 01/02/03 và khi gia hạn khoá – BẬT (Thầy nhập % tay khi chưa bật bốc thăm) */
 const VC_PNG = true;
-const VC_TU = '2026-12-09', VC_TI_LE = 1 / 20, VC_TRAN = 10, VC_THANG = 6;
+const VC_TI_LE = 1 / 20, VC_TRAN = 10, VC_THANG = 6;
 const VC = { ds: null, co: null, all: null };
 
 function vcBam(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
