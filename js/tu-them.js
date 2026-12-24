@@ -110,16 +110,17 @@ async function moUuDaiHV(hvId) {
   const ds = data || [], tt = v => v.da_dung ? '<span class="the mo">Đã dùng</span>' : v.het_han && v.het_han < hn ? '<span class="the mo">Hết hạn</span>' : '<span class="the tot">Còn dùng</span>';
   moHop({ tieuDe: `🎁 Ưu đãi của ${esc(h.ten_goi || h.ho_ten)}`, noiDung: `
     <p class="mo nho" style="margin-top:0">Ưu đãi hiện trên trang "Lớp của tôi" của học viên, kèm lời chúc mừng lần đầu mở trang.</p>
+    <p class="nho" style="margin:0 0 8px;padding:8px 10px;background:#FBF3E6;border-radius:8px">${esc(udCach(hvId).chu)}</p>
     ${ds.length ? `<div>${ds.map(v => `<div class="tc-dong" style="display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px dashed #e3d9bd"><b style="min-width:42px">${Number(v.phan_tram)}%</b><span style="flex:1">${esc(v.sach || '')}<small class="mo" style="display:block">Tặng ${ngayNgan(v.ngay)}${v.het_han ? ' · hạn ' + ngayNgan(v.het_han) : ''}</small></span>${tt(v)}${v.da_dung ? '' : `<button class="nut nho" data-ud-xoa="${v.id}">Xoá</button>`}</div>`).join('')}</div>` : '<p class="mo">Chưa có ưu đãi riêng.</p>'}
     <h4 style="margin:14px 0 6px">＋ Thầy tặng thêm</h4>
     <div class="luoi-form"><label>Giảm (%)<input name="pt" type="number" min="1" max="50" value="5"></label><label>Hạn dùng<input name="han" type="date" value="${han}"></label></div>
     <label>Lý do (học viên sẽ thấy)<input name="ly_do" value="Giới thiệu bạn mới đăng ký thành công" list="ud-ly-do"><datalist id="ud-ly-do"><option value="Giới thiệu bạn mới đăng ký thành công"><option value="Học viên chăm chỉ"><option value="Quà tri ân học viên lâu năm"><option value="Quà sinh nhật"></datalist></label>`,
-    khiMo: n => n.addEventListener('click', async e => { const b = e.target.closest('[data-ud-xoa]'); if (!b) return; if (!(await hoi('Xoá ưu đãi này?', 'Xoá', 'nguy'))) return; const r = await DBX.sb.from('voucher').delete().eq('id', Number(b.dataset.udXoa)); if (r.error) { baoLoi(r.error); return; } n.remove(); moUuDaiHV(hvId); }),
+    khiMo: n => n.addEventListener('click', async e => { const b = e.target.closest('[data-ud-xoa]'); if (!b) return; if (!(await hoi('Xoá ưu đãi này?', 'Xoá', 'nguy'))) return; const r = await DBX.sb.from('voucher').delete().eq('id', Number(b.dataset.udXoa)); if (r.error) { baoLoi(r.error); return; } n.remove(); await vcTai(); ve(); moUuDaiHV(hvId); }),
     nut: [{ chu: 'Đóng', bam: () => { } }, { chu: '🎁 Tặng ưu đãi', kieu: 'chinh', bam: async n => {
       const f = docForm(n), pt = Number(f.pt); if (!(pt > 0)) { toast('Thầy nhập % giảm nhé', 'canh'); return false; }
       const r = await DBX.sb.from('voucher').insert({ hoc_vien_id: hvId, khoa: 'ud:' + hvId + ':' + Date.now().toString(36), sach: (f.ly_do || '').trim() || 'Ưu đãi từ Thầy', bai: null, phan_tram: pt, ngay: hn, het_han: f.han || null });
       if (r.error) { baoLoi(r.error); return false; }
-      toast(`Đã tặng ${pt}% cho ${h.ten_goi || h.ho_ten} ✓`); setTimeout(() => moUuDaiHV(hvId), 50);
+      toast(`Đã tặng ${pt}% cho ${h.ten_goi || h.ho_ten} ✓`); await vcTai(); ve(); setTimeout(() => moUuDaiHV(hvId), 50);
     } }] });
 }
 HD_THEM.push({ 'ud-hv': (el, e) => { if (e) e.stopPropagation(); moUuDaiHV(Number(el.dataset.id)); } });

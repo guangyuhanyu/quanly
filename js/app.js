@@ -343,6 +343,7 @@ const MAU_PNG = [
   { id: '07', ten: 'Hướng dẫn học viên mới', file: 'huong-dan-hoc-vien' },
   { id: '08', ten: 'Học phí lớp nhóm', file: 'hoc-phi-lop-nhom' },
   { id: '09', ten: 'Thiệp sinh nhật', file: 'thiep-sinh-nhat' },
+  { id: '10', ten: 'Phiếu ưu đãi', file: 'phieu-uu-dai' },
 ];
 const thuNgayZh = ymd => ymd ? `${ngayZh(ymd)}（星期${'日一二三四五六'[s2d(ymd).getDay()]}）` : '';
 const thuNgay = ymd => ymd ? `${['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'][s2d(ymd).getDay()]}, ${ngayVN(ymd)}` : '';
@@ -351,6 +352,16 @@ function duLieuMauMoi(L, k, st) {
   if (st.mau === '07') {   // tranh hướng dẫn buổi đầu: điền sẵn mã lớp của lớp này
     const c = (typeof congCD === 'function' ? congCD() : {})[L.id] || {}, u = typeof congUrl === 'function' ? congUrl() : '';
     return { ma: c.ma && c.bat !== false ? maDep(c.ma) : '', dia_chi: u ? u.replace(/^https?:\/\//, '').replace(/\/$/, '') : '' };
+  }
+  if (st.mau === '10') {   // phiếu ưu đãi: lấy từ bảng voucher (ưu đãi riêng + voucher học tập còn hạn)
+    const hvs = hvCuaLop(L.id), h = hvs.find(x => x.id === Number(st.hv)) || hvs.find(x => typeof udTong === 'function' && udTong(x.id)) || hvs[0];
+    const cg = h && typeof cachGoi === 'function' ? cachGoi(h) : null, goi = cg ? cg.goi : (h ? (h.ten_goi || h.ho_ten) : 'anh/chị/bạn'), goiT = goi.charAt(0).toLowerCase() + goi.slice(1);
+    const ds = h && typeof udCon === 'function' ? udCon(h.id) : [], nhom = hvs.length > 1;
+    const han = ds.map(v => v.het_han).filter(Boolean).sort()[0];
+    return { ten: goi.charAt(0).toUpperCase() + goi.slice(1), tong: ds.length ? udTong(h.id) : 0,
+      ds: ds.map(v => ({ ly_do: [v.sach || 'Ưu đãi từ Thầy', v.bai].filter(Boolean).join(' · '), pt: Number(v.phan_tram) })),
+      han: han ? ngayVN(han) : '—', ma: ds.length ? 'GY-UD-' + String(Math.min(...ds.map(v => v.id))).padStart(4, '0') : 'GY-UD',
+      cach: nhom ? `Khi lớp đóng học phí khoá tiếp theo, Thầy sẽ hoàn lại riêng cho ${goiT} số tiền được giảm. Học phí cả lớp vẫn đóng như bình thường.` : `Được trừ thẳng vào học phí khoá tiếp theo của ${goiT}.` };
   }
   if (st.mau === '09') {   // thiệp sinh nhật: tên & lời chúc sửa thẳng trên ảnh
     const h = (S.hoc_vien || []).find(x => x.id === Number(st.hv)) || hvCuaLop(L.id)[0];
@@ -476,7 +487,7 @@ function moXuatPNG(lopId, mau) {
         ${typeof VC_PNG !== 'undefined' && VC_PNG ? `<div data-chi="01 02 03" class="xp-vc">${typeof oVoucher === 'function' ? oVoucher(hv, null, vcGiamCu(k0) || { pt: '' }) : ''}
           <label class="hop-chon-dong" data-chi="01 03"><input type="checkbox" data-xp-ap> Lưu học phí sau giảm vào khoá này (khi tải/chép ảnh)</label></div>` : ''}
         <label data-chi="04">Loại thông báo<select data-xp-in="loai" data-chuoi><option value="le">Nghỉ lễ</option><option value="tet">Nghỉ Tết</option><option value="doi">Đổi lịch học</option><option value="kt">Lịch kiểm tra</option><option value="tk">Tổng kết khóa học</option></select></label>
-        <label data-chi="05 09">Học viên<select data-xp-in="hv">${hv.length ? hv.map(h => `<option value="${h.id}">${esc(h.ho_ten || h.ten_goi)}</option>`).join('') : '<option value="">Lớp chưa có học viên</option>'}</select></label>
+        <label data-chi="05 09 10">Học viên<select data-xp-in="hv">${hv.length ? hv.map(h => `<option value="${h.id}">${esc(h.ho_ten || h.ten_goi)}</option>`).join('') : '<option value="">Lớp chưa có học viên</option>'}</select></label>
         <p class="mo nho">Bấm thẳng vào chữ trong ảnh xem trước để sửa hoặc thêm trước khi tải (ví dụ tên tiếng Trung, lời nhắn).</p>
         <button class="nut chinh rong" data-xp="tai">⤓ Tải ảnh PNG</button>
         <button class="nut rong" data-xp="chep">⧉ Sao chép ảnh (dán vào Zalo)</button>
@@ -509,7 +520,7 @@ function moXuatPNG(lopId, mau) {
         { const o = $('#xp-hp-goiy', n), kk = khoaTheoId(st.khoa), coTT = (S.thanh_toan || []).some(x => x.khoa_id === kk.id), sn = typeof soNguoiLop === 'function' ? soNguoiLop(L) : 1;
           const g = kk && !kk.giam && !coTT && typeof goiYHocPhi === 'function' ? goiYHocPhi(L.bang_gia_id, kk.thoi_luong_phut || 90, kk.so_buoi || 0, sn) : 0;
           o.innerHTML = g && g !== Number(kk.hoc_phi) ? `<p class="canh-bao" style="margin:0 0 8px">Khoá ${kk.ma} đang lưu học phí <b>${tien(kk.hoc_phi)}</b>, theo bảng giá ${sn > 1 ? `lớp ${sn} bạn` : 'kèm 1-1'} (${kk.so_buoi} buổi × ${kk.thoi_luong_phut || 90} phút) là <b>${tien(g)}</b>.<br><button class="nut nho chinh" data-xp="cap-hp" data-g="${g}" style="margin-top:6px">Cập nhật thành ${tien(g)}</button></p>` : ''; }
-        const src = `templates/m${st.mau}${st.lang === 'zh' && !['07', '08', '09'].includes(st.mau) ? 'z' : ''}.html?v=10.71`;
+        const src = `templates/m${st.mau}${st.lang === 'zh' && !['07', '08', '09', '10'].includes(st.mau) ? 'z' : ''}.html?v=10.72`;
         const dien = () => {
           const w = khung.contentWindow; if (!w || !w.dien) return setTimeout(dien, 60);
           const k = khoaTheoId(st.khoa);
@@ -711,12 +722,12 @@ async function vaoApp() {
     Object.assign(S, banSao.S); lamMoi(); ve(); $('#che-do').innerHTML = '<i class="cham" style="--mau:#B08A3E"></i>Đang cập nhật…';
     taiLai().then(() => {
       $('#che-do').innerHTML = CHI_DOC ? '<i class="cham" style="--mau:#B08A3E"></i>Đang xem bản lưu (mất mạng)' : '<i class="cham" style="--mau:#4F8A5B"></i>Đang lưu online';
-      tuSaoLuu(); if (typeof tuDongBoMa === "function" && !CHI_DOC) tuDongBoMa(); if (typeof tuDongTaiBaiNop === "function" && !CHI_DOC) setTimeout(tuDongTaiBaiNop, 4000); if (typeof ktTuDong === "function" && !CHI_DOC) ktTuDong(); if (typeof vcTai === "function" && !CHI_DOC) vcTai().catch(() => {}); if (typeof tbTai === "function" && !CHI_DOC) setTimeout(() => tbTai().catch(() => {}), 6000); if (typeof chTai === "function" && !CHI_DOC) setTimeout(() => chTai().catch(() => {}), 7000); if (typeof khoiTaoTruVi === "function" && !CHI_DOC) khoiTaoTruVi(); if (typeof donGhiChu === "function" && !CHI_DOC) setTimeout(donGhiChu, 15000); if (typeof nhacCoGiMoi === "function") { nhacCoGiMoi(); setTimeout(kiemTraBan, 8000); }
+      tuSaoLuu(); if (typeof tuDongBoMa === "function" && !CHI_DOC) tuDongBoMa(); if (typeof tuDongTaiBaiNop === "function" && !CHI_DOC) setTimeout(tuDongTaiBaiNop, 4000); if (typeof ktTuDong === "function" && !CHI_DOC) ktTuDong(); if (typeof vcTai === "function" && !CHI_DOC) vcTai().then(() => { if (VC.all && VC.all.length) ve(); }).catch(() => {}); if (typeof tbTai === "function" && !CHI_DOC) setTimeout(() => tbTai().catch(() => {}), 6000); if (typeof chTai === "function" && !CHI_DOC) setTimeout(() => chTai().catch(() => {}), 7000); if (typeof khoiTaoTruVi === "function" && !CHI_DOC) khoiTaoTruVi(); if (typeof donGhiChu === "function" && !CHI_DOC) setTimeout(donGhiChu, 15000); if (typeof nhacCoGiMoi === "function") { nhacCoGiMoi(); setTimeout(kiemTraBan, 8000); }
     }).catch(e => manHinhDau('Không tải được dữ liệu mới: ' + e.message));
   } else $('#man-cho').classList.add('hien');
   if (!banSao) try {
     await taiLai();
-    tuSaoLuu(); if (typeof tuDongBoMa === "function" && !CHI_DOC) tuDongBoMa(); if (typeof tuDongTaiBaiNop === "function" && !CHI_DOC) setTimeout(tuDongTaiBaiNop, 4000); if (typeof ktTuDong === "function" && !CHI_DOC) ktTuDong(); if (typeof vcTai === "function" && !CHI_DOC) vcTai().catch(() => {}); if (typeof tbTai === "function" && !CHI_DOC) setTimeout(() => tbTai().catch(() => {}), 6000); if (typeof chTai === "function" && !CHI_DOC) setTimeout(() => chTai().catch(() => {}), 7000); if (typeof khoiTaoTruVi === "function" && !CHI_DOC) khoiTaoTruVi(); if (typeof donGhiChu === "function" && !CHI_DOC) setTimeout(donGhiChu, 15000); if (typeof nhacCoGiMoi === "function") { nhacCoGiMoi(); setTimeout(kiemTraBan, 8000); }
+    tuSaoLuu(); if (typeof tuDongBoMa === "function" && !CHI_DOC) tuDongBoMa(); if (typeof tuDongTaiBaiNop === "function" && !CHI_DOC) setTimeout(tuDongTaiBaiNop, 4000); if (typeof ktTuDong === "function" && !CHI_DOC) ktTuDong(); if (typeof vcTai === "function" && !CHI_DOC) vcTai().then(() => { if (VC.all && VC.all.length) ve(); }).catch(() => {}); if (typeof tbTai === "function" && !CHI_DOC) setTimeout(() => tbTai().catch(() => {}), 6000); if (typeof chTai === "function" && !CHI_DOC) setTimeout(() => chTai().catch(() => {}), 7000); if (typeof khoiTaoTruVi === "function" && !CHI_DOC) khoiTaoTruVi(); if (typeof donGhiChu === "function" && !CHI_DOC) setTimeout(donGhiChu, 15000); if (typeof nhacCoGiMoi === "function") { nhacCoGiMoi(); setTimeout(kiemTraBan, 8000); }
     if (!caiDat('ngay_dung_web', null)) await luuCaiDat('ngay_dung_web', homNay());
     if (!S.lop.length && !location.hash) location.hash = '#/cai-dat';
     if (DBX.thieuBang && DBX.thieuBang.some(t => t !== 'so_tu')) toast('Có mục mới (Thói quen, Chi tiêu): Thầy chạy file SQL số 3 trên Supabase để dùng nhé', 'canh');

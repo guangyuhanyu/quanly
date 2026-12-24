@@ -2242,3 +2242,4 @@ body.sv-mo { overflow: hidden; }
 .bn-nx-da { margin: 0 0 4px; font-size: 12px; color: #3f7a55; font-weight: 600; }
 .th-ds { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 12px; }
 .tl-up { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: -4px 0 4px; } .tl-up-nut { cursor: pointer; }
+.nut.ud-co{background:#FBEFD9;border-color:#C8A33A;color:#8E2C22;font-weight:600}
