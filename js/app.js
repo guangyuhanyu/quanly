@@ -367,7 +367,8 @@ function duLieuMauMoi(L, k, st) {
     const h = (S.hoc_vien || []).find(x => x.id === Number(st.hv)) || hvCuaLop(L.id)[0];
     const cg = h && typeof cachGoi === 'function' ? cachGoi(h) : null;
     const goi = cg ? cg.goi : (h ? (h.ten_goi || h.ho_ten) : 'anh/chị/bạn');
-    return { nen: (caiDat('thiep_sn', {}) || {}).nen || '', ten: goi.charAt(0).toUpperCase() + goi.slice(1), goi: goi.charAt(0).toLowerCase() + goi.slice(1), ve: st.snVe !== false };
+    const kieu = st.snKieu || (/^(anh|chú|ông|bác|cậu|em trai)\b/i.test(goi) ? 'nam' : 'nu');
+    return { kieu, nen: (caiDat('thiep_sn', {}) || {}).nen || '', ten: goi.charAt(0).toUpperCase() + goi.slice(1), goi: goi.charAt(0).toLowerCase() + goi.slice(1), ve: st.snVe !== false };
   }
   if (st.mau === '08') {   // học phí lớp nhóm: mỗi bạn/giờ theo từng trình độ
     const f = v => NF.format(v) + 'đ';
@@ -475,6 +476,7 @@ function moXuatPNG(lopId, mau, them) {
         <button type="button" class="nut nho" data-act="anh-rieng" style="width:100%;margin:6px 0 10px">🖼 Ảnh mẫu của Thầy (tự thêm)</button>
         <div class="phan-doan rong"><button data-xp="lang" data-v="vi">Tiếng Việt</button><button data-xp="lang" data-v="zh">中文 + tiếng Việt</button></div>
         <label data-chi="01 02 03 05">Khoá<select data-xp-in="khoa">${ks.map(k => `<option value="${k.id}" ${k.id === k0.id ? 'selected' : ''}>${k.ma} · ${luongNgan(tk(k), tk(k).daHoc)}/${luongNgan(tk(k), tk(k).tong)}${tk(k).theoGio ? '' : ' buổi'}</option>`).join('')}</select></label>
+        <label data-chi="09">Kiểu thiệp<select data-xp-in="snKieu" data-chuoi><option value="">Tự chọn theo xưng hô (Anh → màu trầm)</option><option value="nu">Hồng đào</option><option value="nam">Màu trầm (nam)</option></select></label>
         <label class="hop-chon-dong" data-chi="09"><input type="checkbox" data-xp-in="snVe" checked> Kèm quà sinh nhật −5% học phí</label>
         <div data-chi="09" class="nho" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 8px"><span>🎨 Tranh minh hoạ (Canva):</span><label class="nut nho" style="cursor:pointer">${(caiDat('thiep_sn', {}) || {}).nen ? 'Đổi tranh' : 'Tải tranh lên'}<input type="file" accept="image/*" data-sn-nen hidden></label>${(caiDat('thiep_sn', {}) || {}).nen ? '<button type="button" class="nut nho" data-sn-bo-nen>Dùng tranh bóng bay</button>' : '<span class="mo">đang dùng tranh bóng bay</span>'}</div>
         <div data-chi="01 02 03" id="xp-hp-goiy"></div>
@@ -523,7 +525,7 @@ function moXuatPNG(lopId, mau, them) {
         { const o = $('#xp-hp-goiy', n), kk = khoaTheoId(st.khoa), coTT = (S.thanh_toan || []).some(x => x.khoa_id === kk.id), sn = typeof soNguoiLop === 'function' ? soNguoiLop(L) : 1;
           const g = kk && !kk.giam && !coTT && typeof goiYHocPhi === 'function' ? goiYHocPhi(L.bang_gia_id, kk.thoi_luong_phut || 90, kk.so_buoi || 0, sn) : 0;
           o.innerHTML = g && g !== Number(kk.hoc_phi) ? `<p class="canh-bao" style="margin:0 0 8px">Khoá ${kk.ma} đang lưu học phí <b>${tien(kk.hoc_phi)}</b>, theo bảng giá ${sn > 1 ? `lớp ${sn} bạn` : 'kèm 1-1'} (${kk.so_buoi} buổi × ${kk.thoi_luong_phut || 90} phút) là <b>${tien(g)}</b>.<br><button class="nut nho chinh" data-xp="cap-hp" data-g="${g}" style="margin-top:6px">Cập nhật thành ${tien(g)}</button></p>` : ''; }
-        const src = `templates/m${st.mau}${st.lang === 'zh' && !['07', '08', '09', '10'].includes(st.mau) ? 'z' : ''}.html?v=10.77`;
+        const src = `templates/m${st.mau}${st.lang === 'zh' && !['07', '08', '09', '10'].includes(st.mau) ? 'z' : ''}.html?v=10.78`;
         const dien = () => {
           const w = khung.contentWindow; if (!w || !w.dien) return setTimeout(dien, 60);
           const k = khoaTheoId(st.khoa);

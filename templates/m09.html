@@ -197,6 +197,9 @@
 .sn-ve.an{display:none}
 .ps-ky{position:absolute;left:0;right:0;bottom:97px;display:flex;justify-content:center;align-items:center;gap:13px}.ps-ky span{font:italic 600 30px 'Lora',serif;color:#A8452B}.ps-ky img{width:54px}
 .ps-web{position:absolute;left:0;right:0;bottom:67px;font:600 17px 'Be Vietnam Pro';letter-spacing:.08em;color:#D08A6A}
+.sn.nam .sn-giay{background:radial-gradient(115% 62% at 50% 34%,#FFFFFF 0%,#EEF2F1 42%,#CCD9DA 100%)}
+.sn.nam .ps-ngay,.sn.nam .sn-zh,.sn.nam .sn-ten,.sn.nam .sn-ve b,.sn.nam .ps-ky span{color:#2F4A52}
+.sn.nam .sn-py,.sn.nam .ps-web{color:#6E8F96}.sn.nam .sn-ve{border-color:#8FA9B5}
 </style>
 </head>
 <body>
@@ -209,7 +212,7 @@
 <div class="sheet sn ps"><div class="sn-giay">
   <img class="ps-icon" id="sn-minh-hoa" src="anh/sn-minh-hoa.webp" alt="">
   <img class="ps-logo" src="anh/logo-ngang-sang.webp" alt=""><div class="ps-ngay" contenteditable>Sinh nhật</div>
-  <img class="ps-goc tl" src="anh/sn-goc-tl.png" alt=""><img class="ps-goc tr" src="anh/sn-goc-tr.png" alt=""><img class="ps-goc bl" src="anh/sn-goc-bl.png" alt=""><img class="ps-goc br" src="anh/sn-goc-br.png" alt="">
+  <img class="ps-goc tl" data-g="tl" src="anh/sn-goc-tl.png" alt=""><img class="ps-goc tr" data-g="tr" src="anh/sn-goc-tr.png" alt=""><img class="ps-goc bl" data-g="bl" src="anh/sn-goc-bl.png" alt=""><img class="ps-goc br" data-g="br" src="anh/sn-goc-br.png" alt="">
   <div class="sn-noi">
     <div class="sn-zh">生日快乐</div>
     <div class="sn-py">Shēngrì kuàilè</div>
@@ -395,7 +398,9 @@
 (function () {
   window.dien = function (d) {
     d = d || {};
-    var mh = document.getElementById('sn-minh-hoa'); mh.src = d.nen || 'anh/sn-minh-hoa.webp';
+    var nam = d.kieu === 'nam', sh = document.querySelector('.sheet'); sh.classList.toggle('nam', nam);
+    var mh = document.getElementById('sn-minh-hoa'); mh.src = d.nen || (nam ? 'anh/sn-minh-hoa-nam.webp' : 'anh/sn-minh-hoa.webp');
+    document.querySelectorAll('[data-g]').forEach(function (g) { g.src = 'anh/sn-goc-' + g.dataset.g + (nam ? '-nam' : '') + '.png'; });
     if (d.ten != null) document.getElementById('sn-ten').textContent = d.ten;
     if (d.goi) document.querySelectorAll('.sn-goi').forEach(function (e) { e.textContent = d.goi; });
     if (d.chuc) document.getElementById('sn-chuc').textContent = d.chuc;
