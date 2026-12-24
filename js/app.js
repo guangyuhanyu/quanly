@@ -342,6 +342,7 @@ const MAU_PNG = [
   { id: '06', ten: 'Bảng học phí', file: 'bang-hoc-phi' },
   { id: '07', ten: 'Hướng dẫn học viên mới', file: 'huong-dan-hoc-vien' },
   { id: '08', ten: 'Học phí lớp nhóm', file: 'hoc-phi-lop-nhom' },
+  { id: '09', ten: 'Thiệp sinh nhật', file: 'thiep-sinh-nhat' },
 ];
 const thuNgayZh = ymd => ymd ? `${ngayZh(ymd)}（星期${'日一二三四五六'[s2d(ymd).getDay()]}）` : '';
 const thuNgay = ymd => ymd ? `${['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'][s2d(ymd).getDay()]}, ${ngayVN(ymd)}` : '';
@@ -350,6 +351,12 @@ function duLieuMauMoi(L, k, st) {
   if (st.mau === '07') {   // tranh hướng dẫn buổi đầu: điền sẵn mã lớp của lớp này
     const c = (typeof congCD === 'function' ? congCD() : {})[L.id] || {}, u = typeof congUrl === 'function' ? congUrl() : '';
     return { ma: c.ma && c.bat !== false ? maDep(c.ma) : '', dia_chi: u ? u.replace(/^https?:\/\//, '').replace(/\/$/, '') : '' };
+  }
+  if (st.mau === '09') {   // thiệp sinh nhật: tên & lời chúc sửa thẳng trên ảnh
+    const h = (S.hoc_vien || []).find(x => x.id === Number(st.hv)) || hvCuaLop(L.id)[0];
+    const cg = h && typeof cachGoi === 'function' ? cachGoi(h) : null;
+    const goi = cg ? cg.goi : (h ? (h.ten_goi || h.ho_ten) : 'anh/chị/bạn');
+    return { ten: goi.charAt(0).toUpperCase() + goi.slice(1), goi: goi.charAt(0).toLowerCase() + goi.slice(1), ve: st.snVe !== false };
   }
   if (st.mau === '08') {   // học phí lớp nhóm: mỗi bạn/giờ theo từng trình độ
     const f = v => NF.format(v) + 'đ';
@@ -447,7 +454,7 @@ function moXuatPNG(lopId, mau) {
   const optTT = kid => { const ds = ttCua(kid); return ds.length ? ds.map(x => `<option value="${x.id}">${ngayVN(x.ngay)} · ${tien(x.so_tien)}${x.hinh_thuc ? ' · ' + esc(x.hinh_thuc) : ''}</option>`).join('') : '<option value="">Khoá này chưa ghi khoản thanh toán</option>'; };
   { const bg = (S.bang_gia || []).filter(b => b.dang_dung !== false), gt = String(k0.giao_trinh || ''), q = (gt.match(/(?:Q|Quyển\s*)(\d)/i) || [])[1], h = (gt.match(/HSK\s*(\d)/i) || [])[1];
     const tim = bg.find(b => q && b.nhom === 'Giao tiếp' && b.mo_ta === 'Quyển ' + q) || bg.find(b => h && b.ten === 'HSK ' + h) || bg.find(b => b.nhom === 'Giao tiếp') || bg[0] || {};
-    Object.assign(st, { hpKieu: 'chung', hpHv: (hv[0] || {}).id, gnBg: tim.id }); }
+    Object.assign(st, { snVe: true, hpKieu: 'chung', hpHv: (hv[0] || {}).id, gnBg: tim.id }); }
   const { nen } = moHop({
     tieuDe: `Xuất PNG – ${esc(L.ten)}`, rong: true,
     noiDung: `<div class="xuat-png">
@@ -456,6 +463,7 @@ function moXuatPNG(lopId, mau) {
         <button type="button" class="nut nho" data-act="anh-rieng" style="width:100%;margin:6px 0 10px">🖼 Ảnh mẫu của Thầy (tự thêm)</button>
         <div class="phan-doan rong"><button data-xp="lang" data-v="vi">Tiếng Việt</button><button data-xp="lang" data-v="zh">中文 + tiếng Việt</button></div>
         <label data-chi="01 02 03 05">Khoá<select data-xp-in="khoa">${ks.map(k => `<option value="${k.id}" ${k.id === k0.id ? 'selected' : ''}>${k.ma} · ${luongNgan(tk(k), tk(k).daHoc)}/${luongNgan(tk(k), tk(k).tong)}${tk(k).theoGio ? '' : ' buổi'}</option>`).join('')}</select></label>
+        <label class="hop-chon-dong" data-chi="09"><input type="checkbox" data-xp-in="snVe" checked> Kèm quà sinh nhật −5% học phí</label>
         <div data-chi="01 02 03" id="xp-hp-goiy"></div>
         ${hv.length > 1 ? `<div data-chi="01 03"><label>Báo học phí<select data-xp-in="hpKieu" data-chuoi><option value="chung">Chung cả lớp (${hv.length} bạn)</option><option value="rieng">Riêng từng bạn</option></select></label>
           <label data-hp-rieng>Phiếu của bạn<select data-xp-in="hpHv">${hv.map(h => `<option value="${h.id}">${esc(h.ho_ten || h.ten_goi)}</option>`).join('')}</select></label></div>` : ''}
@@ -468,7 +476,7 @@ function moXuatPNG(lopId, mau) {
         ${typeof VC_PNG !== 'undefined' && VC_PNG ? `<div data-chi="01 02 03" class="xp-vc">${typeof oVoucher === 'function' ? oVoucher(hv, null, vcGiamCu(k0) || { pt: '' }) : ''}
           <label class="hop-chon-dong" data-chi="01 03"><input type="checkbox" data-xp-ap> Lưu học phí sau giảm vào khoá này (khi tải/chép ảnh)</label></div>` : ''}
         <label data-chi="04">Loại thông báo<select data-xp-in="loai" data-chuoi><option value="le">Nghỉ lễ</option><option value="tet">Nghỉ Tết</option><option value="doi">Đổi lịch học</option><option value="kt">Lịch kiểm tra</option><option value="tk">Tổng kết khóa học</option></select></label>
-        <label data-chi="05">Học viên<select data-xp-in="hv">${hv.length ? hv.map(h => `<option value="${h.id}">${esc(h.ho_ten || h.ten_goi)}</option>`).join('') : '<option value="">Lớp chưa có học viên</option>'}</select></label>
+        <label data-chi="05 09">Học viên<select data-xp-in="hv">${hv.length ? hv.map(h => `<option value="${h.id}">${esc(h.ho_ten || h.ten_goi)}</option>`).join('') : '<option value="">Lớp chưa có học viên</option>'}</select></label>
         <p class="mo nho">Bấm thẳng vào chữ trong ảnh xem trước để sửa hoặc thêm trước khi tải (ví dụ tên tiếng Trung, lời nhắn).</p>
         <button class="nut chinh rong" data-xp="tai">⤓ Tải ảnh PNG</button>
         <button class="nut rong" data-xp="chep">⧉ Sao chép ảnh (dán vào Zalo)</button>
@@ -501,7 +509,7 @@ function moXuatPNG(lopId, mau) {
         { const o = $('#xp-hp-goiy', n), kk = khoaTheoId(st.khoa), coTT = (S.thanh_toan || []).some(x => x.khoa_id === kk.id), sn = typeof soNguoiLop === 'function' ? soNguoiLop(L) : 1;
           const g = kk && !kk.giam && !coTT && typeof goiYHocPhi === 'function' ? goiYHocPhi(L.bang_gia_id, kk.thoi_luong_phut || 90, kk.so_buoi || 0, sn) : 0;
           o.innerHTML = g && g !== Number(kk.hoc_phi) ? `<p class="canh-bao" style="margin:0 0 8px">Khoá ${kk.ma} đang lưu học phí <b>${tien(kk.hoc_phi)}</b>, theo bảng giá ${sn > 1 ? `lớp ${sn} bạn` : 'kèm 1-1'} (${kk.so_buoi} buổi × ${kk.thoi_luong_phut || 90} phút) là <b>${tien(g)}</b>.<br><button class="nut nho chinh" data-xp="cap-hp" data-g="${g}" style="margin-top:6px">Cập nhật thành ${tien(g)}</button></p>` : ''; }
-        const src = `templates/m${st.mau}${st.lang === 'zh' && !['07', '08'].includes(st.mau) ? 'z' : ''}.html?v=10.62`;
+        const src = `templates/m${st.mau}${st.lang === 'zh' && !['07', '08', '09'].includes(st.mau) ? 'z' : ''}.html?v=10.71`;
         const dien = () => {
           const w = khung.contentWindow; if (!w || !w.dien) return setTimeout(dien, 60);
           const k = khoaTheoId(st.khoa);
