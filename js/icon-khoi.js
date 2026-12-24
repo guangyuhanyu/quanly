@@ -5,6 +5,8 @@
    ========================================================= */
 const _k = d => `<svg class="ic ic-khoi" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true">${d}</svg>`;
 const ICON_KHOI = {
+  // mái đình
+  'trang-chu': _k('<path d="M12 2 1 9.6c1.6.3 2.8-.1 3.4-1V21h5.6v-6h4v6h5.6V8.6c.6.9 1.8 1.3 3.4 1z"/>'),
   // tờ bài làm gấp góc + dấu son chấm bài
   'bai-nop': _k('<path d="M5 2h9.5L19 6.5v6.7a6 6 0 0 0-6.8 8.8H5zm9 .9V7h4.1zM7.8 9v1.5h7.4V9zm0 3.2v1.5h6.4v-1.5zm0 3.2v1.5H11v-1.5z"/><path d="M17.6 13.6a4.4 4.4 0 1 1 0 8.8 4.4 4.4 0 0 1 0-8.8zm-2.2 4.5 1.6 1.6 3-3.1-.9-.9-2.1 2.2-.7-.7z"/>'),
   // sách khâu gáy có dải lụa đánh dấu

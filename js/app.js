@@ -3,14 +3,14 @@
    ========================================================= */
 const MENU = [
   ['hom-nay', 'Hôm nay', '今日'], ['lich', 'Lịch dạy', '课表'], ['lop', 'Lớp học', '班级'], ['hoc-vien', 'Học viên', '学员'], ['ma-hv', 'Mã học viên', '学员码'], ['dang-ky', 'Đăng ký mới', '报名'], ['bai-nop', 'Bài nộp', '作业'], ['so-tu', 'Sổ từ', '生词本'],
-  ['tai-chinh', 'Tài chính', '财务'], ['cong-viec', 'Công việc', '事务'], ['tin-mau', 'Tin nhắn mẫu', '消息'], ['tu-sach', 'Sách & đáp án', '教材'],
+  ['tai-chinh', 'Tài chính', '财务'], ['cong-viec', 'Công việc', '事务'], ['tin-mau', 'Tin nhắn mẫu', '消息'], ['trang-chu', 'Trang chủ', '主页'], ['tu-sach', 'Sách & đáp án', '教材'],
   ['-', 'Cá nhân'], ['muc-tieu', 'Mục tiêu', '目标'], ['manifest', 'Manifest', '显化'], ['thoi-quen', 'Thói quen', '习惯'], ['nen-79', 'Ảnh nền 7–9', '壁纸'], ['tong-ket', 'Tổng kết tuần', '回顾'], ['quy', 'Quỹ tiết kiệm', '存钱'], ['chi-tieu', 'Chi tiêu', '记账'],
   ['-', 'Đời sống'], ['style', 'Style', '风格'], ['ky-niem', 'Kỷ niệm', '回忆'], ['chiem-tinh', 'Chiêm tinh', '星座'],
   ['-', ''], ['cai-dat', 'Cài đặt', '设置'],
 ];
 let NAV_DUOI = ['hom-nay', 'lich', 'lop', 'thoi-quen'];
 /* (10.14) 2 không gian: 🏮 Dạy học · 🌿 Cá nhân — mỗi bên menu, trang Hôm nay, Cần làm, thanh dưới riêng */
-const BEN_DS = { day: ['hom-nay', 'lich', 'lop', 'hoc-vien', 'bai-nop', 'tu-sach', 'tai-chinh', 'tin-mau'], ca: ['hom-nay', 'thoi-quen', 'muc-tieu', 'chi-tieu', 'quy', 'tong-ket', 'style', 'ky-niem'] };
+const BEN_DS = { day: ['hom-nay', 'lich', 'lop', 'hoc-vien', 'bai-nop', 'tu-sach', 'tai-chinh', 'tin-mau', 'trang-chu'], ca: ['hom-nay', 'thoi-quen', 'muc-tieu', 'chi-tieu', 'quy', 'tong-ket', 'style', 'ky-niem'] };
 const BEN_CHUNG = ['cong-viec', 'cai-dat'];
 const BEN_TEN = { day: ['🏮', 'Dạy học', '教学'], ca: ['🌿', 'Cá nhân', '生活'] };
 /* trang gộp thành tab trong 1 mục menu */
@@ -111,6 +111,7 @@ function ve() {
     case 'manifest': html = vManifest(); break;
     case 'chi-tieu': html = vChiTieu(); break;
     case 'tin-mau': html = vTinMau(); break;
+    case 'trang-chu': html = vTrangChu(); break;
     case 'tu-sach': html = vSach(); break;
     default: html = vHomNay();
   }
