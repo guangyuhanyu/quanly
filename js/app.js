@@ -357,17 +357,17 @@ function duLieuMauMoi(L, k, st) {
     const hvs = hvCuaLop(L.id), h = hvs.find(x => x.id === Number(st.hv)) || hvs.find(x => typeof udTong === 'function' && udTong(x.id)) || hvs[0];
     const cg = h && typeof cachGoi === 'function' ? cachGoi(h) : null, goi = cg ? cg.goi : (h ? (h.ten_goi || h.ho_ten) : 'anh/chị/bạn'), goiT = goi.charAt(0).toLowerCase() + goi.slice(1);
     const ds = h && typeof udCon === 'function' ? udCon(h.id) : [], nhom = hvs.length > 1;
-    const han = ds.map(v => v.het_han).filter(Boolean).sort()[0];
+    const han = ds.some(v => !v.het_han) ? null : ds.map(v => v.het_han).sort()[0];
     return { ten: goi.charAt(0).toUpperCase() + goi.slice(1), tong: ds.length ? udTong(h.id) : 0,
       ds: ds.map(v => ({ ly_do: [v.sach || 'Ưu đãi từ Thầy', v.bai].filter(Boolean).join(' · '), pt: Number(v.phan_tram) })),
-      han: han ? ngayVN(han) : '—', ma: ds.length ? 'GY-UD-' + String(Math.min(...ds.map(v => v.id))).padStart(4, '0') : 'GY-UD',
+      kieu: st.vcKieu || 'kem', han: han ? ngayVN(han) : 'Khoá học tiếp theo', ma: ds.length ? maPhieuUD(Math.max(...ds.map(v => v.id))) : maPhieuUD(0),
       cach: nhom ? `Khi lớp đóng học phí khoá tiếp theo, Thầy sẽ hoàn lại riêng cho ${goiT} số tiền được giảm. Học phí cả lớp vẫn đóng như bình thường.` : `Được trừ thẳng vào học phí khoá tiếp theo của ${goiT}.` };
   }
   if (st.mau === '09') {   // thiệp sinh nhật: tên & lời chúc sửa thẳng trên ảnh
     const h = (S.hoc_vien || []).find(x => x.id === Number(st.hv)) || hvCuaLop(L.id)[0];
     const cg = h && typeof cachGoi === 'function' ? cachGoi(h) : null;
     const goi = cg ? cg.goi : (h ? (h.ten_goi || h.ho_ten) : 'anh/chị/bạn');
-    return { ten: goi.charAt(0).toUpperCase() + goi.slice(1), goi: goi.charAt(0).toLowerCase() + goi.slice(1), ve: st.snVe !== false };
+    return { nen: (caiDat('thiep_sn', {}) || {}).nen || '', ten: goi.charAt(0).toUpperCase() + goi.slice(1), goi: goi.charAt(0).toLowerCase() + goi.slice(1), ve: st.snVe !== false };
   }
   if (st.mau === '08') {   // học phí lớp nhóm: mỗi bạn/giờ theo từng trình độ
     const f = v => NF.format(v) + 'đ';
@@ -455,7 +455,7 @@ async function xpApDung(k, n) {
   await luu('khoa_hoc', r.giam ? { hoc_phi: r.thanh, hoc_phi_goc: goc, giam: { pt: r.pt, vc: ds, them: r.giamThem, ly_do: d.ly_do } } : { hoc_phi: goc, hoc_phi_goc: null, giam: null }, k.id);
   if (r.pt && d.hv && vcCon(d.hv).length) await vcDung(d.hv, k.id);
 }
-function moXuatPNG(lopId, mau) {
+function moXuatPNG(lopId, mau, them) {
   const L = lopTheoId(lopId); const ks = khoaCuaLop(lopId).reverse();
   if (!ks.length) { toast('Lớp chưa có khoá học', 'loi'); return; }
   const k0 = khoaTheoId(CHON_KHOA[lopId]) || khoaHienTai(lopId), t0 = tk(k0), hv = hvCuaLop(lopId);
@@ -465,7 +465,8 @@ function moXuatPNG(lopId, mau) {
   const optTT = kid => { const ds = ttCua(kid); return ds.length ? ds.map(x => `<option value="${x.id}">${ngayVN(x.ngay)} · ${tien(x.so_tien)}${x.hinh_thuc ? ' · ' + esc(x.hinh_thuc) : ''}</option>`).join('') : '<option value="">Khoá này chưa ghi khoản thanh toán</option>'; };
   { const bg = (S.bang_gia || []).filter(b => b.dang_dung !== false), gt = String(k0.giao_trinh || ''), q = (gt.match(/(?:Q|Quyển\s*)(\d)/i) || [])[1], h = (gt.match(/HSK\s*(\d)/i) || [])[1];
     const tim = bg.find(b => q && b.nhom === 'Giao tiếp' && b.mo_ta === 'Quyển ' + q) || bg.find(b => h && b.ten === 'HSK ' + h) || bg.find(b => b.nhom === 'Giao tiếp') || bg[0] || {};
-    Object.assign(st, { snVe: true, hpKieu: 'chung', hpHv: (hv[0] || {}).id, gnBg: tim.id }); }
+    Object.assign(st, { snVe: true, vcKieu: 'kem', hpKieu: 'chung', hpHv: (hv[0] || {}).id, gnBg: tim.id }); }
+  if (them) Object.assign(st, them);
   const { nen } = moHop({
     tieuDe: `Xuất PNG – ${esc(L.ten)}`, rong: true,
     noiDung: `<div class="xuat-png">
@@ -475,6 +476,7 @@ function moXuatPNG(lopId, mau) {
         <div class="phan-doan rong"><button data-xp="lang" data-v="vi">Tiếng Việt</button><button data-xp="lang" data-v="zh">中文 + tiếng Việt</button></div>
         <label data-chi="01 02 03 05">Khoá<select data-xp-in="khoa">${ks.map(k => `<option value="${k.id}" ${k.id === k0.id ? 'selected' : ''}>${k.ma} · ${luongNgan(tk(k), tk(k).daHoc)}/${luongNgan(tk(k), tk(k).tong)}${tk(k).theoGio ? '' : ' buổi'}</option>`).join('')}</select></label>
         <label class="hop-chon-dong" data-chi="09"><input type="checkbox" data-xp-in="snVe" checked> Kèm quà sinh nhật −5% học phí</label>
+        <div data-chi="09" class="nho" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 8px"><span>🎨 Nền thiệp (Canva):</span><label class="nut nho" style="cursor:pointer">${(caiDat('thiep_sn', {}) || {}).nen ? 'Đổi ảnh nền' : 'Tải ảnh nền lên'}<input type="file" accept="image/*" data-sn-nen hidden></label>${(caiDat('thiep_sn', {}) || {}).nen ? '<button type="button" class="nut nho" data-sn-bo-nen>Dùng nền vẽ sẵn</button>' : '<span class="mo">đang dùng nền vẽ sẵn</span>'}</div>
         <div data-chi="01 02 03" id="xp-hp-goiy"></div>
         ${hv.length > 1 ? `<div data-chi="01 03"><label>Báo học phí<select data-xp-in="hpKieu" data-chuoi><option value="chung">Chung cả lớp (${hv.length} bạn)</option><option value="rieng">Riêng từng bạn</option></select></label>
           <label data-hp-rieng>Phiếu của bạn<select data-xp-in="hpHv">${hv.map(h => `<option value="${h.id}">${esc(h.ho_ten || h.ten_goi)}</option>`).join('')}</select></label></div>` : ''}
@@ -487,7 +489,8 @@ function moXuatPNG(lopId, mau) {
         ${typeof VC_PNG !== 'undefined' && VC_PNG ? `<div data-chi="01 02 03" class="xp-vc">${typeof oVoucher === 'function' ? oVoucher(hv, null, vcGiamCu(k0) || { pt: '' }) : ''}
           <label class="hop-chon-dong" data-chi="01 03"><input type="checkbox" data-xp-ap> Lưu học phí sau giảm vào khoá này (khi tải/chép ảnh)</label></div>` : ''}
         <label data-chi="04">Loại thông báo<select data-xp-in="loai" data-chuoi><option value="le">Nghỉ lễ</option><option value="tet">Nghỉ Tết</option><option value="doi">Đổi lịch học</option><option value="kt">Lịch kiểm tra</option><option value="tk">Tổng kết khóa học</option></select></label>
-        <label data-chi="05 09 10">Học viên<select data-xp-in="hv">${hv.length ? hv.map(h => `<option value="${h.id}">${esc(h.ho_ten || h.ten_goi)}</option>`).join('') : '<option value="">Lớp chưa có học viên</option>'}</select></label>
+        <label data-chi="10">Kiểu phiếu<select data-xp-in="vcKieu" data-chuoi>${[['kem', 'Kem cổ phong'], ['xam', 'Xám xanh'], ['dao', 'Hồng đào']].map(([v, t]) => `<option value="${v}" ${st.vcKieu === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label data-chi="05 09 10">Học viên<select data-xp-in="hv">${hv.length ? hv.map(h => `<option value="${h.id}" ${h.id === Number(st.hv) ? 'selected' : ''}>${esc(h.ho_ten || h.ten_goi)}</option>`).join('') : '<option value="">Lớp chưa có học viên</option>'}</select></label>
         <p class="mo nho">Bấm thẳng vào chữ trong ảnh xem trước để sửa hoặc thêm trước khi tải (ví dụ tên tiếng Trung, lời nhắn).</p>
         <button class="nut chinh rong" data-xp="tai">⤓ Tải ảnh PNG</button>
         <button class="nut rong" data-xp="chep">⧉ Sao chép ảnh (dán vào Zalo)</button>
@@ -520,7 +523,7 @@ function moXuatPNG(lopId, mau) {
         { const o = $('#xp-hp-goiy', n), kk = khoaTheoId(st.khoa), coTT = (S.thanh_toan || []).some(x => x.khoa_id === kk.id), sn = typeof soNguoiLop === 'function' ? soNguoiLop(L) : 1;
           const g = kk && !kk.giam && !coTT && typeof goiYHocPhi === 'function' ? goiYHocPhi(L.bang_gia_id, kk.thoi_luong_phut || 90, kk.so_buoi || 0, sn) : 0;
           o.innerHTML = g && g !== Number(kk.hoc_phi) ? `<p class="canh-bao" style="margin:0 0 8px">Khoá ${kk.ma} đang lưu học phí <b>${tien(kk.hoc_phi)}</b>, theo bảng giá ${sn > 1 ? `lớp ${sn} bạn` : 'kèm 1-1'} (${kk.so_buoi} buổi × ${kk.thoi_luong_phut || 90} phút) là <b>${tien(g)}</b>.<br><button class="nut nho chinh" data-xp="cap-hp" data-g="${g}" style="margin-top:6px">Cập nhật thành ${tien(g)}</button></p>` : ''; }
-        const src = `templates/m${st.mau}${st.lang === 'zh' && !['07', '08', '09', '10'].includes(st.mau) ? 'z' : ''}.html?v=10.72`;
+        const src = `templates/m${st.mau}${st.lang === 'zh' && !['07', '08', '09', '10'].includes(st.mau) ? 'z' : ''}.html?v=10.73`;
         const dien = () => {
           const w = khung.contentWindow; if (!w || !w.dien) return setTimeout(dien, 60);
           const k = khoaTheoId(st.khoa);
@@ -759,3 +762,20 @@ async function khoiDong() {
   manHinhDau();
 }
 khoiDong();
+
+/* nền thiệp sinh nhật từ Canva: Thầy tải ảnh lên 1 lần, mẫu 09 dùng làm nền, chữ (tên học viên…) đặt đè lên và sửa được */
+document.addEventListener('change', async e => {
+  const inp = e.target.closest && e.target.closest('[data-sn-nen]'); if (!inp || !inp.files[0]) return;
+  if (!coSupa()) { toast('Cần đăng nhập Supabase', 'canh'); return; }
+  const f = typeof tcNenAnh === 'function' ? await tcNenAnh(inp.files[0]) : inp.files[0], duoi = (f.name.match(/\.\w+$/) || ['.jpg'])[0].toLowerCase(), path = 'thiep/sinh-nhat-' + Date.now() + duoi;
+  toast('Đang tải ảnh nền…');
+  const up = await DBX.sb.storage.from('tai-lieu').upload(path, f, { contentType: f.type || 'image/jpeg' }); if (up.error) { baoLoi(up.error); return; }
+  const cu = caiDat('thiep_sn', {}) || {}; if (cu.file) DBX.sb.storage.from('tai-lieu').remove([cu.file]).catch(() => { });
+  await luuCaiDat('thiep_sn', { nen: DBX.sb.storage.from('tai-lieu').getPublicUrl(path).data.publicUrl, file: path });
+  toast('Đã lưu nền thiệp ✓'); const cb = document.querySelector('[data-xp-in=snVe]'); if (cb) cb.dispatchEvent(new Event('change'));
+});
+document.addEventListener('click', async e => {
+  if (!e.target.closest || !e.target.closest('[data-sn-bo-nen]')) return;
+  const cu = caiDat('thiep_sn', {}) || {}; await luuCaiDat('thiep_sn', { nen: '', file: cu.file || '' });
+  toast('Đã chuyển về nền vẽ sẵn'); const cb = document.querySelector('[data-xp-in=snVe]'); if (cb) cb.dispatchEvent(new Event('change'));
+});

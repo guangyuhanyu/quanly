@@ -204,6 +204,9 @@
 .sn-chan{position:relative;margin:22px -44px 0;height:150px}
 .sn-song{position:absolute;left:0;right:0;bottom:0;width:100%;height:46px;object-fit:cover;opacity:.32}
 .sn-ky{position:absolute;right:66px;bottom:62px;display:flex;align-items:center;gap:10px;text-align:right}.sn-ky .ten{display:block;font:italic 600 22px 'Lora',serif;color:#5E1F0B}.sn-ky .phu{display:block;font:500 11px 'Be Vietnam Pro';letter-spacing:.16em;color:#AEA56B;text-transform:uppercase}.sn-ky img{width:52px}
+.sn.co-nen .sn-giay{background:#F9F3E3 var(--nen) top center/100% auto no-repeat;min-height:875px;box-shadow:none;border:0;padding-top:0}
+.sn.co-nen .sn-mai,.sn.co-nen .sn-dl,.sn.co-nen .sn-hac,.sn.co-nen .sn-tranh,.sn.co-nen .sn-goc,.sn.co-nen .sn-song,.sn.co-nen .sn-dau-trang{display:none}
+.sn.co-nen .sn-noi{padding-top:300px}.sn.co-nen .sn-zh{font-size:56px}.sn.co-nen .sn-chan{height:110px;margin-top:10px}.sn.co-nen .sn-ky{bottom:34px}
 </style>
 </head>
 <body>
@@ -458,6 +461,8 @@
 (function () {
   window.dien = function (d) {
     d = d || {};
+    var sh = document.querySelector('.sheet');
+    if (d.nen) { sh.classList.add('co-nen'); sh.style.setProperty('--nen', 'url(' + JSON.stringify(d.nen) + ')'); } else { sh.classList.remove('co-nen'); sh.style.removeProperty('--nen'); }
     if (d.ten != null) document.getElementById('sn-ten').textContent = d.ten;
     if (d.goi) document.querySelectorAll('.sn-goi').forEach(function (e) { e.textContent = d.goi; });
     if (d.chuc) document.getElementById('sn-chuc').textContent = d.chuc;

@@ -205,6 +205,10 @@
 .sn-chan{position:relative;margin:10px -40px 0;height:130px}
 .sn-song{position:absolute;left:0;right:0;bottom:0;width:100%;height:46px;object-fit:cover;opacity:.32}
 .sn-ky{position:absolute;right:66px;bottom:56px;display:flex;align-items:center;gap:10px;text-align:right}.sn-ky .ten{display:block;font:italic 600 22px 'Lora',serif;color:#5E1F0B}.sn-ky .phu{display:block;font:500 11px 'Be Vietnam Pro';letter-spacing:.16em;color:#AEA56B;text-transform:uppercase}.sn-ky img{width:52px}
+.sheet.vc.xam{background:#2b3b41}.xam .vc-giay{background:radial-gradient(120% 70% at 50% 25%,#5A727A 0%,#425961 60%,#384D54 100%);box-shadow:inset 0 0 0 6px #425961,inset 0 0 0 7.5px #CDC57A}
+.xam .sn-dau-trang,.xam .vc-tang{color:#CDC57A}.xam .vc-tieu{color:#F9F3E3}.xam .vc-tieu-zh{color:#CDC57A}.xam .vc-ten{color:#FFFFFF}.xam .vc-cach{background:rgba(249,243,227,.12);color:#F9F3E3}.xam .vc-cach b{color:#F5D77A}.xam .vc-cam{color:#F9F3E3}.xam .vc-cam small{color:#CDC57A}.xam .sn-ky .ten{color:#F9F3E3}.xam .vc-lo{background:#4A6168}.xam .sn-song{opacity:.25;filter:brightness(2.2)}
+.sheet.vc.dao{background:#D98C8C}.dao .vc-giay{background:radial-gradient(120% 70% at 50% 25%,#FFF8F5 0%,#FCEBE6 60%,#F7DAD3 100%);box-shadow:inset 0 0 0 6px #FCEBE6,inset 0 0 0 7.5px #E8B4A8}
+.dao .vc-tieu{color:#9E3A4A}.dao .vc-tieu-zh{color:#C2667A}.dao .vc-ten{color:#B23A48}.dao .vc-cuong{background:linear-gradient(160deg,#EE8E9B,#D2566A)}.dao .vc-dong b{color:#D2566A}.dao .vc-cach{background:#F9DDD6}.dao .vc-cach b{color:#B23A48}.dao .vc-lo{background:#FBE7E2}
 </style>
 </head>
 <body>
@@ -237,7 +241,7 @@
     </div>
     <div class="vc-than">
       <div class="vc-ds" id="vc-ds"><div class="vc-dong"><span contenteditable>Giới thiệu bạn mới đăng ký thành công</span><b contenteditable>8%</b></div></div>
-      <div class="vc-meta"><div><small>HẠN DÙNG</small><b id="vc-han" contenteditable>24/06/2027</b></div><div><small>MÃ PHIẾU</small><b id="vc-ma" contenteditable>GY-UD-0001</b></div></div>
+      <div class="vc-meta"><div><small>HẠN DÙNG</small><b id="vc-han" contenteditable>Khoá học tiếp theo</b></div><div><small>MÃ PHIẾU</small><b id="vc-ma" contenteditable>GY-51207</b></div></div>
     </div>
     <i class="vc-lo t"></i><i class="vc-lo d"></i>
   </div>
@@ -432,6 +436,7 @@
     if (d.han != null) document.getElementById('vc-han').textContent = d.han || '—';
     if (d.ma != null) document.getElementById('vc-ma').textContent = d.ma;
     if (d.cach) document.getElementById('vc-cach').textContent = d.cach;
+    if (d.kieu) { var sh = document.querySelector('.sheet'); sh.classList.remove('kem', 'xam', 'dao'); sh.classList.add(d.kieu); }
   };
 })();
 </script>

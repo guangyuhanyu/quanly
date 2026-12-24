@@ -26,6 +26,8 @@ async function vcTai() {
   if (error) { VC.co = !/voucher|relation|schema cache/i.test(error.message || ''); VC.ds = []; VC.all = []; return null; }
   VC.co = true; VC.all = data || []; VC.ds = VC_BAT ? VC.all : VC.all.filter(v => !v.bai); return VC.ds;
 }
+/* mã phiếu ưu đãi: số lớn, không bắt đầu từ 001 */
+const maPhieuUD = id => 'GY-' + (51200 + Number(id || 0) * 7);
 /* ưu đãi còn dùng được của 1 học viên (mọi loại) + tổng % (trần 15%) */
 const udCon = hvId => (VC.all || []).filter(v => v.hoc_vien_id === hvId && !v.da_dung && !(v.het_han && v.het_han < homNay()));
 const udTong = hvId => Math.min(15, udCon(hvId).reduce((s, v) => s + Number(v.phan_tram || 0), 0));

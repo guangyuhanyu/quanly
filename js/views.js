@@ -494,6 +494,7 @@ function vChiTietLop(id) {
     <button class="nut chinh" data-act="them-buoi" data-lop="${L.id}" data-dat="da_day">＋ Ghi buổi</button>
     ${k ? `<button class="nut" data-act="thanh-toan" data-lop="${L.id}" data-khoa="${k.id}">₫ Ghi thu</button>` : ''}
     <button class="nut" data-act="xuat-png" data-lop="${L.id}" data-mau="02">🖼 Xuất PNG</button>
+    <button class="nut" data-act="them-vc-lop" data-lop="${L.id}">🎟 Thêm voucher</button>
     <button class="nut" data-act="tm-lop-mo" data-lop="${L.id}">💬 Gửi tin</button>
     ${typeof nutTongHop === 'function' ? nutTongHop(L, k) : ''}
     ${typeof laLopQ === 'function' && laLopQ(L) ? `<button class="nut" data-act="tom-tat" data-lop="${L.id}">🖼 Tóm tắt bài</button>` : ''}
