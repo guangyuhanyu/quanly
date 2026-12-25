@@ -58,6 +58,16 @@
   .post{width:1080px;height:1350px;position:relative;overflow:hidden;transform-origin:top left;background:var(--bg,#425961);color:#fff;
     box-shadow:0 30px 60px -20px rgba(0,0,0,.6)}
   .post.tet{--bg:#7F2015}
+
+  .post.kem{--bg:#F9F3E3;color:var(--naudo)}
+  .post.kem .mount path{fill:#425961}
+  .post.kem .logo .t1{border-bottom-color:var(--vtram)}
+  .post.kem .logo .t2{color:var(--phu);opacity:1}
+  .post.kem .zh{color:#8E2C22}
+  .post.kem .div{stroke:#8E2C22}
+  .post.kem .card{background:#FFFDF7;border:1.5px solid var(--vnhat)}
+  .post.kem .sig .n{color:#8E2C22}
+  .post.kem .sig .c{color:var(--phu)}
   .mount{position:absolute;left:0;bottom:0;width:1080px;height:300px;opacity:.5}
   .crane{position:absolute;right:40px;top:128px;width:290px}
   .cloud{position:absolute;top:78px;right:64px;width:200px}
@@ -228,7 +238,7 @@
     var v = 34; while (tran() && v > 26) { v -= 2; [].forEach.call(vs, function (e) { e.style.fontSize = v + 'px'; }); [].forEach.call(ks, function (e) { e.style.fontSize = Math.round(v * .74) + 'px'; }); }
   }
   /* màu nền ảnh thông báo (chỉ đổi màu, giữ nguyên mẫu); '' = theo loại */
-  window.datNen = function (c) { var po = document.getElementById('post'); if (!po) return; if (c) po.style.setProperty('--bg', c); else po.style.removeProperty('--bg'); };
+  window.datNen = function (c) { var po = document.getElementById('post'); if (!po) return; var k = c === 'kem'; po.classList.toggle('kem', k); var cl = po.querySelector('.cloud'); if (cl) cl.src = k ? 'anh/yun08-do.png' : 'anh/yun08-vang.png'; if (c && !k) po.style.setProperty('--bg', c); else po.style.removeProperty('--bg'); };
   window.dien = function (d) {
     d = d || {}; var k = d.k || {};
     if (d.loai) { var s = document.getElementById('loai'); if (s) { s.value = d.loai; if (typeof dat === 'function' && (typeof MAU === 'undefined' || MAU[d.loai])) dat(d.loai); } }

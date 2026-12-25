@@ -494,7 +494,7 @@ function moXuatPNG(lopId, mau, them) {
         ${typeof VC_PNG !== 'undefined' && VC_PNG ? `<div data-chi="01 02 03" class="xp-vc">${typeof oVoucher === 'function' ? oVoucher(hv, null, vcGiamCu(k0) || { pt: '' }) : ''}
           <label class="hop-chon-dong" data-chi="01 03"><input type="checkbox" data-xp-ap> Lưu học phí sau giảm vào khoá này (khi tải/chép ảnh)</label></div>` : ''}
         <label data-chi="04">Loại thông báo<select data-xp-in="loai" data-chuoi><option value="le">Nghỉ lễ</option><option value="tet">Nghỉ Tết</option><option value="doi">Đổi lịch học</option><option value="kt">Lịch kiểm tra</option><option value="tk">Tổng kết khóa học</option></select></label>
-        <label data-chi="04">Màu nền<select data-xp-in="nen" data-chuoi>${[['', 'Theo loại (mặc định)'],['#425961', 'Xám xanh'],['#7F2015', 'Đỏ son'],['#2B3F5C', 'Lam chàm'],['#2E5B4F', 'Ngọc bích'],['#5B3D2A', 'Nâu trà'],['#4A3956', 'Tím mực'],['#4D5636', 'Xanh rêu'],['#2A2E30', 'Mực đen']].map(([v, t]) => `<option value="${v}" ${(st.nen || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label data-chi="04">Màu nền<select data-xp-in="nen" data-chuoi>${[['', 'Theo loại (mặc định)'],['#425961', 'Xám xanh'],['#7F2015', 'Đỏ son'],['#2B3F5C', 'Lam chàm'],['#2E5B4F', 'Ngọc bích'],['#5B3D2A', 'Nâu trà'],['#4A3956', 'Tím mực'],['#4D5636', 'Xanh rêu'],['#2A2E30', 'Mực đen'],['kem', 'Kem sáng']].map(([v, t]) => `<option value="${v}" ${(st.nen || '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
         <label data-chi="10">Kiểu phiếu<select data-xp-in="vcKieu" data-chuoi>${[['kem', 'Kem cổ phong'], ['xam', 'Xám xanh'], ['dao', 'Hồng đào']].map(([v, t]) => `<option value="${v}" ${st.vcKieu === v ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
         <label data-chi="05 09 10">Học viên<select data-xp-in="hv">${hv.length ? hv.map(h => `<option value="${h.id}" ${h.id === Number(st.hv) ? 'selected' : ''}>${esc(h.ho_ten || h.ten_goi)}</option>`).join('') : '<option value="">Lớp chưa có học viên</option>'}</select></label>
         <p class="mo nho">Bấm thẳng vào chữ trong ảnh xem trước để sửa hoặc thêm trước khi tải (ví dụ tên tiếng Trung, lời nhắn).</p>
@@ -529,7 +529,7 @@ function moXuatPNG(lopId, mau, them) {
         { const o = $('#xp-hp-goiy', n), kk = khoaTheoId(st.khoa), coTT = (S.thanh_toan || []).some(x => x.khoa_id === kk.id), sn = typeof soNguoiLop === 'function' ? soNguoiLop(L) : 1;
           const g = kk && !kk.giam && !coTT && typeof goiYHocPhi === 'function' ? goiYHocPhi(L.bang_gia_id, kk.thoi_luong_phut || 90, kk.so_buoi || 0, sn) : 0;
           o.innerHTML = g && g !== Number(kk.hoc_phi) ? `<p class="canh-bao" style="margin:0 0 8px">Khoá ${kk.ma} đang lưu học phí <b>${tien(kk.hoc_phi)}</b>, theo bảng giá ${sn > 1 ? `lớp ${sn} bạn` : 'kèm 1-1'} (${kk.so_buoi} buổi × ${kk.thoi_luong_phut || 90} phút) là <b>${tien(g)}</b>.<br><button class="nut nho chinh" data-xp="cap-hp" data-g="${g}" style="margin-top:6px">Cập nhật thành ${tien(g)}</button></p>` : ''; }
-        const src = `templates/m${st.mau}${st.lang === 'zh' && !['07', '08', '09', '10'].includes(st.mau) ? 'z' : ''}.html?v=10.86`;
+        const src = `templates/m${st.mau}${st.lang === 'zh' && !['07', '08', '09', '10'].includes(st.mau) ? 'z' : ''}.html?v=10.94`;
         const dien = () => {
           const w = khung.contentWindow; if (!w || !w.dien) return setTimeout(dien, 60);
           const k = khoaTheoId(st.khoa);
