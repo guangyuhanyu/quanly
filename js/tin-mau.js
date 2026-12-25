@@ -281,13 +281,13 @@ function vPngMau(lops, L) {
   const mo = { '01': 'Gửi khi lớp mới khai giảng', '02': 'Báo buổi đã học, học phí', '03': 'Xác nhận đã nhận học phí', '04': 'Thông báo nghỉ, đổi lịch…', '05': 'Chứng nhận hoàn thành khoá', '06': 'Bảng học phí kèm 1-1', '07': 'Hướng dẫn cho học viên mới', '08': 'Bảng học phí lớp nhóm', '09': 'Thiệp sinh nhật học viên', '10': 'Phiếu ưu đãi / voucher' };
   return `<section class="the-giay">
     <div class="tm-cd"><label>Lớp<select data-act-change="tm-lop"><option value="">— Chọn lớp để web tự điền dữ liệu —</option>${lops.map(l => `<option value="${l.id}" ${L && l.id === L.id ? 'selected' : ''}>${esc(l.ten)}</option>`).join('')}</select></label></div>
-    <div class="png-luoi">${(typeof MAU_PNG !== 'undefined' ? MAU_PNG : []).map(m => `<button class="png-the" data-act="png-mau" data-mau="${m.id}"><i>${m.id}</i><b>${esc(m.ten)}</b><small>${mo[m.id] || ''}</small></button>`).join('')}
+    <div class="png-luoi">${(typeof MAU_PNG !== 'undefined' ? MAU_PNG : []).map(m => `<button class="png-the co-anh" data-act="png-mau" data-mau="${m.id}"><span class="png-anh"><img src="templates/anh/xem/m${m.id}.jpg" alt="" loading="lazy"></span><i>${m.id}</i><b>${esc(m.ten)}</b><small>${mo[m.id] || ''}</small></button>`).join('')}
       <button class="png-the rieng" data-act="anh-rieng"><i>＋</i><b>Ảnh mẫu của Thầy</b><small>Thầy tự thêm, chép, tải</small></button></div>
-    <p class="mo nho" style="margin-top:10px">Bấm một mẫu để mở trình xuất PNG: chữ trên ảnh bấm vào sửa trực tiếp được, xong bấm tải ảnh.</p></section>`;
+    <p class="mo nho" style="margin-top:10px">Bấm vào mẫu Thầy cần, rồi chọn lớp để web tự điền, hoặc tự nhập thông tin. Chữ trên ảnh bấm vào là sửa được.</p></section>`;
 }
 const HD_TM = {
   'tm-tab': el => { TM.tab = el.dataset.tab; ve(); },
-  'png-mau': el => { if (!TM.lop) { toast('Thầy chọn lớp trước nhé', 'canh'); const s = document.querySelector('[data-act-change=tm-lop]'); if (s) s.focus(); return; } moXuatPNG(TM.lop, el.dataset.mau); },
+  'png-mau': el => moChonMau(el.dataset.mau),
   'tm-lop-mo': el => { TM.lop = Number(el.dataset.lop); TM.hv = null; location.hash = '#/tin-mau'; },
   'tm-mo': el => moTin(el.dataset.id, Number(el.dataset.lop) || null, Number(el.dataset.hv) || null, el.dataset.key),
   'tm-bo': async el => { await danhDauGui(el.dataset.key); ve(); },
@@ -301,3 +301,68 @@ const HD_TM_DOI = {
   'tm-xh': async el => { const L = lopTheoId(TM.lop); if (!L) return; const all = { ...(caiDat('xung_ho', {}) || {}) }; all[L.id] = { ...xhLop(L), [el.dataset.k]: el.value }; await luuCaiDat('xung_ho', all); toast('Đã lưu xưng hô cho lớp ✓'); ve(); },
 };
 if (typeof ICON !== 'undefined' && !ICON['tin-mau']) ICON['tin-mau'] = ICON['den-long'] || ICON['cong-viec'] || '';
+
+/* chọn mẫu PNG: xem ảnh mẫu → điền theo lớp hoặc tự nhập */
+function moChonMau(mau) {
+  const m = MAU_PNG.find(x => x.id === mau); if (!m) return;
+  const lops = (S.lop || []).filter(l => typeof lopDangHoc !== 'function' || lopDangHoc(l)).sort((a, b) => String(a.ten).localeCompare(String(b.ten), 'vi'));
+  const ds = lops.length ? lops : (S.lop || []);
+  const { nen, dong } = moHop({
+    tieuDe: `Mẫu ${m.id} · ${esc(m.ten)}`,
+    noiDung: `<div class="chon-mau">
+      <img class="chon-mau-anh" src="templates/anh/xem/m${m.id}.jpg" alt="">
+      <div class="chon-mau-ben">
+        <label>Điền theo lớp<select data-cm-lop><option value="">— Chọn lớp —</option>${ds.map(l => `<option value="${l.id}" ${TM.lop === l.id ? 'selected' : ''}>${esc(l.ten)}</option>`).join('')}</select></label>
+        <button class="nut chinh" data-cm="lop" style="width:100%">Mở với lớp này</button>
+        <p class="mo nho" style="text-align:center;margin:12px 0">hoặc</p>
+        <button class="nut" data-cm="tu" style="width:100%">✍ Tự nhập thông tin</button>
+        <p class="mo nho" style="margin-top:8px">Tự nhập: mở mẫu trống (không theo lớp nào), bấm vào chữ trên ảnh để gõ, xong tải hoặc chép ảnh.</p>
+      </div></div>`
+  });
+  nen.addEventListener('click', e => {
+    const b = e.target.closest('[data-cm]'); if (!b) return;
+    if (b.dataset.cm === 'lop') {
+      const id = Number($('[data-cm-lop]', nen).value);
+      if (!id) { toast('Thầy chọn lớp trước nhé', 'canh'); $('[data-cm-lop]', nen).focus(); return; }
+      TM.lop = id; dong(); moXuatPNG(id, mau);
+    } else { dong(); moTuNhap(mau); }
+  });
+}
+/* xuất PNG tự nhập: mở mẫu trống, sửa thẳng trên ảnh */
+function moTuNhap(mau) {
+  const m = MAU_PNG.find(x => x.id === mau); if (!m) return;
+  const coZh = !['07', '08', '09', '10'].includes(mau);
+  const st = { lang: 'vi', loai: 'le', nen: '', kho: '' };
+  const MAU_NEN = [['', 'Theo loại (mặc định)'], ['#425961', 'Xám xanh'], ['#7F2015', 'Đỏ son'], ['#2B3F5C', 'Lam chàm'], ['#2E5B4F', 'Ngọc bích'], ['#5B3D2A', 'Nâu trà'], ['#4A3956', 'Tím mực'], ['#4D5636', 'Xanh rêu'], ['#2A2E30', 'Mực đen'], ['kem', 'Kem sáng']];
+  const { nen } = moHop({
+    tieuDe: `Tự nhập – Mẫu ${m.id} · ${esc(m.ten)}`, rong: true,
+    noiDung: `<div class="xuat-png">
+      <aside class="xp-ben">
+        ${coZh ? '<div class="phan-doan rong"><button data-tn="lang" data-v="vi" class="on">Tiếng Việt</button><button data-tn="lang" data-v="zh">中文 + tiếng Việt</button></div>' : ''}
+        ${mau === '04' ? `<label>Loại thông báo<select data-tn-in="loai"><option value="le">Nghỉ lễ</option><option value="tet">Nghỉ Tết</option><option value="doi">Đổi lịch học</option><option value="kt">Lịch kiểm tra</option></select></label>
+        <label>Khổ ảnh<select data-tn-in="kho"><option value="">Bài đăng 4:5</option><option value="story">Story 9:16 (Zalo, Facebook)</option></select></label>
+        <label>Màu nền<select data-tn-in="nen">${MAU_NEN.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></label>` : ''}
+        <p class="mo nho">Bấm thẳng vào chữ trên ảnh để gõ thông tin. Ô nào bỏ trống sẽ không in ra.</p>
+        <div class="nhom-nut" style="flex-direction:column;align-items:stretch"><button class="nut chinh" data-tn="tai">⬇ Tải ảnh PNG</button><button class="nut" data-tn="chep">⧉ Chép ảnh (dán vào Zalo)</button></div>
+        <p class="mo nho" id="tn-tt"></p>
+      </aside>
+      <div class="xp-xem"><iframe id="tn-khung" class="tn-khung" title="Xem trước"></iframe></div></div>`
+  });
+  const khung = $('#tn-khung', nen);
+  const dinhCo = () => { try { const w = khung.contentWindow, vo = khung.parentElement, rong = (w.GY_RONG || 800) + 32; khung.style.width = rong + 'px'; const cao = w.document.documentElement.scrollHeight; khung.style.height = cao + 'px'; const ti = Math.min(1, (vo.clientWidth - 32) / rong); khung.style.transformOrigin = 'top left'; khung.style.transform = `scale(${ti})`; khung.style.marginBottom = `${-(1 - ti) * cao}px`; khung.style.marginRight = `${-(1 - ti) * rong}px`; } catch (e) { } };
+  const apDung = () => { const w = khung.contentWindow; if (!w) return; if (mau === '04') { if (typeof w.dat === 'function') try { w.dat(st.loai); } catch (e) { } if (w.datNen) w.datNen(st.nen); if (w.datKho) w.datKho(st.kho); } setTimeout(dinhCo, 250); };
+  const nap = () => { khung.onload = () => { apDung(); setTimeout(dinhCo, 800); }; khung.src = `templates/m${mau}${st.lang === 'zh' && coZh ? 'z' : ''}.html?v=10.96`; };
+  nap();
+  nen.addEventListener('change', e => { const i = e.target.closest('[data-tn-in]'); if (!i) return; st[i.dataset.tnIn] = i.value; apDung(); });
+  nen.addEventListener('click', async e => {
+    const b = e.target.closest('[data-tn]'); if (!b) return; const a = b.dataset.tn;
+    if (a === 'lang') { st.lang = b.dataset.v; $$('[data-tn=lang]', nen).forEach(x => x.classList.toggle('on', x === b)); nap(); return; }
+    const tt = $('#tn-tt', nen); b.disabled = true; tt.textContent = 'Đang tạo ảnh…';
+    try {
+      const ten = `${m.file}${mau === '04' ? '-' + st.loai : ''}${st.kho === 'story' ? '-story' : ''}${st.lang === 'zh' && coZh ? '-zh' : ''}.png`;
+      if (a === 'tai') { const blob = await khung.contentWindow.chupAnh(); taiFile(blob, ten, 'image/png'); tt.textContent = 'Đã tải ảnh ✓'; }
+      else { const hua = khung.contentWindow.chupAnh().then(x => new Blob([x], { type: 'image/png' })); await navigator.clipboard.write([new ClipboardItem({ 'image/png': hua })]); tt.textContent = 'Đã chép ảnh – mở Zalo và dán ✓'; }
+    } catch (er) { tt.textContent = 'Chưa tạo được ảnh, Thầy thử lại nhé'; console.error(er); }
+    b.disabled = false;
+  });
+}

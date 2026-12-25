@@ -2267,3 +2267,11 @@ body.sv-mo { overflow: hidden; }
 #nav-duoi button { position: relative; }
 #nav-duoi .so-moi { top: 2px; left: 50%; margin-left: 4px; }
 .bn-bao-goi { background: #FBF6EA; border: 1px dashed var(--vang-tram, #AEA56B); border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.png-the.co-anh{padding:8px 8px 12px}
+.png-anh{display:block;width:100%;aspect-ratio:4/5;border-radius:8px;overflow:hidden;background:#EBE6D0;margin-bottom:6px}
+.png-anh img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.chon-mau{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.chon-mau-anh{width:min(260px,100%);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.15)}
+.chon-mau-ben{flex:1;min-width:220px;display:flex;flex-direction:column;gap:8px}
+.xp-xem iframe.tn-khung { max-width: none !important; min-height: 0; transform-origin: 0 0; flex: none; }
