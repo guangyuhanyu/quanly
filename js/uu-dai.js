@@ -12,7 +12,7 @@ const UD_MAC = () => ({
   ds: [
     { id: 'hoc_lai', loai: 'hoc_lai', icon: '🔁', ten: 'Học lại', pt: 5, han: 'khoa', tu: '', den: '', bat: true,
       mo_ta: 'Tạm dừng hoặc học hết khoá, sau đó đăng ký học lại được giảm {pt}% học phí khoá đầu tiên học lại.' },
-    { id: 'sinh_nhat', loai: 'sinh_nhat', icon: '🎂', ten: 'Sinh nhật', pt: 5, han: 'thang', han_thang: 3, tu: '', den: '', bat: true,
+    { id: 'sinh_nhat', loai: 'sinh_nhat', icon: '🎂', ten: 'Sinh nhật', pt: 5, han: 'thang', han_thang: 3, tu: '2027-01-01', den: '', bat: true,
       mo_ta: 'Giảm {pt}% học phí khoá tiếp theo, dùng trong {thang} tháng từ ngày sinh nhật. Nhớ điền ngày sinh ở mục Hồ sơ để nhận thiệp nhé.' },
     { id: 'gioi_thieu', loai: 'gioi_thieu', icon: '🤝', ten: 'Giới thiệu bạn bè', pt: 5, han: 'khoa', tu: '2027-01-01', den: '', bat: true,
       mo_ta: 'Bạn được giới thiệu đăng ký học thành công thì cả hai đều được giảm {pt}% học phí: anh/chị/bạn giảm khoá tiếp theo, bạn mới giảm khoá đầu tiên. Ưu đãi không giới hạn ngày. Nhớ dặn bạn báo tên người giới thiệu khi đăng ký nhé.' },
