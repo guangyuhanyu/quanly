@@ -485,6 +485,7 @@ function moXuatPNG(lopId, mau, them) {
         <div data-chi="01 02 03" id="xp-hp-goiy"></div>
         ${hv.length > 1 ? `<div data-chi="01 03"><label>Báo học phí<select data-xp-in="hpKieu" data-chuoi><option value="chung">Chung cả lớp (${hv.length} bạn)</option><option value="rieng">Riêng từng bạn</option></select></label>
           <label data-hp-rieng>Phiếu của bạn<select data-xp-in="hpHv">${hv.map(h => `<option value="${h.id}">${esc(h.ho_ten || h.ten_goi)}</option>`).join('')}</select></label></div>` : ''}
+        <label class="hop-chon-dong" data-chi="01 02"><input type="checkbox" data-xp-in="ckQR" checked> Mã QR chuyển khoản điền sẵn số tiền</label>
         <div data-chi="02">
           <label class="hop-chon-dong"><input type="checkbox" data-xp-in="khoaSau" ${st.khoaSau ? 'checked' : ''}> Báo học phí khoá tiếp theo</label>
           <div class="luoi-form" data-khoa-sau>${t0.theoGio ? `<label>Số giờ<input data-xp-in="gioSau" inputmode="decimal" value="${gioO(st.soBuoiSau * t0.tl)}"></label>` : `<label>Số buổi<input type="number" data-xp-in="soBuoiSau" value="${st.soBuoiSau}"></label>`}<label>Học phí<input data-so data-xp-in="hpSau" value="${st.hpSau}"></label></div>
@@ -551,6 +552,7 @@ function moXuatPNG(lopId, mau, them) {
           if (st.mau === '04' && w.datNen) w.datNen(st.nen || ''); if (st.mau === '04' && w.datKho) w.datKho(st.kho || '');
           if (w.dienVc) w.dienVc(['01', '02', '03'].includes(st.mau) ? vc : null);
           if (typeof ndPng === 'function') ndPng(w);
+          if (['01', '02'].includes(st.mau)) datQRck(w, soTienCK(L, k, st, vc), noiDungCK(L, k), st.lang === 'zh');
           setTimeout(() => dinhCo(w), 250);
         };
         if (!khung.src.endsWith(src)) { khung.onload = dien; khung.src = src; } else dien();
@@ -811,4 +813,42 @@ function moDatMatKhau() {
       if (f.mk1 !== f.mk2) { toast('Hai lần nhập chưa giống nhau', 'canh'); return false; }
       try { await DBX.doiMatKhau(f.mk1); toast('Đã đổi mật khẩu ✓'); } catch (e) { toast('Chưa đổi được: ' + e.message, 'loi'); return false; }
     } }] });
+}
+
+/* ===== QR chuyển khoản VietQR: điền sẵn số tiền + nội dung (chuẩn NAPAS, app ngân hàng nào cũng quét được) ===== */
+const BIN_NH = { vietinbank: '970415', ctg: '970415', vietcombank: '970436', vcb: '970436', bidv: '970418', agribank: '970405', techcombank: '970407', tcb: '970407', mb: '970422', mbbank: '970422', acb: '970416', vpbank: '970432', tpbank: '970423', sacombank: '970403', vib: '970441', hdbank: '970437', ocb: '970448', shb: '970443', msb: '970426', seabank: '970440', eximbank: '970431', namabank: '970428', lpbank: '970449', bacabank: '970409', vietabank: '970427', pvcombank: '970412', abbank: '970425', kienlongbank: '970452', cake: '546034', timo: '963388' };
+const boDau = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+function vietQR(so, nd) {
+  const l = typeof lhCfg === 'function' ? lhCfg() : { ngan_hang: 'VietinBank', stk: '109870763995' };
+  const bin = BIN_NH[boDau(l.ngan_hang).toLowerCase().replace(/[^a-z]/g, '')], stk = String(l.stk || '').replace(/\D/g, '');
+  if (!bin || !stk) return '';
+  const T = (id, v) => id + String(v.length).padStart(2, '0') + v;
+  const info = boDau(nd).replace(/[^A-Za-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().toUpperCase().slice(0, 25);
+  let p = T('00', '01') + T('01', '12') + T('38', T('00', 'A000000727') + T('01', T('00', bin) + T('01', stk)) + T('02', 'QRIBFTTA'))
+    + T('53', '704') + T('54', String(Math.round(so))) + T('58', 'VN') + (info ? T('62', T('08', info)) : '') + '6304';
+  let c = 0xFFFF; for (const ch of p) { c ^= ch.charCodeAt(0) << 8; for (let i = 0; i < 8; i++) c = c & 0x8000 ? ((c << 1) ^ 0x1021) & 0xFFFF : (c << 1) & 0xFFFF; }
+  return p + c.toString(16).toUpperCase().padStart(4, '0');
+}
+function soTienCK(L, k, st, vc) {
+  if (!k || st.ckQR === false) return 0;
+  const t = tk(k), sn = hvCuaLop(L.id).length || 1;
+  let so;
+  if (st.mau === '02') so = Math.max(0, t.conNo) + (st.khoaSau ? (vc ? vc.so : Number(st.hpSau) || 0) : 0);
+  else so = vc ? Math.max(0, vc.so - t.daDong) : Math.max(0, t.conNo);
+  if (sn > 1 && st.hpKieu === 'rieng') so = Math.round(so / sn / 1000) * 1000;
+  return so;
+}
+const noiDungCK = (L, k) => `${boDau(typeof tenLopIn === 'function' ? tenLopIn(L) : L.ten)} ${k ? k.ma : ''}`;
+function datQRck(w, so, nd, zh) {
+  try {
+    const d = w.document, img = [...d.querySelectorAll('img.qimg')].find(i => /chuyển khoản/i.test(i.alt || '')); if (!img) return;
+    const cap = img.parentElement.querySelector('.qcap');
+    if (cap && cap.dataset.goc == null) cap.dataset.goc = cap.textContent;
+    if (img.dataset.goc == null) img.dataset.goc = img.getAttribute('src');
+    const pl = so > 0 && w.qrcode ? vietQR(so, nd) : '';
+    if (!pl) { img.src = img.dataset.goc; if (cap) cap.textContent = cap.dataset.goc; return; }
+    const qr = w.qrcode(0, 'M'); qr.addData(pl); qr.make();
+    img.src = qr.createDataURL(8, 2);
+    if (cap) cap.textContent = `${cap.dataset.goc} · ${zh ? tienZh(so) : tien(so)}`;
+  } catch (e) { console.warn('QR chuyển khoản', e); }
 }

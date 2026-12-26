@@ -2275,3 +2275,5 @@ body.sv-mo { overflow: hidden; }
 .chon-mau-anh{width:min(260px,100%);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,.15)}
 .chon-mau-ben{flex:1;min-width:220px;display:flex;flex-direction:column;gap:8px}
 .xp-xem iframe.tn-khung { max-width: none !important; min-height: 0; transform-origin: 0 0; flex: none; }
+
+.ht-o[hidden]{display:none!important}
