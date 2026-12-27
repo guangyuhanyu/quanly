@@ -2277,3 +2277,5 @@ body.sv-mo { overflow: hidden; }
 .xp-xem iframe.tn-khung { max-width: none !important; min-height: 0; transform-origin: 0 0; flex: none; }
 
 .ht-o[hidden]{display:none!important}
+
+.st-sua-duoc{cursor:pointer}.st-sua-duoc:hover{border-color:var(--vtram,#AEA56B)!important}.st-sua-duoc small i{font-style:normal;opacity:.6;margin-left:4px}

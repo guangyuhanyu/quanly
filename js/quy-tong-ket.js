@@ -42,7 +42,7 @@ function vQuy() {
     <div><small>Tổng trong các quỹ</small><b>${tienGon(tong)}</b><span>${dich ? `/ ${tienGon(dich)}` : ''}</span></div>
     <div><small>Đã góp tháng ${Number(thang.slice(5))}</small><b>${tienGon(gopThang)}</b><span>&nbsp;</span></div>
     <div><small>Từ thói quen tiết kiệm</small><b>${tienGon(ng.tq)}</b><span>chưa chia vào quỹ</span></div>
-    <div><small>Từ nhịn mua đồ</small><b>${tienGon(ng.nhin)}</b><span>chưa chia vào quỹ</span></div>
+    <div class="st-sua-duoc" data-act="nhin-sua" title="Sửa số tiền đã nhịn"><small>Từ nhịn mua đồ <i>✎</i></small><b>${tienGon(ng.nhin)}</b><span>chưa chia vào quỹ</span></div>
   </div>
   ${ng.tq || ng.nhin ? `<p class="st-meo">💡 Thầy còn <b>${tien(ng.tq + ng.nhin)}</b> tiết kiệm được nhưng chưa chia vào quỹ nào. Bấm <b>+ Góp</b> ở một quỹ và chọn nguồn "Thói quen tiết kiệm" hoặc "Tiền nhịn mua đồ".</p>` : ''}
   ${ds.length ? `<div class="qy-luoi">${ds.map(q => theQuy(q)).join('')}</div>`
@@ -114,6 +114,7 @@ function moGop(id, rut) {
 const HD_QY = {
   'qy-moi': () => moQuy(null),
   'qy-sua': el => moQuy(el.dataset.id),
+  'nhin-sua': () => moSuaNhin(),
   'qy-gop': el => moGop(el.dataset.id, false),
   'qy-rut': el => moGop(el.dataset.id, true),
   'qy-xem': el => { QY.mo = el.dataset.id || null; ve(); },
@@ -275,4 +276,32 @@ function nhacSaoLuu() {
   return `<section class="the-giay tk-nhac"><div class="dau-muc"><h2 class="co-icon">${ICON.notes}Sao lưu dữ liệu</h2></div>
     <p class="mo">${lan ? `Đã ${ngay} ngày Thầy chưa tải bản sao lưu.` : 'Thầy chưa tải bản sao lưu nào.'} Một chạm là xong, file .json nên cất vào Google Drive.</p>
     <button class="nut chinh" data-act="sao-luu">⤓ Tải bản sao lưu</button></section>`;
+}
+
+/* sửa tiền đã nhịn mua đồ (tổng, số món, từng món đã ghi) */
+function moSuaNhin() {
+  const nh = caiDat('style_nhin', { tong: 0, so: 0 }) || { tong: 0, so: 0 };
+  const ds = nh.ds || [];
+  const daChia = dsQuy().reduce((s, q) => s + (q.ghi || []).filter(g => g.nguon === 'nhin').reduce((a, g) => a + Number(g.so_tien), 0), 0);
+  moHop({
+    tieuDe: 'Tiền nhịn mua đồ',
+    noiDung: `<div class="form luoi-form">
+      <label>Tổng đã nhịn (đ)<input data-so name="tong" value="${NF.format(nh.tong || 0)}"></label>
+      <label>Số món không mua<input type="number" name="so" min="0" value="${nh.so || 0}"></label>
+      <p class="mo nho ca-dong">Đã chia vào quỹ: <b>${tien(daChia)}</b>. Tổng không nên nhỏ hơn số này.</p>
+      ${ds.length ? `<div class="ca-dong"><small class="mo">Các món đã ghi</small>${ds.slice().reverse().map(x => `<div class="ct-dong"><span><b>${esc(x.ten || 'Món')}</b><small>${ngayVN(x.ngay)}</small></span><b>${tien(x.gia || 0)}</b><button type="button" class="nut-x" data-nhin-xoa="${x.id}" title="Xoá món này">×</button></div>`).join('')}</div>` : ''}
+    </div>`,
+    khiMo: n => { ganOTien(n); n.querySelectorAll('[data-nhin-xoa]').forEach(b => b.onclick = () => {
+      const x = ds.find(m => m.id === b.dataset.nhinXoa); if (!x) return;
+      const t = n.querySelector('[name=tong]'), c = n.querySelector('[name=so]');
+      t.value = NF.format(Math.max(0, (Number(String(t.value).replace(/\D/g, '')) || 0) - (Number(x.gia) || 0))); c.value = Math.max(0, (Number(c.value) || 0) - 1);
+      x._xoa = true; b.closest('.ct-dong').remove();
+    }); },
+    nut: [{ chu: 'Huỷ', bam: () => { ds.forEach(x => delete x._xoa); } }, { chu: 'Lưu', kieu: 'chinh', bam: async n => {
+      const f = docForm(n), tong = Number(f.tong); if (!Number.isFinite(tong) || tong < 0) { toast('Số tiền chưa đúng', 'loi'); return false; }
+      if (tong < daChia && !(await hoi(`Tổng ${tien(tong)} nhỏ hơn số đã chia vào quỹ (${tien(daChia)}). Vẫn lưu?`, 'Vẫn lưu'))) return false;
+      await luuCaiDat('style_nhin', { ...nh, tong, so: Math.max(0, Number(f.so) || 0), ds: ds.filter(x => !x._xoa) });
+      toast('Đã lưu ✓'); ve();
+    } }],
+  });
 }

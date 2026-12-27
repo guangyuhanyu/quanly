@@ -345,7 +345,7 @@ function stTuDo() {
   return `<div class="st-tk">
       <div><small>Trong tủ</small><b>${ds.length}</b><span>món</span></div>
       <div><small>Không mua đồ mới</small><b>${tk.ngayKhongMua == null ? '—' : tk.ngayKhongMua}</b><span>ngày</span></div>
-      <div><small>Đã nhịn được</small><b>${tienGon(tk.nhin.tong)}</b><span>${tk.nhin.so} món không mua</span></div>
+      <div class="st-sua-duoc" data-act="nhin-sua" title="Sửa số tiền đã nhịn"><small>Đã nhịn được <i>✎</i></small><b>${tienGon(tk.nhin.tong)}</b><span>${tk.nhin.so} món không mua</span></div>
       <div><small>Lâu chưa mặc</small><b>${tk.lauChuaMac.length}</b><span>món > 45 ngày</span></div>
     </div>
     ${tk.lauChuaMac.length ? `<p class="st-meo">👀 Mặc lại trước khi mua mới: ${tk.lauChuaMac.slice(0, 4).map(o => `<b>${esc(o.x.ten)}</b>${o.ngay === 999 ? ' (chưa mặc lần nào)' : ` (${o.ngay} ngày)`}`).join(' · ')}</p>` : ''}
@@ -447,7 +447,7 @@ function stMua() {
   const hs = hoSoST(), tk = tkTuDo();
   return `<div class="st-tk">
       <div><small>Không mua đồ mới</small><b>${tk.ngayKhongMua == null ? '—' : tk.ngayKhongMua}</b><span>ngày</span></div>
-      <div><small>Đã nhịn được</small><b>${tienGon(tk.nhin.tong)}</b><span>${tk.nhin.so} món</span></div>
+      <div class="st-sua-duoc" data-act="nhin-sua" title="Sửa số tiền đã nhịn"><small>Đã nhịn được <i>✎</i></small><b>${tienGon(tk.nhin.tong)}</b><span>${tk.nhin.so} món</span></div>
       <div><small>Ngân sách tháng</small><b>${tienGon(hs.ngan_sach_thang)}</b><span>quần áo + làm đẹp</span></div>
       <div><small>Tối đa / món</small><b>${tienGon(hs.ngan_sach)}</b><span>&nbsp;</span></div>
     </div>
@@ -690,7 +690,7 @@ const HD_ST = {
     const id = el.dataset.id, laMP = id.startsWith('mp'), x = (laMP ? myPham() : tuDo()).find(m => m.id === id); if (!x) return;
     if (!(await hoi(`Bỏ "${esc(x.ten)}" khỏi danh sách muốn mua?${x.gia ? ` Thầy vừa giữ lại ${tien(x.gia)} 🌿` : ''}`, 'Bỏ, không mua'))) return;
     if (laMP) await luuMyPham(myPham().filter(m => m.id !== id)); else await luuTuDo(tuDo().filter(m => m.id !== id));
-    const nh = caiDat('style_nhin', { tong: 0, so: 0 }) || { tong: 0, so: 0 }; await luuCaiDat('style_nhin', { tong: (nh.tong || 0) + (Number(x.gia) || 0), so: (nh.so || 0) + 1 });
+    const nh = caiDat('style_nhin', { tong: 0, so: 0 }) || { tong: 0, so: 0 }; await luuCaiDat('style_nhin', { ...nh, tong: (nh.tong || 0) + (Number(x.gia) || 0), so: (nh.so || 0) + 1, ds: [...(nh.ds || []), { id: 'n' + Date.now(), ngay: homNay(), ten: x.ten || '', gia: Number(x.gia) || 0 }] });
     toast('Đã nhịn được thêm một món 👏'); ve();
   },
   'sk-buoi': el => { ST.skBuoi = el.dataset.v; ve(); },
