@@ -39,6 +39,8 @@ function vTrangChu() {
   return `<header class="dau-trang gon"><div><p class="mat-tren">guangyuhanyu.github.io</p><h1>${ICON['trang-chu'] || '🏠'} Trang chủ</h1></div></header>
     <p class="mo">Thầy tự thêm thiệp chúc mừng, ảnh thông báo và câu banner cho <a href="${TC_URL}" target="_blank" rel="noopener">guangyuhanyu.github.io</a>. Mục đang bật và trong khoảng ngày sẽ hiện cho mọi người, lưu xong là có ngay (không cần đăng lại web).</p>
     <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>📊 Thống kê truy cập</h2></div><div id="tk-hop"></div></section>
+    <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>📰 Bảng tin · Tin tức Hán ngữ</h2><button class="nut chinh nho" data-act="tc-sua-tin">＋ Đăng tin</button></div>
+      <p class="mo nho">Hiện ở mục "Bảng tin" trên trang chủ (dưới Lời nhắn). Tin <b>📌 ghim</b> luôn nằm đầu, sau đó là tin mới nhất; trang chủ hiện 3 tin, còn lại trong "Xem tất cả tin". Ô "Chữ Hán tuần này" tự lấy ảnh story Thầy đã bấm <b>Đã đăng</b>.</p>${tcDsTin(c)}</section>
     <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>🪧 Khung thông báo</h2>${tbTinh(c)}</div>
       <p class="mo nho">Khung có viền mây nằm dưới câu giới thiệu ở đầu trang chủ. Bôi đen chữ rồi bấm nút để định dạng.</p>
       <div class="tb-cong">
@@ -77,6 +79,37 @@ function vTrangChu() {
     <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>📣 Câu banner nhỏ</h2><button class="nut chinh nho" data-act="tc-sua-banner">＋ Thầy tự thêm</button></div>
       <p class="mo nho">Dải chữ mảnh trên cùng trang chủ, có thể gắn link. Nhiều câu thì tự chạy vòng 6 giây/câu.</p>${dsBanner}</section>
     <style>.tc-dong{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px dashed var(--vien,#e3d9bd)}.tc-anh{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:0 0 auto;background:#eee}.tc-nd{flex:1;min-width:0}.tc-nd small{display:block;margin-top:2px}.tc-nut{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.dau-the{display:flex;justify-content:space-between;align-items:center;gap:8px}.dau-the h2{margin:0}.nh-vol{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:4px}.nh-vol input{flex:1}.tb-cong{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 6px}.tb-cong select{font:inherit;font-size:13px;padding:4px 6px;border-radius:8px}.tb-mau{display:inline-flex;gap:4px;align-items:center}.tb-mau button{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #c9bf9f;cursor:pointer;padding:0}.tb-mau input{width:28px;height:24px;border:0;padding:0;background:none}.tb-emoji{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:6px}.tb-emoji button{border:0;background:none;font-size:20px;cursor:pointer;padding:2px 4px;border-radius:6px}.tb-emoji button:hover{background:#f3ead2}.tb-soan{min-height:120px;padding:14px 16px;border:1px solid #d6c997;border-radius:12px;background:#fff;font:15px/1.7 'Be Vietnam Pro',sans-serif;color:#0D0E05;outline:none}.tb-soan:focus{box-shadow:0 0 0 2px rgba(200,163,58,.35)}.tb-soan:empty::before{content:'Gõ thông báo ở đây… VD: Lớp nghỉ Tết từ 14/2 đến 22/2 🧧';color:#a8a08a}</style>`;
+}
+
+const TC_NHAN = ['Thông báo', 'Lịch thi', 'HSK 3.0', 'Kinh nghiệm', 'Văn hoá', 'Ngữ pháp', 'Từ vựng'];
+const tcTin = c => (c.tin || []).slice().sort((a, b) => (b.ghim ? 1 : 0) - (a.ghim ? 1 : 0) || String(b.ngay || '').localeCompare(String(a.ngay || '')));
+function tcDsTin(c) {
+  const ds = tcTin(c);
+  if (!ds.length) return '<p class="mo nho" style="margin:6px 0 0">Chưa có tin nào.</p>';
+  return ds.map(t => `<div class="tc-dong">
+      <div class="tc-nd"><b>${t.ghim ? '📌 ' : ''}${esc(t.tieu_de)}</b> <span class="the ${t.bat === false ? 'mo' : 'tot'}">${t.bat === false ? 'Đang ẩn' : 'Đang hiện'}</span><small class="mo">${t.ngay ? ngayVN(t.ngay) : ''}${t.nhan ? ' · ' + esc(t.nhan) : ''}${t.link ? ' · link: ' + esc(t.link) : ''}</small></div>
+      <div class="tc-nut"><button class="nut nho" data-act="tc-ghim" data-id="${t.id}">${t.ghim ? 'Bỏ ghim' : '📌 Ghim'}</button><button class="nut nho" data-act="tc-bat" data-loai="tin" data-id="${t.id}">${t.bat === false ? 'Hiện' : 'Ẩn'}</button><button class="nut nho" data-act="tc-sua-tin" data-id="${t.id}">Sửa</button></div></div>`).join('');
+}
+function moSuaTin(id) {
+  const c = tcCfg(), t = (c.tin || []).find(x => x.id === id), x = t || { ngay: homNay(), bat: true };
+  moHop({ tieuDe: t ? 'Sửa tin' : '＋ Đăng tin mới', noiDung: `<div class="form luoi-form">
+    <label class="ca-dong">Tiêu đề<input name="tieu_de" maxlength="120" value="${esc(x.tieu_de || '')}" placeholder="VD: Lịch thi HSK tháng 3/2027 tại TP.HCM"></label>
+    <label>Nhãn<input name="nhan" list="tc-nhan-ds" maxlength="20" value="${esc(x.nhan || '')}" placeholder="Chọn hoặc gõ"><datalist id="tc-nhan-ds">${TC_NHAN.map(n => `<option value="${n}">`).join('')}</datalist></label>
+    <label>Ngày đăng<input type="date" name="ngay" value="${x.ngay || homNay()}"></label>
+    <label class="ca-dong">Tóm tắt 1 dòng <small class="mo">(hiện ngay dưới tiêu đề)</small><input name="tom_tat" maxlength="160" value="${esc(x.tom_tat || '')}"></label>
+    <label class="ca-dong">Nội dung chi tiết <small class="mo">(học viên bấm vào tin sẽ thấy)</small><textarea name="noi_dung" rows="6">${esc(x.noi_dung || '')}</textarea></label>
+    <label class="ca-dong">Hoặc link bài viết <small class="mo">(có link thì bấm tin sẽ mở link)</small><input name="link" value="${esc(x.link || '')}" placeholder="https://…"></label>
+    <label class="hop-chon-dong"><input type="checkbox" name="ghim" ${x.ghim ? 'checked' : ''}> 📌 Ghim lên đầu</label>
+    <label class="hop-chon-dong"><input type="checkbox" name="bat" ${x.bat === false ? '' : 'checked'}> Hiện trên trang chủ</label></div>`,
+    nut: [...(t ? [{ chu: 'Xoá', kieu: 'nguy', trai: true, bam: async () => { if (!(await hoi(`Xoá tin "${esc(t.tieu_de)}"?`, 'Xoá', 'nguy'))) return false; const c2 = tcCfg(); c2.tin = (c2.tin || []).filter(y => y.id !== t.id); await tcLuu(c2); toast('Đã xoá tin'); ve(); } }] : []),
+      { chu: 'Huỷ', bam: () => { } },
+      { chu: t ? 'Lưu' : 'Đăng tin', kieu: 'chinh', bam: async n => {
+        const f = docForm(n); if (!(f.tieu_de || '').trim()) { toast('Thầy nhập tiêu đề nhé', 'canh'); return false; }
+        let link = (f.link || '').trim(); if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link;
+        const moi = { id: t ? t.id : 'tin' + Date.now().toString(36), tieu_de: f.tieu_de.trim(), nhan: (f.nhan || '').trim(), ngay: f.ngay || homNay(), tom_tat: (f.tom_tat || '').trim(), noi_dung: (f.noi_dung || '').trim(), link, ghim: !!f.ghim, bat: !!f.bat };
+        const c2 = tcCfg(); c2.tin = t ? (c2.tin || []).map(y => y.id === t.id ? moi : y) : [...(c2.tin || []), moi];
+        await tcLuu(c2); toast(t ? 'Đã lưu tin ✓' : 'Đã đăng tin lên trang chủ ✓'); ve();
+      } }] });
 }
 
 /* nén ảnh lớn trước khi tải lên (cạnh dài tối đa 1600px) */
@@ -203,6 +236,8 @@ HD_THEM.push({
   'nh-bat': async el => { const k = el.dataset.k, n = nhCua(tcCfg(), k); await nhLuu(k, { bat: !n.bat }); toast(!n.bat ? 'Đã bật nhạc ✓' : 'Đã tắt nhạc'); ve(); },
   'nh-goc': async el => { const k = el.dataset.k, n = nhCua(tcCfg(), k); if (n.file && coSupa()) DBX.sb.storage.from('tai-lieu').remove([n.file]).catch(() => { }); await nhLuu(k, { url: '', file: '', ten: '' }); toast('Đã dùng lại nhạc sẵn ✓'); ve(); },
   'tc-sua-banner': el => moSuaBanner(el.dataset.id),
+  'tc-sua-tin': el => moSuaTin(el.dataset.id),
+  'tc-ghim': async el => { const c = tcCfg(), x = (c.tin || []).find(y => y.id === el.dataset.id); if (!x) return; x.ghim = !x.ghim; await tcLuu(c); toast(x.ghim ? 'Đã ghim tin lên đầu 📌' : 'Đã bỏ ghim'); ve(); },
   'le-bat': async el => { const c = tcCfg(); c.le = c.le || {}; const x = c.le[el.dataset.id] = c.le[el.dataset.id] || {}; x.bat = x.bat === false; await tcLuu(c); toast(x.bat ? 'Đã bật thiệp ✓' : 'Đã tắt thiệp ✓'); ve(); },
   'le-goc': async el => { const c = tcCfg(); const x = (c.le || {})[el.dataset.id]; if (!x) return; if (x.file && coSupa()) DBX.sb.storage.from('tai-lieu').remove([x.file]).catch(() => { }); delete x.anh; delete x.file; await tcLuu(c); toast('Đã dùng lại ảnh gốc ✓'); ve(); },
   'tc-bat': async el => { const c = tcCfg(), ds = c[el.dataset.loai] || [], x = ds.find(y => y.id === el.dataset.id); if (!x) return; x.bat = x.bat === false; await tcLuu(c); toast(x.bat ? 'Đã bật ✓' : 'Đã tắt'); ve(); },
