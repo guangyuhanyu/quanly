@@ -96,7 +96,7 @@ function tbCongCu() { return `      <div class="tb-cong">
       </div>
       <div class="tb-emoji">${['🎉', '🧧', '🏮', '🌸', '🍁', '❄️', '🎄', '🌕', '📚', '✍️', '📢', '⏰', '📅', '✅', '❗', '❤️', '🙏', '😊', '👉', '⭐', '🔥', '🎁', '☀️', '🍀'].map(e => `<button type="button" data-tb-emoji="${e}">${e}</button>`).join('')}</div>`; }
 const TC_MAU = [['#425961', 'Xám xanh'], ['#7F2015', 'Đỏ son'], ['#2B3F5C', 'Lam chàm'], ['#2E5B4F', 'Ngọc bích'], ['#5B3D2A', 'Nâu trà'], ['#4A3956', 'Tím mực'], ['#4D5636', 'Xanh rêu'], ['#8A6A12', 'Vàng đồng']];
-const TC_NHAN = ['Thông báo', 'Lịch thi', 'HSK 3.0', 'Kinh nghiệm', 'Văn hoá', 'Ngữ pháp', 'Từ vựng'];
+const TC_NHAN = ['Tin HSK', 'Lịch thi', 'Kinh nghiệm thi', 'Mẹo học', 'Ngữ pháp', 'Từ vựng', 'Chữ Hán', 'Văn hoá', 'Du học', 'Tuyển sinh'];
 const tcTin = c => (c.tin || []).slice().sort((a, b) => (b.ghim ? 1 : 0) - (a.ghim ? 1 : 0) || String(b.ngay || '').localeCompare(String(a.ngay || '')));
 function tcDsTin(c) {
   const ds = tcTin(c);
@@ -111,8 +111,9 @@ function tcSoanTin(c) {
   return `<div class="tin-soan-khung">
       <div class="luoi-form">
         <label class="ca-dong">Tiêu đề<input id="tin-tieu-de" maxlength="120" value="${esc(x.tieu_de || '')}" placeholder="VD: Lịch thi HSK tháng 3/2027 tại TP.HCM"></label>
-        <label>Nhãn<input id="tin-nhan" list="tc-nhan-ds" maxlength="20" value="${esc(x.nhan || '')}" placeholder="Chọn hoặc gõ"><datalist id="tc-nhan-ds">${TC_NHAN.map(n => `<option value="${n}">`).join('')}</datalist></label>
+        <label>Nhãn<input id="tin-nhan" list="tc-nhan-ds" maxlength="20" value="${esc(x.nhan || '')}" placeholder="Bấm chọn bên dưới hoặc tự gõ"><datalist id="tc-nhan-ds">${TC_NHAN.map(n => `<option value="${n}">`).join('')}</datalist></label>
         <label>Ngày đăng<input type="date" id="tin-ngay" value="${x.ngay || homNay()}"></label>
+        <div class="ca-dong tc-nhan-chip">${TC_NHAN.map(n => `<button type="button" class="chip${x.nhan === n ? ' on' : ''}" data-act="tc-nhan-chon" data-v="${n}">${n}</button>`).join('')}</div>
         <label class="ca-dong">Tóm tắt 1 dòng <small class="mo">(hiện dưới tiêu đề ở trang chủ)</small><input id="tin-tom-tat" maxlength="160" value="${esc(x.tom_tat || '')}"></label>
       </div>
       <p class="mo nho" style="margin:10px 0 4px">Nội dung bài (học viên bấm vào tin sẽ đọc). Bôi đen chữ rồi bấm nút để định dạng.</p>
@@ -273,6 +274,7 @@ HD_THEM.push({
   'nh-goc': async el => { const k = el.dataset.k, n = nhCua(tcCfg(), k); if (n.file && coSupa()) DBX.sb.storage.from('tai-lieu').remove([n.file]).catch(() => { }); await nhLuu(k, { url: '', file: '', ten: '' }); toast('Đã dùng lại nhạc sẵn ✓'); ve(); },
   'tc-sua-banner': el => moSuaBanner(el.dataset.id),
   'tc-tin-sua': el => { TC_TIN_SUA = el.dataset.id; ve(); setTimeout(() => { const k = document.getElementById('tin-khung'); if (k) k.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); },
+  'tc-nhan-chon': el => { const i = document.getElementById('tin-nhan'); if (!i) return; i.value = i.value === el.dataset.v ? '' : el.dataset.v; el.parentNode.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.v === i.value)); },
   'tc-tin-huy': () => { TC_TIN_SUA = null; ve(); },
   'tc-tin-trang': async () => { if (!(await hoi('Xoá trắng khung soạn tin?', 'Xoá trắng'))) return; ['tin-tieu-de', 'tin-nhan', 'tin-tom-tat', 'tin-link'].forEach(i => { const o = document.getElementById(i); if (o) o.value = ''; }); const o = document.getElementById('tin-soan'); if (o) o.innerHTML = ''; },
   'tc-tin-xoa': async el => { const c = tcCfg(), t = (c.tin || []).find(y => y.id === el.dataset.id); if (!t) return; if (!(await hoi(`Xoá bài "${esc(t.tieu_de)}" khỏi trang chủ?`, 'Xoá', 'nguy'))) return; c.tin = c.tin.filter(y => y.id !== t.id); if (TC_TIN_SUA === t.id) TC_TIN_SUA = null; await tcLuu(c); toast('Đã xoá bài'); ve(); },
