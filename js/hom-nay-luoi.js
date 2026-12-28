@@ -114,7 +114,10 @@ HD_THEM.push({
     const L = lopTheoId(Number(el.dataset.lop)), T = typeof tinTheoId === 'function' ? tinTheoId('3.1') : null;
     let txt = el.dataset.url;
     if (L && T) { try { txt = T.f(ctxNguoiMoi(T, ctxTin(L, null))); if (typeof ndThay === 'function') txt = ndThay(txt); } catch (e) { } }
-    chepNgay(txt); toast('Đã chép tin Zoom ✓ – dán vào Zalo lớp');
+    const ds = L && typeof hvCuaLop === 'function' ? hvCuaLop(L.id) : [], sdt = ds.length === 1 ? String(ds[0].sdt || '').replace(/\D/g, '').replace(/^84/, '0') : '';
+    chepNgay(txt);
+    if (sdt && !laMayTinh()) window.open('https://zalo.me/' + sdt, '_blank'); else if (typeof moAppZalo === 'function') moAppZalo();
+    toast(sdt && !laMayTinh() ? 'Đã chép tin Zoom ✓ – Zalo đang mở khung chat, dán rồi gửi' : 'Đã chép tin Zoom ✓ – Zalo đang mở, vào nhóm lớp dán (⌘V) rồi gửi');
     if (el.dataset.b && typeof danhDauGui === 'function') danhDauGui(`3.1:b${el.dataset.b}`).then(() => ve());
   },
   'luoi-tat': () => { GD.luoi = false; luuGD(); ve(); toast('Đã về bố cục cũ · bật lại trong Giao diện'); },

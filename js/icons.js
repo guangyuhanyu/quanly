@@ -65,6 +65,8 @@ const ICON = {
 /* (10.14) bên Dạy học dùng bộ nét mảnh, bên Cá nhân dùng icon màu */
 ICON['tu-sach'] = _i('<path d="M12 6.2C10.2 4.8 7.6 4.3 3.5 4.5v14c4.1-.2 6.7.3 8.5 1.7 1.8-1.4 4.4-1.9 8.5-1.7v-14c-4.1-.2-6.7.3-8.5 1.7z"/><path d="M12 6.2v14"/><path d="M6 8.3c1.6 0 2.9.3 3.8.8M6 11.3c1.6 0 2.9.3 3.8.8M14.2 9.1c.9-.5 2.2-.8 3.8-.8"/><path d="M15.2 4.9v4.5l1.1-.9 1.1.9V4.7"/>');
 ICON['xem-bai'] = ICON['xem-bai'] || ICON['tu-sach'];
+ICON['tin-mau'] = _i('<rect x="2.8" y="5" width="18.4" height="14" rx="1.6"/><path d="m3.4 6.2 8.6 6.3 8.6-6.3"/><circle cx="17.6" cy="16.2" r="2.1"/>');
+ICON['png'] = ICON['png'] || _i('<rect x="3.5" y="4" width="17" height="16" rx="1.6"/><circle cx="9" cy="9.5" r="1.8"/><path d="m4 18 5.2-5 3.8 3.4 2.6-2.4L20 18"/>');
 const ICON_NET = { ...ICON };
 const benHien = () => { try { return localStorage.getItem('gyq_ben') === 'ca' ? 'ca' : 'day'; } catch (e) { return 'day'; } };
 /* ===== Bộ icon pastel (bản 4.8) — ảnh màu thay cho icon nét ===== */
@@ -76,7 +78,7 @@ Object.assign(ICON, {
   'ban-tinh': _a('goals'), 'tui-gam': _a('milestone'), 'rut-tham': _a('event'), 'chiem-tinh': _a('important'),
   'thoi-quen': _a('growth'), 'chi-tieu': _a('shopping'), 'giao-dien': _a('inspiration'), 'lua': _a('energy'),
   'nuoc': _a('hydrate'), 'sach': _a('journal'), 'tu-sach': _a('journal'), 'chay': _a('exercise'), 'trang': _a('rest'), 'tra': _a('focus'),
-  'chuong': _a('reminder'), 'png': _a('memories'),
+  'chuong': _a('reminder'), 'png': _a('memories'), 'tin-mau': _a('messages'),
   // thêm cho mục Thói quen
   'pomodoro': _a('pomodoro'), 'healthy': _a('healthy'), 'breathe': _a('breathe'), 'selflove': _a('selflove'),
   'deepwork': _a('deepwork'), 'break': _a('break'), 'time': _a('time'), 'messages': _a('messages'),

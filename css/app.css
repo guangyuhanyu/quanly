@@ -2279,3 +2279,4 @@ body.sv-mo { overflow: hidden; }
 .ht-o[hidden]{display:none!important}
 
 .st-sua-duoc{cursor:pointer}.st-sua-duoc:hover{border-color:var(--vtram,#AEA56B)!important}.st-sua-duoc small i{font-style:normal;opacity:.6;margin-left:4px}
+.tk-loc span.co-icon{display:inline-flex;align-items:center;gap:6px}.tk-loc span.co-icon .ic{width:18px;height:18px}.tk-loc span.co-icon img.ic-anh{width:20px;height:20px}
