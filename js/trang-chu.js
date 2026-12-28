@@ -102,7 +102,7 @@ function tcDsTin(c) {
   const ds = tcTin(c);
   if (!ds.length) return '<p class="mo nho" style="margin:6px 0 0">Chưa có tin nào.</p>';
   return ds.map(t => `<div class="tc-dong">
-      <div class="tc-nd"><b>${t.mau ? `<i class="tin-cham" style="background:${esc(t.mau)}"></i>` : ''}${t.ghim ? '📌 ' : ''}${esc(t.tieu_de)}</b> <span class="the ${t.bat === false ? 'mo' : 'tot'}">${t.bat === false ? 'Đang ẩn' : 'Đang hiện'}</span><small class="mo">${t.ngay ? ngayVN(t.ngay) : ''}${t.nhan ? ' · ' + esc(t.nhan) : ''}${t.link ? ' · link: ' + esc(t.link) : ''}</small></div>
+      <div class="tc-nd"><b>${t.ghim ? '📌 ' : ''}${esc(t.tieu_de)}</b> <span class="the ${t.bat === false ? 'mo' : 'tot'}">${t.bat === false ? 'Đang ẩn' : 'Đang hiện'}</span><small class="mo">${t.ngay ? ngayVN(t.ngay) : ''}${t.nhan ? ' · ' + esc(t.nhan) : ''}${t.link ? ' · link: ' + esc(t.link) : ''}</small></div>
       <div class="tc-nut"><button class="nut nho" data-act="tc-ghim" data-id="${t.id}">${t.ghim ? 'Bỏ ghim' : '📌 Ghim'}</button><button class="nut nho" data-act="tc-bat" data-loai="tin" data-id="${t.id}">${t.bat === false ? 'Hiện' : 'Ẩn'}</button><button class="nut nho" data-act="tc-tin-sua" data-id="${t.id}">Sửa</button><button class="nut nho" data-act="tc-tin-xoa" data-id="${t.id}">Xoá</button></div></div>`).join('');
 }
 let TC_TIN_SUA = null;
@@ -113,7 +113,6 @@ function tcSoanTin(c) {
         <label class="ca-dong">Tiêu đề<input id="tin-tieu-de" maxlength="120" value="${esc(x.tieu_de || '')}" placeholder="VD: Lịch thi HSK tháng 3/2027 tại TP.HCM"></label>
         <label>Nhãn<input id="tin-nhan" list="tc-nhan-ds" maxlength="20" value="${esc(x.nhan || '')}" placeholder="Chọn hoặc gõ"><datalist id="tc-nhan-ds">${TC_NHAN.map(n => `<option value="${n}">`).join('')}</datalist></label>
         <label>Ngày đăng<input type="date" id="tin-ngay" value="${x.ngay || homNay()}"></label>
-        <div class="ca-dong"><span class="mo nho">Màu của bài</span><div class="tin-mau-chon">${[['', 'Tự động']].concat(TC_MAU).map(([m, t]) => `<label title="${t}"><input type="radio" name="tin-mau" value="${m}" ${(x.mau || '') === m ? 'checked' : ''}><span style="${m ? 'background:' + m : ''}">${m ? '' : 'Tự động'}</span></label>`).join('')}</div></div>
         <label class="ca-dong">Tóm tắt 1 dòng <small class="mo">(hiện dưới tiêu đề ở trang chủ)</small><input id="tin-tom-tat" maxlength="160" value="${esc(x.tom_tat || '')}"></label>
       </div>
       <p class="mo nho" style="margin:10px 0 4px">Nội dung bài (học viên bấm vào tin sẽ đọc). Bôi đen chữ rồi bấm nút để định dạng.</p>
@@ -285,7 +284,7 @@ HD_THEM.push({
     if (!chu && !/<img/i.test(html) && !link && !g('tin-tom-tat').trim()) { toast('Thầy viết nội dung, tóm tắt hoặc gắn link nhé', 'canh'); return; }
     const c = tcCfg(), cu = TC_TIN_SUA && (c.tin || []).find(y => y.id === TC_TIN_SUA);
     const moi = { id: cu ? cu.id : 'tin' + Date.now().toString(36), tieu_de: tieu, nhan: g('tin-nhan').trim(), ngay: g('tin-ngay') || homNay(), tom_tat: g('tin-tom-tat').trim(),
-      noi_dung_html: chu || /<img/i.test(html) ? html : '', noi_dung: chu, link, mau: ((document.querySelector('input[name=tin-mau]:checked') || {}).value || ''), ghim: document.getElementById('tin-ghim').checked, bat: document.getElementById('tin-bat').checked };
+      noi_dung_html: chu || /<img/i.test(html) ? html : '', noi_dung: chu, link, mau: (cu && cu.mau) || '', ghim: document.getElementById('tin-ghim').checked, bat: document.getElementById('tin-bat').checked };
     c.tin = cu ? c.tin.map(y => y.id === cu.id ? moi : y) : [...(c.tin || []), moi];
     await tcLuu(c); toast(cu ? 'Đã lưu bài ✓' : 'Đã đăng tin lên trang chủ ✓'); TC_TIN_SUA = null; ve();
   },
