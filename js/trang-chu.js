@@ -46,10 +46,12 @@ function vTrangChu() {
     <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>🪧 Khung thông báo</h2>${tbTinh(c)}</div>
       <p class="mo nho">Khung có viền mây nằm dưới câu giới thiệu ở đầu trang chủ. Bôi đen chữ rồi bấm nút để định dạng.</p>
       ${tbCongCu()}
-      <div id="tb-soan" class="tb-soan" contenteditable="true">${(c.thong_bao && c.thong_bao.html) || ''}</div>
-      <div class="luoi-form" style="margin-top:8px"><label>Hiện từ ngày<input type="date" id="tb-tu" value="${(c.thong_bao || {}).tu || ''}"></label><label>Đến hết ngày<input type="date" id="tb-den" value="${(c.thong_bao || {}).den || ''}"></label></div>
-      <label class="hop-chon-dong"><input type="checkbox" id="tb-bat" ${(c.thong_bao || {}).bat === false ? '' : 'checked'}> Bật khung thông báo</label>
-      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="nut nho" data-act="tc-tb-xoa">Xoá nội dung</button><button class="nut chinh nho" data-act="tc-tb-luu">Lưu thông báo</button></div>
+      ${TB_MOI ? '<p class="mo nho" style="margin:0 0 6px"><b>Đang soạn thông báo mới</b> – bấm Lưu để đưa lên trang chủ (thông báo cũ vẫn còn trong danh sách bên dưới).</p>' : ''}
+      <div id="tb-soan" class="tb-soan" contenteditable="true">${TB_MOI ? '' : (c.thong_bao && c.thong_bao.html) || ''}</div>
+      <div class="luoi-form" style="margin-top:8px"><label>Hiện từ ngày<input type="date" id="tb-tu" value="${TB_MOI ? '' : (c.thong_bao || {}).tu || ''}"></label><label>Đến hết ngày<input type="date" id="tb-den" value="${TB_MOI ? '' : (c.thong_bao || {}).den || ''}"></label></div>
+      <label class="hop-chon-dong"><input type="checkbox" id="tb-bat" ${!TB_MOI && (c.thong_bao || {}).bat === false ? '' : 'checked'}> Bật khung thông báo</label>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px;flex-wrap:wrap">${TB_MOI ? '<button class="nut nho" data-act="tc-tb-huy-moi">Huỷ</button>' : '<button class="nut nho" data-act="tc-tb-moi">＋ Soạn thông báo mới</button><button class="nut nho" data-act="tc-tb-xoa">Gỡ khỏi trang chủ</button>'}<button class="nut chinh nho" data-act="tc-tb-luu">Lưu thông báo</button></div>
+      <h3 style="margin:18px 0 4px;font-size:15px">Thông báo đã lưu (${(c.tb_luu || []).length})</h3>${tbDsLuu(c)}
     </section>
     <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>🎵 Nhạc nền theo mùa</h2></div>
       <p class="mo nho">Nhạc phát rất nhỏ khi học viên chạm vào trang (họ tắt được bằng nút loa). Mỗi mùa Thầy bật/tắt, nghe thử, đổi âm lượng hoặc tải bài mp3 của mình lên.</p>
@@ -71,16 +73,25 @@ function vTrangChu() {
         <div class="tc-nut"><button class="nut nho" data-act="le-bat" data-id="${id}">${x.bat === false ? 'Bật' : 'Tắt'}</button><label class="nut nho" style="cursor:pointer">Đổi ảnh<input type="file" accept="image/*" data-le-anh="${id}" hidden></label>${x.anh ? `<button class="nut nho" data-act="le-goc" data-id="${id}">Ảnh gốc</button>` : ''}</div></div>`; }).join('')}</div></section>
     <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>📣 Câu banner nhỏ</h2><button class="nut chinh nho" data-act="tc-sua-banner">＋ Thầy tự thêm</button></div>
       <p class="mo nho">Dải chữ mảnh trên cùng trang chủ, có thể gắn link. Nhiều câu thì tự chạy vòng 6 giây/câu.</p>${dsBanner}</section>
-    <style>.tc-dong{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px dashed var(--vien,#e3d9bd)}.tc-anh{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:0 0 auto;background:#eee}.tc-nd{flex:1;min-width:0}.tc-nd small{display:block;margin-top:2px}.tc-nut{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.dau-the{display:flex;justify-content:space-between;align-items:center;gap:8px}.dau-the h2{margin:0}.nh-vol{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:4px}.nh-vol input{flex:1}.tb-cong{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 6px}.tb-cong select{font:inherit;font-size:13px;padding:4px 6px;border-radius:8px}.tb-mau{display:inline-flex;gap:4px;align-items:center}.tb-mau button{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #c9bf9f;cursor:pointer;padding:0}.tb-mau input{width:28px;height:24px;border:0;padding:0;background:none}.tb-emoji{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:6px}.tb-emoji button{border:0;background:none;font-size:20px;cursor:pointer;padding:2px 4px;border-radius:6px}.tb-emoji button:hover{background:#f3ead2}.tb-soan{min-height:120px;padding:14px 16px;border:1px solid #d6c997;border-radius:12px;background:#fff;font:15px/1.7 'Be Vietnam Pro',sans-serif;color:#0D0E05;outline:none}.tb-soan:focus{box-shadow:0 0 0 2px rgba(200,163,58,.35)}.tb-soan:empty::before{content:'Gõ thông báo ở đây… VD: Lớp nghỉ Tết từ 14/2 đến 22/2 🧧';color:#a8a08a}.tin-soan{min-height:260px!important;max-height:60vh;overflow:auto}.tin-soan-khung{background:rgba(255,255,255,.45);border:1px solid var(--vien,#e3d9bd);border-radius:12px;padding:12px}</style>`;
+    <style>.tc-dong{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px dashed var(--vien,#e3d9bd)}.tc-anh{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:0 0 auto;background:#eee}.tc-nd{flex:1;min-width:0}.tc-nd small{display:block;margin-top:2px}.tc-nut{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.dau-the{display:flex;justify-content:space-between;align-items:center;gap:8px}.dau-the h2{margin:0}.nh-vol{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:4px}.nh-vol input{flex:1}.tb-cong{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 6px}.tb-cong select{font:inherit;font-size:13px;padding:4px 6px;border-radius:8px}.tb-mau{display:inline-flex;gap:4px;align-items:center}.tb-mau button{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #c9bf9f;cursor:pointer;padding:0}.tb-mau input{width:28px;height:24px;border:0;padding:0;background:none}.tb-emoji{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:6px}.tb-emoji button{border:0;background:none;font-size:20px;cursor:pointer;padding:2px 4px;border-radius:6px}.tb-emoji button:hover{background:#f3ead2}.tb-soan{min-height:120px;padding:14px 16px;border:1px solid #d6c997;border-radius:12px;background:#fff;font:15px/1.7 'Be Vietnam Pro',sans-serif;color:#0D0E05;outline:none}.tb-soan:focus{box-shadow:0 0 0 2px rgba(200,163,58,.35)}.tb-soan:empty::before{content:'Gõ thông báo ở đây… VD: Lớp nghỉ Tết từ 14/2 đến 22/2 🧧';color:#a8a08a}.tin-soan{min-height:260px!important;max-height:60vh;overflow:auto}.tb-soan img{max-width:100%;border-radius:10px;display:block;margin:6px 0}.tin-soan-khung{background:rgba(255,255,255,.45);border:1px solid var(--vien,#e3d9bd);border-radius:12px;padding:12px}</style>`;
 }
 
+let TB_MOI = false;
+const tbChu = h => { const d = document.createElement('div'); d.innerHTML = h || ''; return (d.textContent || '').replace(/\s+/g, ' ').trim(); };
+function tbDsLuu(c) {
+  const ds = (c.tb_luu || []).slice().sort((a, b) => String(b.luu_luc || '').localeCompare(String(a.luu_luc || '')));
+  if (!ds.length) return '<p class="mo nho" style="margin:6px 0 0">Chưa có. Mỗi lần Thầy bấm Lưu, thông báo sẽ được lưu vào đây.</p>';
+  const dang = (c.thong_bao || {}).id;
+  return ds.map(t => `<div class="tc-dong"><div class="tc-nd"><b>${esc(tbChu(t.html).slice(0, 90) || '(ảnh)')}${tbChu(t.html).length > 90 ? '…' : ''}</b> ${t.id === dang && (c.thong_bao || {}).html ? '<span class="the tot">Đang dùng</span>' : ''}<small class="mo">Lưu ${t.luu_luc ? ngayVN(t.luu_luc.slice(0, 10)) : ''}${t.tu || t.den ? ' · hiện ' + (t.tu ? ngayVN(t.tu) : '…') + ' – ' + (t.den ? ngayVN(t.den) : '…') : ''}</small></div>
+    <div class="tc-nut">${t.id === dang && (c.thong_bao || {}).html ? '' : `<button class="nut nho" data-act="tc-tb-dung" data-id="${t.id}">Dùng lại</button>`}<button class="nut nho" data-act="tc-tb-xoa-luu" data-id="${t.id}">Xoá</button></div></div>`).join('');
+}
 function tbCongCu() { return `      <div class="tb-cong">
         <button type="button" class="nut nho" data-tb="bold" title="In đậm"><b>B</b></button><button type="button" class="nut nho" data-tb="italic" title="In nghiêng"><i>I</i></button><button type="button" class="nut nho" data-tb="underline" title="Gạch chân"><u>U</u></button><button type="button" class="nut nho" data-tb="strikeThrough" title="Gạch ngang"><s>S</s></button>
         <select data-tb-font title="Font chữ"><option value="">Font</option><option value="Be Vietnam Pro">Be Vietnam Pro</option><option value="Lora">Lora (tiêu đề)</option><option value="Noto Serif SC">Noto Serif SC (chữ Hán)</option><option value="Ma Shan Zheng">Thư pháp 毛笔</option></select>
         <select data-tb-co title="Cỡ chữ"><option value="">Cỡ</option><option value="2">Nhỏ</option><option value="3">Vừa</option><option value="4">Lớn</option><option value="5">Rất lớn</option></select>
         <span class="tb-mau">${['#0D0E05', '#5E1F0B', '#C8372A', '#8E2C22', '#C8A33A', '#425961', '#49717E', '#2F7A3A', '#B85C78'].map(m => `<button type="button" data-tb-mau="${m}" style="background:${m}" title="${m}"></button>`).join('')}<input type="color" data-tb-mau-tu value="#C8372A" title="Màu khác"></span>
         <button type="button" class="nut nho" data-tb="insertUnorderedList" title="Gạch đầu dòng">• Dòng</button>
-        <button type="button" class="nut nho" data-tb-link title="Gắn link">🔗 Link</button>
+        <button type="button" class="nut nho" data-tb-link title="Gắn link">🔗 Link</button><label class="nut nho" title="Chèn ảnh" style="cursor:pointer">🖼 Ảnh<input type="file" accept="image/*" hidden data-tb-anh></label>
         <button type="button" class="nut nho" data-tb="removeFormat" title="Bỏ định dạng">⌫ Bỏ định dạng</button>
       </div>
       <div class="tb-emoji">${['🎉', '🧧', '🏮', '🌸', '🍁', '❄️', '🎄', '🌕', '📚', '✍️', '📢', '⏰', '📅', '✅', '❗', '❤️', '🙏', '😊', '👉', '⭐', '🔥', '🎁', '☀️', '🍀'].map(e => `<button type="button" data-tb-emoji="${e}">${e}</button>`).join('')}</div>`; }
@@ -201,6 +212,19 @@ document.addEventListener('click', e => {
   else if (b.dataset.tbEmoji) tbLam(() => document.execCommand('insertText', false, b.dataset.tbEmoji), b);
   else if (b.dataset.tbLink != null) { const sel = TB_VUNG && String(TB_VUNG); if (!sel || !sel.trim()) { toast('Thầy bôi đen chữ cần gắn link trước nhé', 'canh'); return; } let u = prompt('Dán link (VD: https://zalo.me/0358840411)'); if (!u) return; u = u.trim(); if (!/^(https?:|mailto:|tel:)/i.test(u)) u = 'https://' + u; tbLam(() => document.execCommand('createLink', false, u), b); }
 });
+document.addEventListener('change', async e => {
+  const a = e.target.closest('[data-tb-anh]'); if (!a || !a.files[0]) return;
+  const file = a.files[0]; a.value = '';
+  if (!coSupa()) { toast('Cần đăng nhập Supabase để tải ảnh', 'canh'); return; }
+  toast('Đang tải ảnh lên…');
+  try {
+    const f = await tcNenAnh(file), path = `tin/${Date.now().toString(36)}.${(f.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg')}`;
+    const { error } = await DBX.sb.storage.from('tai-lieu').upload(path, f, { contentType: f.type || 'image/jpeg' }); if (error) throw error;
+    const url = DBX.sb.storage.from('tai-lieu').getPublicUrl(path).data.publicUrl;
+    tbLam(() => document.execCommand('insertHTML', false, `<img src="${url}" alt=""><br>`), a);
+    toast('Đã chèn ảnh ✓');
+  } catch (er) { toast('Chưa tải được ảnh: ' + (er.message || er), 'canh'); }
+});
 document.addEventListener('change', e => {
   const f = e.target.closest('[data-tb-font]'), c = e.target.closest('[data-tb-co]'), m = e.target.closest('[data-tb-mau-tu]');
   if (f && f.value === 'Ma Shan Zheng' && !document.getElementById('f-msz')) { const lk = document.createElement('link'); lk.id = 'f-msz'; lk.rel = 'stylesheet'; lk.href = 'https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&display=swap'; document.head.appendChild(lk); }
@@ -213,10 +237,17 @@ HD_THEM.push({
     const o = document.getElementById('tb-soan'), tu = document.getElementById('tb-tu').value, den = document.getElementById('tb-den').value;
     if (tu && den && den < tu) { toast('Ngày kết thúc đang trước ngày bắt đầu', 'canh'); return; }
     const html = o.innerHTML.replace(/<div><br><\/div>$/,'').trim(), c = tcCfg();
-    c.thong_bao = { html: o.textContent.trim() || /<img/i.test(html) ? html : '', tu, den, bat: document.getElementById('tb-bat').checked };
-    await tcLuu(c); toast('Đã lưu khung thông báo ✓'); ve();
+    const nd = o.textContent.trim() || /<img/i.test(html) ? html : '';
+    const id = !TB_MOI && c.thong_bao && c.thong_bao.id ? c.thong_bao.id : 'tb' + Date.now().toString(36);
+    c.thong_bao = { id, html: nd, tu, den, bat: document.getElementById('tb-bat').checked };
+    if (nd) { const muc = { id, html: nd, tu, den, luu_luc: new Date().toISOString() }; const ds = (c.tb_luu || []).filter(x => x.id !== id); c.tb_luu = [muc, ...ds].slice(0, 40); }
+    TB_MOI = false; await tcLuu(c); toast('Đã lưu khung thông báo ✓'); ve();
   },
-  'tc-tb-xoa': async () => { if (!(await hoi('Xoá nội dung khung thông báo trên trang chủ?', 'Xoá', 'nguy'))) return; const c = tcCfg(); c.thong_bao = null; await tcLuu(c); toast('Đã xoá thông báo'); ve(); },
+  'tc-tb-xoa': async () => { if (!(await hoi('Gỡ thông báo khỏi trang chủ? (Bản đã lưu vẫn còn trong danh sách)', 'Gỡ'))) return; const c = tcCfg(); c.thong_bao = null; await tcLuu(c); toast('Đã gỡ thông báo khỏi trang chủ'); ve(); },
+  'tc-tb-moi': () => { TB_MOI = true; ve(); },
+  'tc-tb-huy-moi': () => { TB_MOI = false; ve(); },
+  'tc-tb-dung': async el => { const c = tcCfg(), t = (c.tb_luu || []).find(x => x.id === el.dataset.id); if (!t) return; if (!(await hoi('Đưa thông báo này lên trang chủ thay cho thông báo hiện tại?', 'Đưa lên'))) return; c.thong_bao = { id: t.id, html: t.html, tu: t.tu || '', den: t.den || '', bat: true }; TB_MOI = false; await tcLuu(c); toast('Đã đưa thông báo lên trang chủ ✓ – sửa ngày hiện nếu cần'); ve(); },
+  'tc-tb-xoa-luu': async el => { const c = tcCfg(), t = (c.tb_luu || []).find(x => x.id === el.dataset.id); if (!t) return; const dang = (c.thong_bao || {}).id === t.id && (c.thong_bao || {}).html; if (!(await hoi(dang ? 'Thông báo này đang hiện trên trang chủ. Xoá khỏi danh sách và gỡ khỏi trang chủ?' : 'Xoá thông báo này khỏi danh sách đã lưu?', 'Xoá', 'nguy'))) return; c.tb_luu = c.tb_luu.filter(x => x.id !== t.id); if (dang) c.thong_bao = null; await tcLuu(c); toast('Đã xoá'); ve(); },
 });
 document.addEventListener('change', async e => {
   const v = e.target.closest('[data-nh-vol]'), f = e.target.closest('[data-nh-tai]');
