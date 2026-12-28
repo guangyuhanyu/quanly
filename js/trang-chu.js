@@ -39,7 +39,7 @@ function vTrangChu() {
   return `<header class="dau-trang gon"><div><p class="mat-tren">guangyuhanyu.github.io</p><h1>${ICON['trang-chu'] || '🏠'} Trang chủ</h1></div></header>
     <p class="mo">Thầy tự thêm thiệp chúc mừng, ảnh thông báo và câu banner cho <a href="${TC_URL}" target="_blank" rel="noopener">guangyuhanyu.github.io</a>. Mục đang bật và trong khoảng ngày sẽ hiện cho mọi người, lưu xong là có ngay (không cần đăng lại web).</p>
     <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>📊 Thống kê truy cập</h2></div><div id="tk-hop"></div></section>
-    <section class="the-giay" id="tin-khung" style="margin-bottom:16px"><div class="dau-the"><h2>📰 Bảng tin · Tin tức Hán ngữ</h2>${TC_TIN_SUA ? '<span class="the canh">Đang sửa bài</span>' : ''}</div>
+    <section class="the-giay" id="tin-khung" style="margin-bottom:16px"><div class="dau-the"><h2>📰 Bảng tin · Tin tức Hán ngữ</h2><button class="nut nho" data-act="chu-han">字 Chữ Hán mỗi tuần</button>${TC_TIN_SUA ? '<span class="the canh">Đang sửa bài</span>' : ''}</div>
       <p class="mo nho">Hiện ở mục "Bảng tin" trên trang chủ. Tin <b>📌 ghim</b> luôn nằm đầu, sau đó là tin mới nhất; trang chủ hiện 3 tin, còn lại trong "Xem tất cả tin". Ô "Chữ Hán tuần này" tự lấy ảnh story Thầy đã bấm <b>Đã đăng</b>.</p>
       ${tcSoanTin(c)}
       <h3 style="margin:18px 0 4px;font-size:15px">Bài đã đăng (${(c.tin || []).length})</h3>${tcDsTin(c)}</section>

@@ -293,7 +293,7 @@ function vPngMau(lops, L) {
     <div class="tm-cd"><label>Lớp<select data-act-change="tm-lop"><option value="">— Chọn lớp để web tự điền dữ liệu —</option>${lops.map(l => `<option value="${l.id}" ${L && l.id === L.id ? 'selected' : ''}>${esc(l.ten)}</option>`).join('')}</select></label></div>
     <div class="png-luoi">${(typeof MAU_PNG !== 'undefined' ? MAU_PNG : []).map(m => `<button class="png-the co-anh" data-act="png-mau" data-mau="${m.id}"><span class="png-anh"><img src="templates/anh/xem/m${m.id}.jpg" alt="" loading="lazy"></span><i>${m.id}</i><b>${esc(m.ten)}</b><small>${mo[m.id] || ''}</small></button>`).join('')}
       <button class="png-the rieng" data-act="anh-rieng"><i>＋</i><b>Ảnh mẫu của Thầy</b><small>Thầy tự thêm, chép, tải</small></button></div>
-    <p class="mo nho" style="margin-top:10px">Bấm vào mẫu Thầy cần, rồi chọn lớp để web tự điền, hoặc tự nhập thông tin. Chữ trên ảnh bấm vào là sửa được.</p></section>`;
+    <div class="nhom-nut" style="margin-top:12px"><button class="nut" data-act="chu-han">字 Story Chữ Hán mỗi tuần</button><button class="nut" data-act="anh-le">🎉 Ảnh story chúc mừng lễ</button></div><p class="mo nho" style="margin-top:10px">Bấm vào mẫu Thầy cần, rồi chọn lớp để web tự điền, hoặc tự nhập thông tin. Chữ trên ảnh bấm vào là sửa được.</p></section>`;
 }
 const HD_TM = {
   'tm-tab': el => { TM.tab = el.dataset.tab; ve(); },
