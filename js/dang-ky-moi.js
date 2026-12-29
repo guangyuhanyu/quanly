@@ -29,7 +29,7 @@ function dkHoSo(d, r) {
     !tuHoc ? `Người đăng ký: ${xh ? dkHoa(xh) + ' ' : ''}${nguoiDk}${d.tuoi ? ' · người học ' + d.tuoi + ' tuổi' : ''} (liên hệ qua số/Gmail này)` : (d.doTuoi ? `Độ tuổi: ${d.doTuoi}` : ''),
     d.khoaHoc ? `Khoá muốn học: ${d.khoaHoc}` : '', d.trinhDo ? `Trình độ: ${d.trinhDo}` : '',
     d.hinhThuc ? `Hình thức: ${d.hinhThuc}${d.soNguoi ? ' · ' + d.soNguoi + ' người' : ''}` : '',
-    d.lichRanh ? `Lịch rảnh: ${d.lichRanh}` : '', d.ghiChuLich ? `Ghi chú lịch: ${d.ghiChuLich}` : '', d.loiNhan ? `Lời nhắn: ${d.loiNhan}` : ''].filter(Boolean);
+    d.lichRanh ? `Lịch rảnh: ${d.lichRanh}` : '', d.ghiChuLich ? `Ghi chú lịch: ${d.ghiChuLich}` : '', d.banCung ? `Bạn cùng nhóm: ${d.banCung}` : '', d.loiNhan ? `Lời nhắn: ${d.loiNhan}` : ''].filter(Boolean);
   return { ho_ten: tenHoc, ten_goi: tenGoi, sdt: String(d.zalo || '').trim(), email: String(d.gmail || '').trim().toLowerCase() || null, ngon_ngu: 'vi', muc_tieu: d.mucTieu || null, ghi_chu: dong.join('\n') };
 }
 const dkTen = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/^(chi|anh|co|chu|em|ban)\s+/i, '').trim().toLowerCase();
@@ -68,7 +68,7 @@ function vDangKy() {
     const dong = (n, v) => v ? `<p class="mo nho" style="margin:2px 0"><b>${n}:</b> ${esc(v)}</p>` : '';
     return `<article class="the-giay" style="margin-bottom:12px">
       <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start;flex-wrap:wrap"><div><h3 style="margin:0">${esc(tuHoc ? ((d.xungHo && d.xungHo !== 'bạn') ? dkHoa(d.xungHo) + ' ' : '') + (d.ten || '') : (d.tenNguoiHoc || d.ten || ''))}${!tuHoc ? ` <small class="mo">(người đăng ký: ${esc(d.ten || '')})</small>` : ''}</h3><p class="mo nho" style="margin:2px 0">${esc(dkNgay(r.tao_luc))} · <b>${esc(DK_TT[r.trang_thai] || r.trang_thai)}</b></p></div></div>
-      ${dong('Khoá muốn học', d.khoaHoc)}${dong('Trình độ', d.trinhDo)}${dong('Hình thức', (d.hinhThuc || '') + (d.soNguoi ? ' · ' + d.soNguoi + ' người' : ''))}${dong('Mục tiêu', d.mucTieu)}${dong('Lịch rảnh', d.lichRanh)}${dong('Ghi chú lịch', d.ghiChuLich)}${!tuHoc ? dong('Người học', (d.tenNguoiHoc || '') + (d.tuoi ? ' · ' + d.tuoi + ' tuổi' : '')) : dong('Độ tuổi', d.doTuoi)}${dong('Lời nhắn', d.loiNhan)}
+      ${dong('Khoá muốn học', d.khoaHoc)}${dong('Trình độ', d.trinhDo)}${dong('Hình thức', (d.hinhThuc || '') + (d.soNguoi ? ' · ' + d.soNguoi + ' người' : ''))}${dong('Bạn cùng nhóm', d.banCung)}${dong('Mục tiêu', d.mucTieu)}${dong('Lịch rảnh', d.lichRanh)}${dong('Ghi chú lịch', d.ghiChuLich)}${!tuHoc ? dong('Người học', (d.tenNguoiHoc || '') + (d.tuoi ? ' · ' + d.tuoi + ' tuổi' : '')) : dong('Độ tuổi', d.doTuoi)}${dong('Lời nhắn', d.loiNhan)}
       <p class="mo nho" style="margin:6px 0 2px">📱 <a href="https://zalo.me/${encodeURIComponent(String(d.zalo || '').replace(/\D/g, ''))}" target="_blank" rel="noopener">${esc(d.zalo || '')}</a> · ✉ ${esc(d.gmail || '')}</p>
       ${hv ? `<p class="mo nho" style="margin:6px 0 2px">✓ Đã có hồ sơ: <b>${esc(hv.ten_goi || hv.ho_ten)}</b> (${esc(hv.ma || '')})</p>` : ''}
       ${trung ? `<p class="canh-bao" style="margin:8px 0">⚠ Có thể trùng với học viên <b>${esc(trung.ten_goi || trung.ho_ten)}</b> (${esc(trung.ma || '')}) – trùng Gmail hoặc số điện thoại.</p>` : ''}
