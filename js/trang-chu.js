@@ -40,7 +40,7 @@ function vTrangChu() {
     <p class="mo">Thầy tự thêm thiệp chúc mừng, ảnh thông báo và câu banner cho <a href="${TC_URL}" target="_blank" rel="noopener">guangyuhanyu.github.io</a>. Mục đang bật và trong khoảng ngày sẽ hiện cho mọi người, lưu xong là có ngay (không cần đăng lại web).</p>
     <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>📊 Thống kê truy cập</h2></div><div id="tk-hop"></div></section>
     <section class="the-giay" id="tin-khung" style="margin-bottom:16px"><div class="dau-the"><h2>📰 Bảng tin · Tin tức Hán ngữ</h2><button class="nut nho" data-act="chu-han">字 Chữ Hán mỗi tuần</button>${TC_TIN_SUA ? '<span class="the canh">Đang sửa bài</span>' : ''}</div>
-      <p class="mo nho">Hiện ở mục "Bảng tin" trên trang chủ. Tin <b>📌 ghim</b> luôn nằm đầu, sau đó là tin mới nhất; trang chủ hiện 3 tin, còn lại trong "Xem tất cả tin". Ô "Chữ Hán tuần này" tự lấy ảnh story Thầy đã bấm <b>Đã đăng</b>.</p>
+      <p class="mo nho">Hiện ở mục "Bảng tin" trên trang chủ. Tin <b>📌 ghim</b> luôn nằm đầu, các tin còn lại theo thứ tự Thầy xếp bằng nút ▲▼; trang chủ hiện 3 tin, còn lại trong "Xem tất cả tin". Ô "Chữ Hán tuần này" tự lấy ảnh story Thầy đã bấm <b>Đã đăng</b>.</p>
       ${tcSoanTin(c)}
       <h3 style="margin:18px 0 4px;font-size:15px">Bài đã đăng (${(c.tin || []).length})</h3>${tcDsTin(c)}</section>
     <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>🪧 Khung thông báo</h2>${tbTinh(c)}</div>
@@ -82,8 +82,7 @@ function tbDsLuu(c) {
   const ds = (c.tb_luu || []).slice().sort((a, b) => String(b.luu_luc || '').localeCompare(String(a.luu_luc || '')));
   if (!ds.length) return '<p class="mo nho" style="margin:6px 0 0">Chưa có. Mỗi lần Thầy bấm Lưu, thông báo sẽ được lưu vào đây.</p>';
   const dang = (c.thong_bao || {}).id;
-  return ds.map((t, i) => `<div class="tc-dong">
-      <div class="tc-xep"><button class="nut nho" data-act="tc-tin-xep" data-id="${t.id}" data-h="-1" title="Đưa lên trên"${i && !!ds[i - 1].ghim === !!t.ghim ? '' : ' disabled'}>▲</button><button class="nut nho" data-act="tc-tin-xep" data-id="${t.id}" data-h="1" title="Đưa xuống dưới"${i < ds.length - 1 && !!ds[i + 1].ghim === !!t.ghim ? '' : ' disabled'}>▼</button></div><div class="tc-nd"><b>${esc(tbChu(t.html).slice(0, 90) || '(ảnh)')}${tbChu(t.html).length > 90 ? '…' : ''}</b> ${t.id === dang && (c.thong_bao || {}).html ? '<span class="the tot">Đang dùng</span>' : ''}<small class="mo">Lưu ${t.luu_luc ? ngayVN(t.luu_luc.slice(0, 10)) : ''}${t.tu || t.den ? ' · hiện ' + (t.tu ? ngayVN(t.tu) : '…') + ' – ' + (t.den ? ngayVN(t.den) : '…') : ''}</small></div>
+  return ds.map(t => `<div class="tc-dong"><div class="tc-nd"><b>${esc(tbChu(t.html).slice(0, 90) || '(ảnh)')}${tbChu(t.html).length > 90 ? '…' : ''}</b> ${t.id === dang && (c.thong_bao || {}).html ? '<span class="the tot">Đang dùng</span>' : ''}<small class="mo">Lưu ${t.luu_luc ? ngayVN(t.luu_luc.slice(0, 10)) : ''}${t.tu || t.den ? ' · hiện ' + (t.tu ? ngayVN(t.tu) : '…') + ' – ' + (t.den ? ngayVN(t.den) : '…') : ''}</small></div>
     <div class="tc-nut">${t.id === dang && (c.thong_bao || {}).html ? '' : `<button class="nut nho" data-act="tc-tb-dung" data-id="${t.id}">Dùng lại</button>`}<button class="nut nho" data-act="tc-tb-xoa-luu" data-id="${t.id}">Xoá</button></div></div>`).join('');
 }
 function tbCongCu() { return `      <div class="tb-cong">
@@ -102,7 +101,8 @@ const tcTin = c => (c.tin || []).slice().sort((a, b) => (b.ghim ? 1 : 0) - (a.gh
 function tcDsTin(c) {
   const ds = tcTin(c);
   if (!ds.length) return '<p class="mo nho" style="margin:6px 0 0">Chưa có tin nào.</p>';
-  return ds.map(t => `<div class="tc-dong">
+  return ds.map((t, i) => `<div class="tc-dong">
+      <div class="tc-xep"><button class="nut nho" data-act="tc-tin-xep" data-id="${t.id}" data-h="-1" title="Đưa lên trên"${i && !!ds[i - 1].ghim === !!t.ghim ? '' : ' disabled'}>▲</button><button class="nut nho" data-act="tc-tin-xep" data-id="${t.id}" data-h="1" title="Đưa xuống dưới"${i < ds.length - 1 && !!ds[i + 1].ghim === !!t.ghim ? '' : ' disabled'}>▼</button></div>
       <div class="tc-nd"><b>${t.ghim ? '📌 ' : ''}${esc(t.tieu_de)}</b> <span class="the ${t.bat === false ? 'mo' : 'tot'}">${t.bat === false ? 'Đang ẩn' : 'Đang hiện'}</span><small class="mo">${t.ngay ? ngayVN(t.ngay) : ''}${t.nhan ? ' · ' + esc(t.nhan) : ''}${t.link ? ' · link: ' + esc(t.link) : ''}</small></div>
       <div class="tc-nut"><button class="nut nho" data-act="tc-ghim" data-id="${t.id}">${t.ghim ? 'Bỏ ghim' : '📌 Ghim'}</button><button class="nut nho" data-act="tc-bat" data-loai="tin" data-id="${t.id}">${t.bat === false ? 'Hiện' : 'Ẩn'}</button><button class="nut nho" data-act="tc-tin-sua" data-id="${t.id}">Sửa</button><button class="nut nho" data-act="tc-tin-xoa" data-id="${t.id}">Xoá</button></div></div>`).join('');
 }
