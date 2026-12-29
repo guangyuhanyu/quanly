@@ -838,7 +838,7 @@ function soTienCK(L, k, st, vc) {
   if (sn > 1 && st.hpKieu === 'rieng') so = Math.round(so / sn / 1000) * 1000;
   return so;
 }
-const noiDungCK = (L, k) => `${boDau(typeof tenLopIn === 'function' ? tenLopIn(L) : L.ten)} ${k ? k.ma : ''}`;
+const noiDungCK = (L, k) => `${k && k.ma ? k.ma + ' ' : ''}${boDau(typeof tenLopIn === 'function' ? tenLopIn(L) : L.ten)}`; // mã trước để không bị cắt (tối đa 25 ký tự)
 function datQRck(w, so, nd, zh) {
   try {
     const d = w.document, img = [...d.querySelectorAll('img.qimg')].find(i => /chuyển khoản/i.test(i.alt || '')); if (!img) return;
@@ -846,9 +846,12 @@ function datQRck(w, so, nd, zh) {
     if (cap && cap.dataset.goc == null) cap.dataset.goc = cap.textContent;
     if (img.dataset.goc == null) img.dataset.goc = img.getAttribute('src');
     const pl = so > 0 && w.qrcode ? vietQR(so, nd) : '';
-    if (!pl) { img.src = img.dataset.goc; if (cap) cap.textContent = cap.dataset.goc; return; }
-    const qr = w.qrcode(0, 'M'); qr.addData(pl); qr.make();
-    img.src = qr.createDataURL(8, 2);
+    if (!pl) { img.src = img.dataset.goc; d.querySelectorAll('img.qimg').forEach(i => i.removeAttribute('style')); if (cap) cap.textContent = cap.dataset.goc; return; }
+    const qr = w.qrcode(0, 'L'); qr.addData(pl); qr.make();
+    img.src = qr.createDataURL(10, 3);
+    // Mã VietQR dày ô hơn QR thường: in to, nền trắng, không cắt góc để điện thoại quét được
+    d.querySelectorAll('img.qimg').forEach(i => { i.style.cssText = 'width:112px;height:112px;object-fit:contain'; });
+    img.style.cssText += ';border-radius:6px;background:#fff;padding:3px;box-sizing:border-box;image-rendering:pixelated';
     if (cap) cap.textContent = `${cap.dataset.goc} · ${zh ? tienZh(so) : tien(so)}`;
   } catch (e) { console.warn('QR chuyển khoản', e); }
 }
