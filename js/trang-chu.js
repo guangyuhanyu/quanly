@@ -82,7 +82,8 @@ function tbDsLuu(c) {
   const ds = (c.tb_luu || []).slice().sort((a, b) => String(b.luu_luc || '').localeCompare(String(a.luu_luc || '')));
   if (!ds.length) return '<p class="mo nho" style="margin:6px 0 0">Chưa có. Mỗi lần Thầy bấm Lưu, thông báo sẽ được lưu vào đây.</p>';
   const dang = (c.thong_bao || {}).id;
-  return ds.map(t => `<div class="tc-dong"><div class="tc-nd"><b>${esc(tbChu(t.html).slice(0, 90) || '(ảnh)')}${tbChu(t.html).length > 90 ? '…' : ''}</b> ${t.id === dang && (c.thong_bao || {}).html ? '<span class="the tot">Đang dùng</span>' : ''}<small class="mo">Lưu ${t.luu_luc ? ngayVN(t.luu_luc.slice(0, 10)) : ''}${t.tu || t.den ? ' · hiện ' + (t.tu ? ngayVN(t.tu) : '…') + ' – ' + (t.den ? ngayVN(t.den) : '…') : ''}</small></div>
+  return ds.map((t, i) => `<div class="tc-dong">
+      <div class="tc-xep"><button class="nut nho" data-act="tc-tin-xep" data-id="${t.id}" data-h="-1" title="Đưa lên trên"${i && !!ds[i - 1].ghim === !!t.ghim ? '' : ' disabled'}>▲</button><button class="nut nho" data-act="tc-tin-xep" data-id="${t.id}" data-h="1" title="Đưa xuống dưới"${i < ds.length - 1 && !!ds[i + 1].ghim === !!t.ghim ? '' : ' disabled'}>▼</button></div><div class="tc-nd"><b>${esc(tbChu(t.html).slice(0, 90) || '(ảnh)')}${tbChu(t.html).length > 90 ? '…' : ''}</b> ${t.id === dang && (c.thong_bao || {}).html ? '<span class="the tot">Đang dùng</span>' : ''}<small class="mo">Lưu ${t.luu_luc ? ngayVN(t.luu_luc.slice(0, 10)) : ''}${t.tu || t.den ? ' · hiện ' + (t.tu ? ngayVN(t.tu) : '…') + ' – ' + (t.den ? ngayVN(t.den) : '…') : ''}</small></div>
     <div class="tc-nut">${t.id === dang && (c.thong_bao || {}).html ? '' : `<button class="nut nho" data-act="tc-tb-dung" data-id="${t.id}">Dùng lại</button>`}<button class="nut nho" data-act="tc-tb-xoa-luu" data-id="${t.id}">Xoá</button></div></div>`).join('');
 }
 function tbCongCu() { return `      <div class="tb-cong">
@@ -97,7 +98,7 @@ function tbCongCu() { return `      <div class="tb-cong">
       <div class="tb-emoji">${['🎉', '🧧', '🏮', '🌸', '🍁', '❄️', '🎄', '🌕', '📚', '✍️', '📢', '⏰', '📅', '✅', '❗', '❤️', '🙏', '😊', '👉', '⭐', '🔥', '🎁', '☀️', '🍀'].map(e => `<button type="button" data-tb-emoji="${e}">${e}</button>`).join('')}</div>`; }
 const TC_MAU = [['#425961', 'Xám xanh'], ['#7F2015', 'Đỏ son'], ['#2B3F5C', 'Lam chàm'], ['#2E5B4F', 'Ngọc bích'], ['#5B3D2A', 'Nâu trà'], ['#4A3956', 'Tím mực'], ['#4D5636', 'Xanh rêu'], ['#8A6A12', 'Vàng đồng']];
 const TC_NHAN = ['Tin HSK', 'Lịch thi', 'Kinh nghiệm thi', 'Mẹo học', 'Ngữ pháp', 'Từ vựng', 'Chữ Hán', 'Văn hoá', 'Du học', 'Tuyển sinh'];
-const tcTin = c => (c.tin || []).slice().sort((a, b) => (b.ghim ? 1 : 0) - (a.ghim ? 1 : 0) || String(b.ngay || '').localeCompare(String(a.ngay || '')));
+const tcTin = c => (c.tin || []).slice().sort((a, b) => (b.ghim ? 1 : 0) - (a.ghim ? 1 : 0)); // thứ tự = thứ tự Thầy xếp (tin ghim luôn ở trên)
 function tcDsTin(c) {
   const ds = tcTin(c);
   if (!ds.length) return '<p class="mo nho" style="margin:6px 0 0">Chưa có tin nào.</p>';
@@ -275,6 +276,7 @@ HD_THEM.push({
   'tc-sua-banner': el => moSuaBanner(el.dataset.id),
   'tc-tin-sua': el => { TC_TIN_SUA = el.dataset.id; ve(); setTimeout(() => { const k = document.getElementById('tin-khung'); if (k) k.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); },
   'tc-nhan-chon': el => { const i = document.getElementById('tin-nhan'); if (!i) return; i.value = i.value === el.dataset.v ? '' : el.dataset.v; el.parentNode.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.v === i.value)); },
+  'tc-tin-xep': async el => { const c = tcCfg(), ds = tcTin(c), i = ds.findIndex(y => y.id === el.dataset.id), j = i + Number(el.dataset.h); if (i < 0 || j < 0 || j >= ds.length || !!ds[i].ghim !== !!ds[j].ghim) return; [ds[i], ds[j]] = [ds[j], ds[i]]; c.tin = ds; await tcLuu(c); ve(); },
   'tc-tin-huy': () => { TC_TIN_SUA = null; ve(); },
   'tc-tin-trang': async () => { if (!(await hoi('Xoá trắng khung soạn tin?', 'Xoá trắng'))) return; ['tin-tieu-de', 'tin-nhan', 'tin-tom-tat', 'tin-link'].forEach(i => { const o = document.getElementById(i); if (o) o.value = ''; }); const o = document.getElementById('tin-soan'); if (o) o.innerHTML = ''; },
   'tc-tin-xoa': async el => { const c = tcCfg(), t = (c.tin || []).find(y => y.id === el.dataset.id); if (!t) return; if (!(await hoi(`Xoá bài "${esc(t.tieu_de)}" khỏi trang chủ?`, 'Xoá', 'nguy'))) return; c.tin = c.tin.filter(y => y.id !== t.id); if (TC_TIN_SUA === t.id) TC_TIN_SUA = null; await tcLuu(c); toast('Đã xoá bài'); ve(); },
@@ -287,7 +289,7 @@ HD_THEM.push({
     const c = tcCfg(), cu = TC_TIN_SUA && (c.tin || []).find(y => y.id === TC_TIN_SUA);
     const moi = { id: cu ? cu.id : 'tin' + Date.now().toString(36), tieu_de: tieu, nhan: g('tin-nhan').trim(), ngay: g('tin-ngay') || homNay(), tom_tat: g('tin-tom-tat').trim(),
       noi_dung_html: chu || /<img/i.test(html) ? html : '', noi_dung: chu, link, mau: (cu && cu.mau) || '', ghim: document.getElementById('tin-ghim').checked, bat: document.getElementById('tin-bat').checked };
-    c.tin = cu ? c.tin.map(y => y.id === cu.id ? moi : y) : [...(c.tin || []), moi];
+    c.tin = cu ? c.tin.map(y => y.id === cu.id ? moi : y) : [moi, ...(c.tin || [])];
     await tcLuu(c); toast(cu ? 'Đã lưu bài ✓' : 'Đã đăng tin lên trang chủ ✓'); TC_TIN_SUA = null; ve();
   },
   'tc-ghim': async el => { const c = tcCfg(), x = (c.tin || []).find(y => y.id === el.dataset.id); if (!x) return; x.ghim = !x.ghim; await tcLuu(c); toast(x.ghim ? 'Đã ghim tin lên đầu 📌' : 'Đã bỏ ghim'); ve(); },
