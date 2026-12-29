@@ -1,6 +1,6 @@
 /* =========================================================
    MÃ HỌC VIÊN 8 SỐ – quản lý ngay trong web (bản 10.0)
-   · Mỗi quyển (h1–h4, q1–q5) vẫn có Google Sheet + Apps Script riêng như cũ; web gửi lệnh kèm "mã quản trị".
+   · Mỗi quyển (h1–h4, q1–q6) vẫn có Google Sheet + Apps Script riêng như cũ; web gửi lệnh kèm "mã quản trị".
    · Đóng tiền là mở CẢ QUYỂN ("all"); hạn = buổi cuối của khoá đã đóng tiền + 15 ngày.
    · Lên quyển mới / bảo lưu / nghỉ: quyển cũ mở thêm 15 ngày rồi tự đóng.
    · Mỗi học viên giữ mã cũ; người mới dùng chung 1 mã cho mọi quyển.
@@ -15,8 +15,9 @@ const SHEET_MA = {
   q3: 'https://script.google.com/macros/s/AKfycbx0GtwZ_jEUMgECxt52JupJJQTP_HDGVg4RKvZ6QbhzHtuluUcgNDh67agerZ34T7xa/exec',
   q4: 'https://script.google.com/macros/s/AKfycbyPoKxHJMoWFI7zBbdaajCpXsbXYi7WAHr_rkKYKnDILrfForfYjkpTvXxv0Ta5FqTm/exec',
   q5: 'https://script.google.com/macros/s/AKfycbxF_-fnrJQDrCIribKcBqhEOVLYtZ6BdlbWlfiL4LIwZ54gWjKUb-Zr2sc03gdV5iMJkA/exec',
+  q6: 'https://script.google.com/macros/s/AKfycbzysZvzBYk5It-Geetc1PlR6ZRJWfzlfmH-KLC7p7i45M66HzXSHhexSWNAso6_0iF2Sw/exec',
 };
-const TEN_REPO = { h1: 'HSK 3.0 · Cấp 1', h2: 'HSK 3.0 · Cấp 2', h3: 'HSK 3.0 · Cấp 3', h4: 'HSK 3.0 · Cấp 4', q1: 'Cấp tốc Q1', q2: 'Cấp tốc Q2', q3: 'Cấp tốc Q3', q4: 'Cấp tốc Q4', q5: 'Cấp tốc Q5' };
+const TEN_REPO = { h1: 'HSK 3.0 · Cấp 1', h2: 'HSK 3.0 · Cấp 2', h3: 'HSK 3.0 · Cấp 3', h4: 'HSK 3.0 · Cấp 4', q1: 'Cấp tốc Q1', q2: 'Cấp tốc Q2', q3: 'Cấp tốc Q3', q4: 'Cấp tốc Q4', q5: 'Cấp tốc Q5', q6: 'Cấp tốc Q6' };
 const MA_THEM_NGAY = 15;
 const MAHV = { dang: false, loi: {} };
 const repoLop = L => { const c = capCua(L); return c && c.repo && SHEET_MA[c.repo] ? c.repo : ''; };
@@ -182,7 +183,7 @@ function vMaHv() {
     <table class="bang gon"><thead><tr><th>Học viên</th><th>Quyển</th><th>Mã</th><th>Hết hạn</th><th></th></tr></thead><tbody>
     ${ds.sort((a, b) => a.repo.localeCompare(b.repo)).map(x => { const ma = maCua(x.h, x.repo); return `<tr><td>${esc(x.h.ten_goi || x.h.ho_ten)}</td><td>${TEN_REPO[x.repo]}</td><td class="ma">${ma ? `<button class="lien-ket" data-act="ma-copy" data-v="${ma}">${ma}</button>` : '<span class="mo">chưa có – bấm Đồng bộ</span>'}</td><td>${ngayVN(x.exp)}</td><td>${x.exp < hn ? the('đã đóng', 'xam') : x.repo !== repoLop(x.L) ? the('quyển cũ', 'vang') : the('đang mở', 'xanh')}</td></tr>`; }).join('')}
     </tbody></table>
-  </section>`; }).join('') : `<section class="the-giay">${oTrong('Chưa có lớp nào có mã lớp + trình độ thuộc bộ bài giảng (h1–h4, q1–q5).', '<a class="nut" href="#/lop">Mở danh sách lớp</a>')}</section>`}`;
+  </section>`; }).join('') : `<section class="the-giay">${oTrong('Chưa có lớp nào có mã lớp + trình độ thuộc bộ bài giảng (h1–h4, q1–q6).', '<a class="nut" href="#/lop">Mở danh sách lớp</a>')}</section>`}`;
 }
 const HD_MA = {
   'ma-dong-bo': () => dongBoMa(),

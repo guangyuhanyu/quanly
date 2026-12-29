@@ -2,7 +2,7 @@
    TIẾN ĐỘ XEM BÀI (10.43) – học viên mở được bài trên web bài học thì gy-auth.js ghi vào bảng xem_bai.
    Nút 📖 trên thẻ lớp → bảng từng học viên: đã xem bài nào, lần gần nhất khi nào.
    ========================================================= */
-const TD_TEN = { h1: 'HSK 1', h2: 'HSK 2', h3: 'HSK 3', h4: 'HSK 4', q1: 'Quyển 1', q2: 'Quyển 2', q3: 'Quyển 3', q4: 'Quyển 4', q5: 'Quyển 5', lop: 'Trang lớp' };
+const TD_TEN = { h1: 'HSK 1', h2: 'HSK 2', h3: 'HSK 3', h4: 'HSK 4', q1: 'Quyển 1', q2: 'Quyển 2', q3: 'Quyển 3', q4: 'Quyển 4', q5: 'Quyển 5', q6: 'Quyển 6', lop: 'Trang lớp' };
 const tdBaiSo = t => { const m = t.match(/bai[-_]?(\d+)/i); return m && !/on-tap|kiem-tra|thi/i.test(t) ? +m[1] : null; };
 const tdKieu = t => { t = t.toLowerCase(); return /bai-giang/.test(t) ? 'bài giảng' : /phien-am/.test(t) ? 'bài học' : /luyen-tap/.test(t) ? 'luyện tập' : /nhan-dien/.test(t) ? 'chữ Hán' : /on-tap/.test(t) ? 'ôn tập' : /thi|kiem-tra|de-/.test(t) ? 'thi thử' : 'bài'; };
 const tdNgay = s => { const a = new Date(s), h = new Date(); a.setHours(0, 0, 0, 0); h.setHours(0, 0, 0, 0); const d = Math.round((h - a) / 864e5); return d <= 0 ? 'hôm nay' : d === 1 ? 'hôm qua' : d + ' ngày trước'; };

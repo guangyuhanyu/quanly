@@ -8,7 +8,7 @@ async function chTai() {
   CH.ds = error ? [] : (data || []);
   if ((location.hash || '#/').match(/^#\/?(hom-nay)?$/)) ve();
 }
-const TEN_SACH_CH = { h1: 'HSK 1', h2: 'HSK 2', h3: 'HSK 3', h4: 'HSK 4', q1: 'Q1', q2: 'Q2', q3: 'Q3', q4: 'Q4', q5: 'Q5' };
+const TEN_SACH_CH = { h1: 'HSK 1', h2: 'HSK 2', h3: 'HSK 3', h4: 'HSK 4', q1: 'Q1', q2: 'Q2', q3: 'Q3', q4: 'Q4', q5: 'Q5', q6: 'Q6' };
 function moChuaHieu() {
   const ds = CH.ds || [], nhom = {};
   ds.forEach(r => { const k = r.hoc_vien_id ? String(r.hoc_vien_id) : 'ma' + r.ma; (nhom[k] = nhom[k] || []).push(r); });

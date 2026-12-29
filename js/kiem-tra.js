@@ -1,6 +1,6 @@
 /* =========================================================
    KIỂM TRA WEB BÀI GIẢNG (bản 10.3)
-   Rà 9 bộ bài (Q1–Q5, HSK1–4) + trang Lớp của tôi:
+   Rà 10 bộ bài (Q1–Q6, HSK1–4) + trang Lớp của tôi:
    · trang nào bị xoá / đổi tên, tranh – file nghe – script mà trang gọi tới còn trên GitHub không,
    · trang chủ từng bộ có mở được không, trang mới thêm chưa có trong danh sách rà.
    Danh sách "trang nào gọi tới file nào" nằm ở kiem-tra-web.json (chỉ có tên file, không có khoá),
@@ -9,7 +9,7 @@
    Link Google Drive (file nghe) không kiểm được từ trình duyệt nên bỏ qua.
    ========================================================= */
 const KT_GOC = 'https://guangyuhanyu.github.io/';
-const KT_BO = [['q1', 'Quyển 1'], ['q2', 'Quyển 2'], ['q3', 'Quyển 3'], ['q4', 'Quyển 4'], ['q5', 'Quyển 5'],
+const KT_BO = [['q1', 'Quyển 1'], ['q2', 'Quyển 2'], ['q3', 'Quyển 3'], ['q4', 'Quyển 4'], ['q5', 'Quyển 5'], ['q6', 'Quyển 6'],
   ['h1', 'HSK 1'], ['h2', 'HSK 2'], ['h3', 'HSK 3'], ['h4', 'HSK 4'], ['lop', 'Lớp của tôi']];
 const KT = { dang: false, buoc: '', kq: null };
 const ktKq = () => KT.kq || caiDat('kiem_tra_web', null);

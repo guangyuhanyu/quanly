@@ -2,17 +2,17 @@
    MÃ LỚP & TRÌNH ĐỘ THỐNG NHẤT (bản 10.0)
    · Mã lớp: Năm + K (kèm) / N (nhóm) + số chạy liên tục — kèm từ 128, nhóm từ 112
      VD 26K128, 26N112 → năm sau vẫn chạy tiếp 27K140…
-   · Trình độ chọn từ danh sách: H1–H9 (HSK 3.0), C1–C6 (HSK 2.0), Q1–Q5 (cấp tốc),
+   · Trình độ chọn từ danh sách: H1–H9 (HSK 3.0), C1–C6 (HSK 2.0), Q1–Q6 (cấp tốc),
      V1–V2 (tiếng Việt), GT (giao tiếp theo nhu cầu)
    ========================================================= */
 window.HD_THEM = window.HD_THEM || [];
 const MA_LOP_BD = { K: 128, N: 112 };
-const Q_ZH = ['入门篇（上）', '入门篇（下）', '基础篇（上）', '基础篇（下）', '提高篇'];
+const Q_ZH = ['入门篇（上）', '入门篇（下）', '基础篇（上）', '基础篇（下）', '提高篇', '中级篇'];
 const SO_ZH = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
 const CAP_DS = [
   ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => ({ ma: 'H' + n, nhom: 'HSK 3.0 (New HSK)', vi: `HSK 3.0 · Cấp ${n}`, ngan: `HSK ${n}`, zh: `新HSK${SO_ZH[n]}级`, repo: n <= 4 ? 'h' + n : '' })),
   ...[1, 2, 3, 4, 5, 6].map(n => ({ ma: 'C' + n, nhom: 'HSK 2.0', vi: `HSK 2.0 · Cấp ${n}`, ngan: `HSK ${n} (2.0)`, zh: `HSK${SO_ZH[n]}级`, repo: '' })),
-  ...[1, 2, 3, 4, 5].map(n => ({ ma: 'Q' + n, nhom: 'Giáo trình luyện nói cấp tốc', vi: `Cấp tốc · Quyển ${n}`, ngan: `Cấp tốc Q${n}`, zh: `汉语口语速成·${Q_ZH[n - 1]}`, repo: 'q' + n })),
+  ...[1, 2, 3, 4, 5, 6].map(n => ({ ma: 'Q' + n, nhom: 'Giáo trình luyện nói cấp tốc', vi: `Cấp tốc · Quyển ${n}`, ngan: `Cấp tốc Q${n}`, zh: `汉语口语速成·${Q_ZH[n - 1]}`, repo: 'q' + n })),
   { ma: 'V1', nhom: 'Tiếng Việt', vi: 'Tiếng Việt · A1', ngan: 'Tiếng Việt A1', zh: '越南语 A1', repo: '' },
   { ma: 'V2', nhom: 'Tiếng Việt', vi: 'Tiếng Việt · A2', ngan: 'Tiếng Việt A2', zh: '越南语 A2', repo: '' },
   { ma: 'GT', nhom: 'Khác', vi: 'Giao tiếp theo nhu cầu', ngan: 'Giao tiếp', zh: '实用汉语口语', repo: '' },
@@ -32,7 +32,7 @@ function tenLopIn(L) {
 const repoCua = L => { const c = capCua(L); return c && c.repo ? `https://guangyuhanyu.github.io/${c.repo}/` : ''; };
 /* link thẳng tới bài giảng số n của giáo trình lớp đang học */
 const FILE_BAI = { h1: n => `bai-giang-bai${n}.html`, h2: n => `bai-giang-bai${n}.html`, h3: n => `bai-giang-bai${n}.html`, h4: n => `bai-giang-bai${n}.html`,
-  q1: n => `bai-${n}-phien-am.html`, q2: n => `Bai${n}-phien-am.html`, q3: n => `Q3-bai${n}-phien-am.html`, q4: n => `Q4-Bai${n}-phien-am.html`, q5: n => `Q5-Bai${n}-phien-am.html` };
+  q1: n => `bai-${n}-phien-am.html`, q2: n => `Bai${n}-phien-am.html`, q3: n => `Q3-bai${n}-phien-am.html`, q4: n => `Q4-Bai${n}-phien-am.html`, q5: n => `Q5-Bai${n}-phien-am.html`, q6: n => `Q6-Bai${n}-phien-am.html` };
 const soBaiTrong = s => { const m = /(?:^|[^a-zà-ỹ])b(?:ài)?\s*(\d{1,2})(?!\d)/i.exec(String(s || '')); return m ? Number(m[1]) : null; };
 function linkBai(L, n) { const c = capCua(L); return c && FILE_BAI[c.repo] && n ? repoCua(L) + FILE_BAI[c.repo](n) : ''; }
 const laLopGT = L => /^Q/.test((L && L.cap) || '');
