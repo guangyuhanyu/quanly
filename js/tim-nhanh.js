@@ -2,10 +2,10 @@
    tim-nhanh.js · (10.15) Tìm nhanh ⌘K / Ctrl K
    Gõ vài chữ (không cần dấu): lớp, học viên, trang, thao tác → ↑ ↓ chọn, Enter làm.
    ===================================================================== */
-const boDau = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+const tnBoDau = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
 function tnMuc() {
   const ra = [], hn = homNay();
-  const them = (nhom, icon, chu, phu, tu, lam) => ra.push({ nhom, icon, chu, phu, tu: boDau(tu || chu), lam });
+  const them = (nhom, icon, chu, phu, tu, lam) => ra.push({ nhom, icon, chu, phu, tu: tnBoDau(tu || chu), lam });
   /* thao tác chung */
   them('Thao tác', '＋', 'Đặt buổi học', 'N', 'dat buoi them buoi lich hoc', () => moBuoi({ ngay: hn }));
   them('Thao tác', '✓', 'Thêm việc', '', 'them viec cong viec todo', () => goiAct('them-viec'));
@@ -43,10 +43,10 @@ function moTimNhanh() {
   const inp = n.querySelector('input'), ds = n.querySelector('.tnh-ds');
   const dong = () => n.remove();
   const ve2 = () => {
-    const q = boDau(inp.value.trim()), tu = q.split(/\s+/).filter(Boolean);
+    const q = tnBoDau(inp.value.trim()), tu = q.split(/\s+/).filter(Boolean);
     kq = !tu.length ? tat.filter(x => x.nhom === 'Thao tác' || (x.nhom === 'Lớp' && !x.chu.includes('·'))).slice(0, 14)
       : tat.map(x => { const tu2 = ' ' + x.tu, dau = tu.every(t => tu2.includes(' ' + t)), co = dau || tu.every(t => x.tu.includes(t));
-          return { x, d: !co ? -1 : (dau ? 0 : 3) + (boDau(x.chu).startsWith(tu[0]) ? 0 : 1) + (x.chu.includes('·') ? .5 : 0) }; })
+          return { x, d: !co ? -1 : (dau ? 0 : 3) + (tnBoDau(x.chu).startsWith(tu[0]) ? 0 : 1) + (x.chu.includes('·') ? .5 : 0) }; })
           .filter(o => o.d >= 0).sort((a, b) => a.d - b.d).slice(0, 14).sort((a, b) => NHOM_TN.indexOf(a.x.nhom) - NHOM_TN.indexOf(b.x.nhom) || a.d - b.d).map(o => o.x);
     chon = Math.min(chon, Math.max(0, kq.length - 1)); let nhom = '';
     ds.innerHTML = kq.length ? kq.map((x, i) => `${x.nhom !== nhom ? `<p class="tnh-nhom">${(nhom = x.nhom)}</p>` : ''}<div class="tnh-dong ${i === chon ? 'on' : ''}" data-i="${i}"><i>${x.icon}</i><span>${esc(x.chu)}</span><small>${esc(x.phu || '')}</small></div>`).join('') : '<p class="tnh-trong">Không tìm thấy – thử gõ ít chữ hơn</p>';
