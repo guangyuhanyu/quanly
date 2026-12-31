@@ -15,7 +15,7 @@ const TC_CD_GOC = {
   gt: [['Q1', 'Cơ bản', '第一册', 'q1/'], ['Q2', 'Sơ cấp 1', '第二册', 'q2/'], ['Q3', 'Sơ cấp 2', '第三册', 'q3/'], ['Q4', 'Sơ cấp 3', '第四册', 'q4/'], ['Q5', 'Tiền trung cấp', '第五册', 'q5/'], ['Q6', 'Trung cấp', '第六册', 'q6/']],
   hsk: [['人', 'Làm quen nhân vật', '人物介绍', 'nhanvat/', 1], ['1', 'HSK 1', '一级', 'h1/'], ['2', 'HSK 2', '二级', 'h2/'], ['3', 'HSK 3', '三级', 'h3/'], ['4', 'HSK 4', '四级', 'h4/']] };
 const TC_CD_TEN = { gt: 'Giao tiếp · 口语速成', hsk: 'HSK 3.0 · 汉语水平考试' };
-const TC_MUA = [['auto', '🔄 Tự động theo tháng'], ['xuan', '🌸 Xuân · hoa đào'], ['ha', '🍃 Hè · lá xanh'], ['thu', '🍁 Thu · lá vàng'], ['tet', '🧧 Tết · bao lì xì'], ['dong', '❄️ Đông · tuyết'], ['tat', '⬜ Không hiệu ứng']];
+const TC_MUA = [['auto', '🔄 Tự động theo tháng'], ['xuan', '🌸 Xuân · hoa đào'], ['ha', '🍃 Hè · lá xanh'], ['thu', '🍁 Thu · lá vàng'], ['tet', '🧧 Tết · bao lì xì'], ['dong', '❄️ Đông · tùng tuyết (Noel 20–28/12)'], ['tat', '⬜ Không hiệu ứng']];
 const TC_DT_GOC = { cau_han: '千里之行，始于足下', gioi_thieu: 'Vui từng buổi học, vững từng bước đi. Cùng Guangyu Hanyu gặt hái thành tựu trên con đường chinh phục Hán ngữ, Giao tiếp hay HSK đều trọn vẹn.',
   huong_dan: ['Chạm vào quả chuông để vào Nhập môn', 'Chọn một tờ giấy để mở danh sách giáo trình', 'Chạm vào chiếc bàn thấp để vào Ôn luyện'] };
 const TC_MENU_GOC = [['nhapmon', 'Nhập môn'], ['onluyen', 'Ôn luyện'], ['vethay', 'Về Thầy'], ['camnhan', 'Cảm nhận'], ['lienhe', 'Liên hệ'], ['loptoi', 'Lớp của tôi']];
