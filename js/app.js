@@ -10,11 +10,11 @@ const MENU = [
 ];
 let NAV_DUOI = ['hom-nay', 'lich', 'lop', 'thoi-quen'];
 /* (10.14) 2 không gian: 🏮 Dạy học · 🌿 Cá nhân — mỗi bên menu, trang Hôm nay, Cần làm, thanh dưới riêng */
-const BEN_DS = { day: ['hom-nay', 'lich', 'lop', 'hoc-vien', 'bai-nop', 'tu-sach', 'tai-chinh', 'tin-mau', 'trang-chu', 'uu-dai', 'noi-dung'], ca: ['hom-nay', 'thoi-quen', 'muc-tieu', 'chi-tieu', 'quy', 'tong-ket', 'style', 'ky-niem'] };
+const BEN_DS = { day: ['hom-nay', 'lich', 'lop', 'hoc-vien', 'bai-nop', 'tu-sach', 'tai-chinh', 'tin-mau', 'trang-chu', 'uu-dai'], ca: ['hom-nay', 'thoi-quen', 'muc-tieu', 'chi-tieu', 'quy', 'tong-ket', 'style', 'ky-niem'] };
 const BEN_CHUNG = ['cong-viec', 'cai-dat'];
 const BEN_TEN = { day: ['🏮', 'Dạy học', '教学'], ca: ['🌿', 'Cá nhân', '生活'] };
 /* trang gộp thành tab trong 1 mục menu */
-const GOP_TRANG = { 'hoc-vien': [['hoc-vien', 'Học viên'], ['ma-hv', 'Mã học viên'], ['dang-ky', 'Đăng ký mới']], 'bai-nop': [['bai-nop', 'Bài nộp'], ['xem-bai', 'Xem bài'], ['so-tu', 'Sổ từ']], 'muc-tieu': [['muc-tieu', 'Mục tiêu'], ['manifest', 'Manifest'], ['nen-79', 'Ảnh nền 7–9']], 'ky-niem': [['ky-niem', 'Kỷ niệm'], ['chiem-tinh', 'Chiêm tinh']] };
+const GOP_TRANG = { 'hoc-vien': [['hoc-vien', 'Học viên'], ['ma-hv', 'Mã học viên'], ['dang-ky', 'Đăng ký mới']], 'bai-nop': [['bai-nop', 'Bài nộp'], ['xem-bai', 'Xem bài'], ['so-tu', 'Sổ từ']], 'muc-tieu': [['muc-tieu', 'Mục tiêu'], ['manifest', 'Manifest'], ['nen-79', 'Ảnh nền 7–9']], 'ky-niem': [['ky-niem', 'Kỷ niệm'], ['chiem-tinh', 'Chiêm tinh']], 'trang-chu': [['trang-chu', '🏠 Trang chủ'], ['noi-dung', '🧩 Nội dung web']] };
 const NHAN_BEN = { day: { 'tai-chinh': ['Học phí & báo cáo', '财务'] }, ca: { 'hom-nay': ['Hôm nay của tôi', '今日'], 'muc-tieu': ['Mục tiêu & Manifest', '目标'], 'ky-niem': ['Kỷ niệm & Chiêm tinh', '回忆'] } };
 let BEN = benHien();
 const dauGop = k => Object.keys(GOP_TRANG).find(h => GOP_TRANG[h].some(x => x[0] === k)) || k;
