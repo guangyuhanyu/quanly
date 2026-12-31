@@ -2283,3 +2283,6 @@ body.sv-mo { overflow: hidden; }
 
 .tc-nhan-chip{display:flex;flex-wrap:wrap;gap:6px;margin-top:-2px}.tc-nhan-chip .chip{border:1px solid #D6C997;background:#fffdf7;color:#425961;border-radius:999px;padding:4px 12px;font:500 13px 'Be Vietnam Pro',sans-serif;cursor:pointer}.tc-nhan-chip .chip:hover{border-color:#AEA56B}.tc-nhan-chip .chip.on{background:#425961;border-color:#425961;color:#fff}
 .tc-dong .tc-xep{display:flex;flex-direction:column;gap:3px;margin-right:4px}.tc-dong .tc-xep .nut{padding:1px 7px;font-size:10px;line-height:1.4;min-height:0}.tc-dong .tc-xep .nut:disabled{opacity:.25;cursor:default}
+
+/* iPhone: ô ngày tự nới rộng hơn khung → bỏ kiểu mặc định, giữ trong lề */
+@media (max-width:700px){.luoi-form{grid-template-columns:minmax(0,1fr)}.luoi-form label{min-width:0}.luoi-form input[type=date]{-webkit-appearance:none;appearance:none;box-sizing:border-box;width:100%;min-width:0;max-width:100%}}
