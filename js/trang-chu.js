@@ -41,6 +41,7 @@ function vTrangChu() {
     <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>📊 Thống kê truy cập</h2></div><div id="tk-hop"></div></section>
     ${typeof lnHtml === 'function' ? lnHtml() : ''}
     ${typeof cdHtml === 'function' ? cdHtml() : ''}
+    ${typeof tcThemHtml === 'function' ? tcThemHtml() : ''}
     <section class="the-giay" id="tin-khung" style="margin-bottom:16px"><div class="dau-the"><h2>📰 Bảng tin · Tin tức Hán ngữ</h2><button class="nut nho" data-act="chu-han">字 Chữ Hán mỗi tuần</button>${TC_TIN_SUA ? '<span class="the canh">Đang sửa bài</span>' : ''}</div>
       <p class="mo nho">Hiện ở mục "Bảng tin" trên trang chủ. Tin <b>📌 ghim</b> luôn nằm đầu, các tin còn lại theo thứ tự Thầy xếp bằng nút ▲▼; trang chủ hiện 3 tin, còn lại trong "Xem tất cả tin". Ô "Chữ Hán tuần này" tự lấy ảnh story Thầy đã bấm <b>Đã đăng</b>.</p>
       ${tcSoanTin(c)}

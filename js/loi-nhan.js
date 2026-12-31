@@ -6,6 +6,7 @@
    · Cấp độ: cai_dat 'trang_chu' → cap_do { 'gt:Q6': 'hien' | 'sap' | 'an' }.
    Cần file SQL 31 (31-loi-nhan-cap-do.sql) – đã chạy 31/12/2026.
    ========================================================= */
+/* phần cấp độ, mùa, đầu trang, menu, khung đăng ký: xem js/trang-chu-them.js */
 const LN = { ds: null, loc: 'cho_duyet', loi: '', mo: {} };
 const LN_TT = { cho_duyet: ['Chờ duyệt', 'canh'], hien: ['Đang hiện', 'tot'], an: ['Đã ẩn', 'mo'] };
 const LN_CSV = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQbUBgnReeCWJvAyYK6645eLIxywMQ1kT7deSWRiczDG2ja2GCmRIXCgOZDUqKpu63Fq7KJ6DmWXOEB/pub?gid=1451703679&single=true&output=csv';
@@ -57,6 +58,7 @@ function lnHtml() {
     ${dungWeb ? '' : `<div class="ln-chuyen"><p style="margin:0 0 6px"><b>Trang chủ đang lấy lời nhắn từ Google Sheet</b> (tab "Trang chủ" Thầy chọn tay trước đây).</p>
       <p class="mo nho" style="margin:0 0 8px">Bấm nút dưới để chép các lời nhắn cũ đang hiện vào đây rồi chuyển trang chủ sang dùng danh sách này. Sau đó Thầy bật/tắt từng lời nhắn ngay tại đây, không cần mở Google Sheet nữa.</p>
       <button class="nut chinh nho" data-act="ln-nhap">⇣ Chép lời nhắn cũ & chuyển sang quản lý tại đây</button></div>`}
+    <div class="cd-hang" style="border:0;padding:0 0 10px"><label class="mo nho" style="display:flex;align-items:center;gap:8px;margin:0">Số thẻ lời nhắn hiện mỗi lần (máy tính) <input id="ln-sothe" type="number" min="3" max="12" value="${+c.so_the || 6}" style="width:64px;font:inherit;padding:4px 6px;border:1px solid #d6c997;border-radius:8px"></label><button class="nut nho" data-act="ln-sothe">Lưu</button></div>
     <nav class="phan-doan">${[['cho_duyet', `Chờ duyệt (${dem('cho_duyet')})`], ['hien', `Đang hiện (${dem('hien')})`], ['an', `Đã ẩn (${dem('an')})`], ['tat', `Tất cả (${LN.ds.length})`]].map(([v, t]) => `<button class="${LN.loc === v ? 'on' : ''}" data-act="ln-loc" data-v="${v}">${t}</button>`).join('')}</nav>
     ${ds.length ? ds.map(the).join('') : oTrong(LN.loc === 'cho_duyet' ? 'Không có lời nhắn nào chờ duyệt.' : 'Chưa có lời nhắn ở mục này.')}
     <style>.ln-the{padding:12px 0;border-top:1px dashed var(--vien,#e3d9bd)}.ln-the.an{opacity:.65}.ln-dau{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.ln-dau small{flex-basis:100%}.ln-nd{margin:8px 0;padding:10px 14px;border-left:3px solid #C8A33A;background:rgba(255,255,255,.55);border-radius:0 10px 10px 0;font:15px/1.65 'Be Vietnam Pro',sans-serif;white-space:pre-wrap}.ln-ct{font-size:13px;margin:0 0 8px;padding:8px 12px;background:rgba(66,89,97,.06);border-radius:10px}.ln-ct p{margin:2px 0}.ln-chuyen{padding:12px 14px;border:1px solid #d6c997;border-radius:12px;background:#fbf6e6;margin:8px 0 12px}.ln-the .tc-nut{justify-content:flex-start}</style>
@@ -88,20 +90,6 @@ async function lnNhapSheet() {
   return moi.length;
 }
 
-/* ---------- khung Ẩn/hiện cấp độ ---------- */
-const CD_DS = [
-  ['gt', 'Giao tiếp · 口语速成', [['Q1', 'Quyển 1 · Cơ bản'], ['Q2', 'Quyển 2 · Sơ cấp 1'], ['Q3', 'Quyển 3 · Sơ cấp 2'], ['Q4', 'Quyển 4 · Sơ cấp 3'], ['Q5', 'Quyển 5 · Tiền trung cấp'], ['Q6', 'Quyển 6 · Trung cấp']]],
-  ['hsk', 'HSK 3.0 · 汉语水平考试', [['人', 'Làm quen nhân vật'], ['1', 'HSK 1'], ['2', 'HSK 2'], ['3', 'HSK 3'], ['4', 'HSK 4']]]];
-const CD_TT = [['hien', 'Hiện', 'Học viên bấm vào được'], ['sap', 'Sắp ra mắt', 'Hiện mờ, chưa bấm được'], ['an', 'Ẩn', 'Không hiện trên trang chủ']];
-function cdHtml() {
-  const cd = tcCfg().cap_do || {};
-  return `<section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>📚 Các cấp độ trên trang chủ</h2></div>
-    <p class="mo nho">Danh sách hiện ra khi học viên chạm vào 2 tờ giấy <b>Giao tiếp</b> và <b>HSK 3.0</b> ở đầu trang chủ. <b>Hiện</b>: bấm vào học được · <b>Sắp ra mắt</b>: hiện mờ, chưa bấm được · <b>Ẩn</b>: không hiện. Bấm là lưu ngay.</p>
-    ${CD_DS.map(([k, ten, ds]) => `<h3 style="margin:14px 0 4px;font-size:15px">${ten}</h3>${ds.map(([no, nhan]) => { const v = cd[k + ':' + no] || 'hien'; return `<div class="tc-dong cd-dong"><div class="tc-nd"><b>${esc(nhan)}</b></div>
-      <div class="cd-chon">${CD_TT.map(([t, chu, goi]) => `<button class="${v === t ? 'on ' + t : ''}" title="${goi}" data-act="cd-dat" data-k="${k}:${no}" data-v="${t}">${chu}</button>`).join('')}</div></div>`; }).join('')}`).join('')}
-    <style>.cd-chon{display:inline-flex;border:1px solid #d6c997;border-radius:999px;overflow:hidden;flex:0 0 auto}.cd-chon button{border:0;background:#fff;padding:6px 12px;font:600 13px 'Be Vietnam Pro',sans-serif;color:#5D6F73;cursor:pointer}.cd-chon button+button{border-left:1px solid #e3d9bd}.cd-chon button.on.hien{background:#425961;color:#fff}.cd-chon button.on.sap{background:#C8A33A;color:#fff}.cd-chon button.on.an{background:#8E2C22;color:#fff}.cd-dong{padding:6px 0}</style></section>`;
-}
-
 HD_THEM.push({
   'ln-loc': el => { LN.loc = el.dataset.v; ve(); },
   'ln-tai': () => { LN.ds = null; ve(); },
@@ -129,9 +117,5 @@ HD_THEM.push({
     if (!(await hoi('Chép các lời nhắn trong Google Sheet (tab "Trang chủ") vào đây, rồi chuyển trang chủ sang dùng danh sách trong web quản lý?<br><small class="mo">Lời nhắn đang hiện vẫn hiện như cũ. Google Sheet giữ nguyên, không bị xoá.</small>', 'Chép & chuyển'))) return;
     try { el.disabled = true; const n = await lnNhapSheet(); const c = tcCfg(); c.cam_nhan_nguon = 'web'; await tcLuu(c); LN.ds = null; LN.loc = 'hien'; toast(`Đã chép ${n} lời nhắn ✓ Trang chủ giờ lấy lời nhắn từ đây`); ve(); }
     catch (e) { el.disabled = false; baoLoi(e); }
-  },
-  'cd-dat': async el => {
-    const c = tcCfg(); c.cap_do = Object.assign({}, c.cap_do || {}); c.cap_do[el.dataset.k] = el.dataset.v;
-    try { await tcLuu(c); toast('Đã lưu ✓ Trang chủ cập nhật ngay'); ve(); } catch (e) { baoLoi(e); }
   },
 });
