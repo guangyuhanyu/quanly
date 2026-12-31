@@ -12,8 +12,8 @@ function bietDatAnh(u) { document.getElementById('biet-anh').value = u; document
 function bietHtml(c) {
   const ds = c.biet || [], x = (BIET_SUA && ds.find(y => y.id === BIET_SUA)) || { ngay: homNay(), bat: true, mau: BIET_MAU[ds.length % 8][0] }, hn = homNay();
   setTimeout(bietXem, 0);
-  return `<section class="the-giay" id="biet-khung" style="margin-bottom:16px"><div class="dau-the"><h2>💡 Bạn có biết?</h2><button class="nut nho" data-act="chu-han">字 Ảnh chữ Hán mỗi tuần</button></div>
-    <p class="mo nho">Thầy viết câu chuyện ngắn, web tự đặt vào khung cá chép. Trên trang chủ, chuyện <b>ghim</b> đứng đầu, rồi tới chuyện mới trong 7 ngày, sau đó là ảnh chữ Hán Thầy đã bấm <b>Đã đăng</b>.</p>
+  return `<section class="the-giay" id="biet-khung" style="margin-bottom:16px"><div class="dau-the"><h2>💡 Bạn có biết?</h2><button class="nut nho" data-act="chu-han">🖼 Ảnh story mỗi tuần</button></div>
+    <p class="mo nho">Thầy viết câu chuyện ngắn, web tự đặt vào khung cá chép. Trên trang chủ, chuyện <b>ghim</b> đứng đầu, rồi tới chuyện mới trong 7 ngày, sau đó là ảnh story mỗi tuần (chữ Hán, fact) Thầy đã bấm <b>Đã đăng</b>.</p>
     <div class="biet-luoi"><div class="biet-o">
       <label>Tiêu đề<input id="biet-td" maxlength="60" value="${esc(x.tieu_de || '')}" placeholder="VD: Vì sao người Trung Quốc kiêng tặng đồng hồ?"></label>
       <label><span>Câu chuyện <small class="mo" id="biet-dem"></small></span><textarea id="biet-nd" rows="6" maxlength="${BIET_DAI}" placeholder="Viết 2–4 câu ngắn">${esc(x.noi_dung || '')}</textarea></label>
