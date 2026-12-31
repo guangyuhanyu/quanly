@@ -107,7 +107,7 @@ function tcDsTin(c) {
   return ds.map((t, i) => `<div class="tc-dong">
       <div class="tc-xep"><button class="nut nho" data-act="tc-tin-xep" data-id="${t.id}" data-h="-1" title="Đưa lên trên"${i && !!ds[i - 1].ghim === !!t.ghim ? '' : ' disabled'}>▲</button><button class="nut nho" data-act="tc-tin-xep" data-id="${t.id}" data-h="1" title="Đưa xuống dưới"${i < ds.length - 1 && !!ds[i + 1].ghim === !!t.ghim ? '' : ' disabled'}>▼</button></div>
       <div class="tc-nd"><b>${t.ghim ? '📌 ' : ''}${esc(t.tieu_de)}</b> <span class="the ${t.bat === false ? 'mo' : 'tot'}">${t.bat === false ? 'Đang ẩn' : 'Đang hiện'}</span><small class="mo">${t.ngay ? ngayVN(t.ngay) : ''}${t.nhan ? ' · ' + esc(t.nhan) : ''}${t.link ? ' · link: ' + esc(t.link) : ''}</small></div>
-      <div class="tc-nut"><button class="nut nho" data-act="tc-ghim" data-id="${t.id}">${t.ghim ? 'Bỏ ghim' : '📌 Ghim'}</button><button class="nut nho" data-act="tc-bat" data-loai="tin" data-id="${t.id}">${t.bat === false ? 'Hiện' : 'Ẩn'}</button><button class="nut nho" data-act="tc-tin-sua" data-id="${t.id}">Sửa</button><button class="nut nho" data-act="tc-tin-xoa" data-id="${t.id}">Xoá</button></div></div>`).join('');
+      <div class="tc-nut"><button class="nut nho" data-act="tc-tin-link" data-id="${t.id}" title="Chép link mở thẳng bài này (dán vào Zalo, banner…)">🔗 Link</button><button class="nut nho" data-act="tc-ghim" data-id="${t.id}">${t.ghim ? 'Bỏ ghim' : '📌 Ghim'}</button><button class="nut nho" data-act="tc-bat" data-loai="tin" data-id="${t.id}">${t.bat === false ? 'Hiện' : 'Ẩn'}</button><button class="nut nho" data-act="tc-tin-sua" data-id="${t.id}">Sửa</button><button class="nut nho" data-act="tc-tin-xoa" data-id="${t.id}">Xoá</button></div></div>`).join('');
 }
 let TC_TIN_SUA = null;
 function tcSoanTin(c) {
@@ -192,6 +192,7 @@ function moSuaBanner(id) {
   moHop({ tieuDe: b ? 'Sửa câu banner' : '＋ Thêm câu banner', noiDung: `
     <label>Câu thông báo<input name="chu" maxlength="140" value="${esc(x.chu || '')}" placeholder="VD: Lớp nghỉ Tết từ 14/2 đến 22/2 · Chúc mọi người năm mới an khang!"></label>
     <label>Link khi bấm <small class="mo">(không bắt buộc)</small><input name="link" value="${esc(x.link || '')}" placeholder="https://…"></label>
+    ${(c.tin || []).length ? `<label>Hoặc bấm vào thì mở một bài trong Bảng tin<select onchange="if(this.value)this.closest('.hop').querySelector('[name=link]').value=this.value"><option value="">— chọn bài —</option>${(c.tin || []).map(t => `<option value="${TC_URL}#tin=${esc(t.id)}" ${x.link === TC_URL + '#tin=' + t.id ? 'selected' : ''}>${esc(t.tieu_de)}</option>`).join('')}</select></label>` : ''}
     ${tcO(x, 'câu này')}`,
     nut: [...(b ? [{ chu: 'Xoá', trai: true, bam: async () => { if (!(await hoi('Xoá câu banner này?', 'Xoá', 'nguy'))) return false; const c2 = tcCfg(); c2.banner = c2.banner.filter(y => y.id !== b.id); await tcLuu(c2); toast('Đã xoá'); ve(); } }] : []),
       { chu: 'Huỷ', bam: () => { } },
@@ -277,6 +278,7 @@ HD_THEM.push({
   'nh-bat': async el => { const k = el.dataset.k, n = nhCua(tcCfg(), k); await nhLuu(k, { bat: !n.bat }); toast(!n.bat ? 'Đã bật nhạc ✓' : 'Đã tắt nhạc'); ve(); },
   'nh-goc': async el => { const k = el.dataset.k, n = nhCua(tcCfg(), k); if (n.file && coSupa()) DBX.sb.storage.from('tai-lieu').remove([n.file]).catch(() => { }); await nhLuu(k, { url: '', file: '', ten: '' }); toast('Đã dùng lại nhạc sẵn ✓'); ve(); },
   'tc-sua-banner': el => moSuaBanner(el.dataset.id),
+  'tc-tin-link': async el => { const u = TC_URL + '#tin=' + el.dataset.id; try { await navigator.clipboard.writeText(u); toast('Đã chép link bài ✓ Dán vào Zalo hoặc banner'); } catch (e) { prompt('Link mở thẳng bài:', u); } },
   'tc-tin-sua': el => { TC_TIN_SUA = el.dataset.id; ve(); setTimeout(() => { const k = document.getElementById('tin-khung'); if (k) k.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); },
   'tc-nhan-chon': el => { const i = document.getElementById('tin-nhan'); if (!i) return; i.value = i.value === el.dataset.v ? '' : el.dataset.v; el.parentNode.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.v === i.value)); },
   'tc-tin-xep': async el => { const c = tcCfg(), ds = tcTin(c), i = ds.findIndex(y => y.id === el.dataset.id), j = i + Number(el.dataset.h); if (i < 0 || j < 0 || j >= ds.length || !!ds[i].ghim !== !!ds[j].ghim) return; [ds[i], ds[j]] = [ds[j], ds[i]]; c.tin = ds; await tcLuu(c); ve(); },
