@@ -34,7 +34,7 @@ function vTrangChu() {
       <div class="tc-nd"><b>${esc(t.tieu_de || '(không tiêu đề)')}</b> ${the(t, tt)}<small class="mo">${tcKhoang(t)}${t.nut_link ? ' · nút: ' + esc(t.nut_chu || 'bấm ảnh') : ''}</small></div>
       <div class="tc-nut"><button class="nut nho" data-act="tc-bat" data-loai="thiep" data-id="${t.id}">${t.bat === false ? 'Bật' : 'Tắt'}</button><button class="nut nho" data-act="tc-sua-thiep" data-id="${t.id}">Sửa</button></div></div>`; }).join('') : oTrong('Chưa có thiệp / ảnh thông báo nào.');
   const dsBanner = c.banner.length ? c.banner.map(b => { const tt = tcTinhTrang(b); return `<div class="tc-dong">
-      <div class="tc-nd"><b>${esc(b.chu)}</b> ${the(b, tt)}<small class="mo">${tcKhoang(b)}${b.link ? ' · link: ' + esc(b.link) : ''}</small></div>
+      <div class="tc-nd"><b>${esc(b.chu)}</b> ${the(b, [tt[0].replace(' trên trang chủ', ''), tt[1]])}${b.loai === 'nghi' ? ' <span class="the canh">Lịch nghỉ</span>' : ''}<small class="mo">${tcKhoang(b)} · hiện ở: ${bnrTen(b)}${b.link ? ' · link: ' + esc(b.link) : ''}</small></div>
       <div class="tc-nut"><button class="nut nho" data-act="tc-bat" data-loai="banner" data-id="${b.id}">${b.bat === false ? 'Bật' : 'Tắt'}</button><button class="nut nho" data-act="tc-sua-banner" data-id="${b.id}">Sửa</button></div></div>`; }).join('') : oTrong('Chưa có câu banner nào.');
   return `<header class="dau-trang gon"><div><p class="mat-tren">guangyuhanyu.github.io</p><h1>${ICON['trang-chu'] || '🏠'} Trang chủ</h1></div></header>
     <p class="mo">Thầy tự thêm thiệp chúc mừng, ảnh thông báo và câu banner cho <a href="${TC_URL}" target="_blank" rel="noopener">guangyuhanyu.github.io</a>. Mục đang bật và trong khoảng ngày sẽ hiện cho mọi người, lưu xong là có ngay (không cần đăng lại web).</p>
@@ -187,20 +187,31 @@ function moSuaThiep(id) {
       } }] });
 }
 
+/* câu banner hiện ở đâu, loại gì (câu cũ chưa có 'noi' = chỉ trang chủ) */
+const BNR_NOI = [['tc', 'Trang chủ'], ['lop', 'Lớp của tôi'], ['quyen', 'Trang các quyển (Q1–Q6, H1–H4)']];
+const bnrNoi = b => b.noi || { tc: 1 };
+const bnrTen = b => BNR_NOI.filter(n => bnrNoi(b)[n[0]]).map(n => n[0] === 'quyen' ? 'Trang các quyển' : n[1]).join(', ') || 'chưa chọn nơi nào';
+/* lịch nghỉ: chọn ngày nghỉ thì tự điền ngày hiện (trước 7 ngày → hết ngày nghỉ) */
+function bnrNgayNghi(o) { const h = o.closest('.hop'), q = n => h.querySelector(`[name=${n}]`), a = q('nghi_tu').value, z = q('nghi_den').value; if (a) { const d = new Date(a + 'T12:00:00'); d.setDate(d.getDate() - 7); q('tu').value = d.toISOString().slice(0, 10); } if (z || a) q('den').value = z || a; }
 function moSuaBanner(id) {
   const c = tcCfg(), b = c.banner.find(x => x.id === id), x = b || {};
-  moHop({ tieuDe: b ? 'Sửa câu banner' : '＋ Thêm câu banner', noiDung: `
+  moHop({ tieuDe: b ? 'Sửa câu banner' : '＋ Thêm câu banner', noiDung: `<style>.bnr-form>label,.bnr-form .luoi-form label{display:block;margin:0 0 10px;font-weight:600;font-size:13.5px}.bnr-form input:not([type=checkbox]),.bnr-form select{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:42px;margin-top:5px;padding:8px 12px;border:1px solid var(--vien);border-radius:10px;background:#fff;font:400 15px/1.4 inherit;font-family:inherit;color:inherit}.bnr-form label.hop-chon-dong{display:flex;align-items:center;gap:10px;min-height:36px;margin:0;font-weight:500}.bnr-form [type=checkbox]{flex:none;width:18px;height:18px;margin:0}.bnr-form fieldset small{display:block;margin-top:6px;line-height:1.5}</style><div class="bnr-form">
     <label>Câu thông báo<input name="chu" maxlength="140" value="${esc(x.chu || '')}" placeholder="VD: Lớp nghỉ Tết từ 14/2 đến 22/2 · Chúc mọi người năm mới an khang!"></label>
     <label>Link khi bấm <small class="mo">(không bắt buộc)</small><input name="link" value="${esc(x.link || '')}" placeholder="https://…"></label>
     ${(c.tin || []).length ? `<label>Hoặc bấm vào thì mở một bài trong Bảng tin<select onchange="if(this.value)this.closest('.hop').querySelector('[name=link]').value=this.value"><option value="">— chọn bài —</option>${(c.tin || []).map(t => `<option value="${TC_URL}#tin=${esc(t.id)}" ${x.link === TC_URL + '#tin=' + t.id ? 'selected' : ''}>${esc(t.tieu_de)}</option>`).join('')}</select></label>` : ''}
-    ${tcO(x, 'câu này')}`,
+    <label>Loại tin<select name="loai" onchange="this.closest('.hop').querySelector('.bn-nghi').style.display=this.value==='nghi'?'':'none'"><option value="uu" ${x.loai !== 'nghi' ? 'selected' : ''}>Ưu đãi, tin chung (học viên tắt là thôi)</option><option value="nghi" ${x.loai === 'nghi' ? 'selected' : ''}>Lịch nghỉ (màu đỏ, mỗi ngày nhắc lại, được ưu tiên)</option></select></label>
+    <div class="bn-nghi luoi-form" style="${x.loai === 'nghi' ? '' : 'display:none'}"><label>Nghỉ từ ngày<input type="date" name="nghi_tu" value="${x.nghi_tu || ''}" onchange="bnrNgayNghi(this)"></label><label>Đến hết ngày<input type="date" name="nghi_den" value="${x.nghi_den || ''}" onchange="bnrNgayNghi(this)"></label></div>
+    <fieldset class="bn-noi" style="margin:10px 0"><legend>Hiện ở đâu</legend>${BNR_NOI.map(n => `<label class="hop-chon-dong"><input type="checkbox" name="noi_${n[0]}" ${bnrNoi(x)[n[0]] ? 'checked' : ''}> ${n[1]}</label>`).join('')}<small class="mo">Ở các quyển, tin chỉ nằm đầu trang mục lục, không hiện trong bài, không hiện khi chiếu toàn màn hình và trên máy của Thầy.</small></fieldset>
+    ${tcO(x, 'câu này')}</div>`,
     nut: [...(b ? [{ chu: 'Xoá', trai: true, bam: async () => { if (!(await hoi('Xoá câu banner này?', 'Xoá', 'nguy'))) return false; const c2 = tcCfg(); c2.banner = c2.banner.filter(y => y.id !== b.id); await tcLuu(c2); toast('Đã xoá'); ve(); } }] : []),
       { chu: 'Huỷ', bam: () => { } },
       { chu: 'Lưu', kieu: 'chinh', bam: async n => {
         const f = docForm(n); if (!(f.chu || '').trim()) { toast('Thầy nhập câu thông báo nhé', 'canh'); return false; }
         if (f.tu && f.den && f.den < f.tu) { toast('Ngày kết thúc đang trước ngày bắt đầu', 'canh'); return false; }
         let link = (f.link || '').trim(); if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link;
-        const moi = { id: b ? b.id : 'bn' + Date.now().toString(36), chu: f.chu.trim(), link, tu: f.tu || '', den: f.den || '', bat: !!f.bat };
+        const moi = { id: b ? b.id : 'bn' + Date.now().toString(36), chu: f.chu.trim(), link, tu: f.tu || '', den: f.den || '', bat: !!f.bat, loai: f.loai || 'uu', noi: { tc: f.noi_tc ? 1 : 0, lop: f.noi_lop ? 1 : 0, quyen: f.noi_quyen ? 1 : 0 } };
+        if (moi.loai === 'nghi') { moi.nghi_tu = f.nghi_tu || ''; moi.nghi_den = f.nghi_den || ''; }
+        if (!moi.noi.tc && !moi.noi.lop && !moi.noi.quyen) { toast('Thầy chọn ít nhất một nơi hiện nhé', 'canh'); return false; }
         const c2 = tcCfg(); c2.banner = b ? c2.banner.map(y => y.id === b.id ? moi : y) : [...c2.banner, moi];
         await tcLuu(c2); toast(b ? 'Đã lưu ✓' : 'Đã thêm câu banner ✓'); ve();
       } }] });
