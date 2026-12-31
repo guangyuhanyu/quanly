@@ -19,11 +19,19 @@ function tcTinhTrang(x) {
   return ['Đang hiện trên trang chủ', 'tot'];
 }
 function tbTinh(c) { const t = c.thong_bao; if (!t || !t.html) return '<span class="the mo">Chưa có</span>'; const tt = tcTinhTrang(t); return `<span class="the ${tt[1]}">${tt[0]}</span>`; }
-const NH_MUA = [['tet', '🧧 Tết'], ['xuan', '🌸 Xuân'], ['ha', '🍃 Hạ'], ['thu', '🍁 Thu'], ['trungthu', '🏮 Trung thu'], ['dong', '❄️ Đông']];
-const NH_MD = { tet: [true, .2], xuan: [false, .22], ha: [false, .2], thu: [false, .26], trungthu: [false, .2], dong: [false, .22] };
+const NH_MUA = [['xuan', '🌸 Xuân'], ['ha', '🍃 Hè'], ['thu', '🍁 Thu'], ['dong', '❄️ Đông'], ['tet', '🧧 Tết'], ['nguyen', '🏮 Nguyên Tiêu'], ['doan', '🎋 Đoan Ngọ'], ['trungthu', '🌕 Trung thu'], ['noel', '🎄 Noel']];
+/* lễ nằm trong một mùa: chưa chỉnh thì phát nhạc của mùa đó */
+const NH_LE = { nguyen: ['xuan', 'Xuân'], doan: ['ha', 'Hè'], trungthu: ['thu', 'Thu'], noel: ['dong', 'Đông'] };
+const NH_MD = { tet: [true, .2], xuan: [false, .22], ha: [false, .2], thu: [false, .26], trungthu: [false, .2], dong: [false, .22], nguyen: [true, .2], doan: [true, .2], noel: [true, .2] };
 function nhCua(c, k) { const n = (c.nhac || {})[k] || {}, md = NH_MD[k]; return { bat: n.bat != null ? n.bat : md[0], vol: n.vol != null ? n.vol : md[1], url: n.url || '', file: n.file || '', ten: n.ten || '' }; }
 async function nhLuu(k, sua) { const c = tcCfg(); c.nhac = Object.assign({}, c.nhac || {}); c.nhac[k] = Object.assign(nhCua(c, k), sua); await tcLuu(c); }
 const tcKhoang = x => x.tu || x.den ? `${x.tu ? ngayNgan(x.tu) : '…'} → ${x.den ? ngayNgan(x.den) : 'không hạn'}` : 'Không giới hạn ngày';
+
+const TC_NHOM = [['Đăng bài', [['tin', 'Bảng tin'], ['banner', 'Banner'], ['tb', 'Khung thông báo'], ['thiep', 'Thiệp']]], ['Giao diện', [['mua', 'Mùa và lễ'], ['nhac', 'Nhạc nền']]], ['Nội dung trang', [['gt', 'Giáo trình'], ['dau', 'Đầu trang'], ['menu', 'Menu'], ['dk', 'Khung đăng ký']]], ['Học viên', [['ln', 'Lời nhắn'], ['tk', 'Thống kê']]]];
+let TC_NHAN_NAY = '';
+function tcNhanNay() { const co = k => TC_NHOM.some(n => n[1].some(x => x[0] === k)); if (!TC_NHAN_NAY) try { TC_NHAN_NAY = localStorage.getItem('gyq_tc_nhan') || ''; } catch (e) { } return co(TC_NHAN_NAY) ? TC_NHAN_NAY : (TC_NHAN_NAY = 'tin'); }
+function tcMoNhan(k) { TC_NHAN_NAY = k; try { localStorage.setItem('gyq_tc_nhan', k); } catch (e) { } document.querySelectorAll('[data-tc-nhan]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tcNhan === k)); document.querySelectorAll('[data-tc-phan]').forEach(d => { d.hidden = d.dataset.tcPhan !== k; if (d.hidden) d.querySelectorAll('audio').forEach(a => a.pause()); }); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-tc-nhan]'); if (b) tcMoNhan(b.dataset.tcNhan); });
 
 function vTrangChu() {
   setTimeout(() => { if (typeof tkTai === 'function') { if (TKX.ds) tkVe(); else tkTai(); } }, 0);
@@ -36,17 +44,16 @@ function vTrangChu() {
   const dsBanner = c.banner.length ? c.banner.map(b => { const tt = tcTinhTrang(b); return `<div class="tc-dong">
       <div class="tc-nd"><b>${esc(b.chu)}</b> ${the(b, [tt[0].replace(' trên trang chủ', ''), tt[1]])}${b.loai === 'nghi' ? ' <span class="the canh">Lịch nghỉ</span>' : ''}<small class="mo">${tcKhoang(b)} · hiện ở: ${bnrTen(b)}${b.link ? ' · link: ' + esc(b.link) : ''}</small></div>
       <div class="tc-nut"><button class="nut nho" data-act="tc-bat" data-loai="banner" data-id="${b.id}">${b.bat === false ? 'Bật' : 'Tắt'}</button><button class="nut nho" data-act="tc-sua-banner" data-id="${b.id}">Sửa</button></div></div>`; }).join('') : oTrong('Chưa có câu banner nào.');
-  return `<header class="dau-trang gon"><div><p class="mat-tren">guangyuhanyu.github.io</p><h1>${ICON['trang-chu'] || '🏠'} Trang chủ</h1></div></header>
-    <p class="mo">Thầy tự thêm thiệp chúc mừng, ảnh thông báo và câu banner cho <a href="${TC_URL}" target="_blank" rel="noopener">guangyuhanyu.github.io</a>. Mục đang bật và trong khoảng ngày sẽ hiện cho mọi người, lưu xong là có ngay (không cần đăng lại web).</p>
-    <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>📊 Thống kê truy cập</h2></div><div id="tk-hop"></div></section>
-    ${typeof lnHtml === 'function' ? lnHtml() : ''}
-    ${typeof cdHtml === 'function' ? cdHtml() : ''}
-    ${typeof tcThemHtml === 'function' ? tcThemHtml() : ''}
-    <section class="the-giay" id="tin-khung" style="margin-bottom:16px"><div class="dau-the"><h2>📰 Bảng tin · Tin tức Hán ngữ</h2><button class="nut nho" data-act="chu-han">字 Chữ Hán mỗi tuần</button>${TC_TIN_SUA ? '<span class="the canh">Đang sửa bài</span>' : ''}</div>
+  const p = typeof tcThemPhan === 'function' ? tcThemPhan() : {}, cho = typeof LN !== 'undefined' && LN.ds ? LN.ds.filter(r => r.trang_thai === 'cho_duyet').length : 0;
+  /* mỗi nhãn một phần; các phần vẫn nằm sẵn trên trang (chỉ ẩn) nên đổi nhãn không mất chữ đang soạn */
+  const PHAN = {
+    tin: `<section class="the-giay" id="tin-khung" style="margin-bottom:16px"><div class="dau-the"><h2>📰 Bảng tin · Tin tức Hán ngữ</h2><button class="nut nho" data-act="chu-han">字 Chữ Hán mỗi tuần</button>${TC_TIN_SUA ? '<span class="the canh">Đang sửa bài</span>' : ''}</div>
       <p class="mo nho">Hiện ở mục "Bảng tin" trên trang chủ. Tin <b>📌 ghim</b> luôn nằm đầu, các tin còn lại theo thứ tự Thầy xếp bằng nút ▲▼; trang chủ hiện 3 tin, còn lại trong "Xem tất cả tin". Ô "Chữ Hán tuần này" tự lấy ảnh story Thầy đã bấm <b>Đã đăng</b>.</p>
       ${tcSoanTin(c)}
-      <h3 style="margin:18px 0 4px;font-size:15px">Bài đã đăng (${(c.tin || []).length})</h3>${tcDsTin(c)}</section>
-    <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>🪧 Khung thông báo</h2>${tbTinh(c)}</div>
+      <h3 style="margin:18px 0 4px;font-size:15px">Bài đã đăng (${(c.tin || []).length})</h3>${tcDsTin(c)}</section>`,
+    banner: `<section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>📣 Câu banner nhỏ</h2><button class="nut chinh nho" data-act="tc-sua-banner">＋ Thầy tự thêm</button></div>
+      <p class="mo nho">Dải chữ mảnh trên cùng trang chủ, có thể gắn link. Nhiều câu thì tự chạy vòng 6 giây/câu.</p>${dsBanner}</section>`,
+    tb: `<section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>🪧 Khung thông báo</h2>${tbTinh(c)}</div>
       <p class="mo nho">Khung có viền mây nằm dưới câu giới thiệu ở đầu trang chủ. Bôi đen chữ rồi bấm nút để định dạng.</p>
       ${tbCongCu()}
       ${TB_MOI ? '<p class="mo nho" style="margin:0 0 6px"><b>Đang soạn thông báo mới</b> – bấm Lưu để đưa lên trang chủ (thông báo cũ vẫn còn trong danh sách bên dưới).</p>' : ''}
@@ -55,27 +62,36 @@ function vTrangChu() {
       <label class="hop-chon-dong"><input type="checkbox" id="tb-bat" ${!TB_MOI && (c.thong_bao || {}).bat === false ? '' : 'checked'}> Bật khung thông báo</label>
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px;flex-wrap:wrap">${TB_MOI ? '<button class="nut nho" data-act="tc-tb-huy-moi">Huỷ</button>' : '<button class="nut nho" data-act="tc-tb-moi">＋ Soạn thông báo mới</button><button class="nut nho" data-act="tc-tb-xoa">Gỡ khỏi trang chủ</button>'}<button class="nut chinh nho" data-act="tc-tb-luu">Lưu thông báo</button></div>
       <h3 style="margin:18px 0 4px;font-size:15px">Thông báo đã lưu (${(c.tb_luu || []).length})</h3>${tbDsLuu(c)}
-    </section>
-    <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>🎵 Nhạc nền theo mùa</h2></div>
-      <p class="mo nho">Nhạc phát rất nhỏ khi học viên chạm vào trang (họ tắt được bằng nút loa). Mỗi mùa Thầy bật/tắt, nghe thử, đổi âm lượng hoặc tải bài mp3 của mình lên.</p>
-      ${NH_MUA.map(([k, ten]) => { const n = nhCua(c, k); return `<div class="tc-dong nh-dong">
-        <div class="tc-nd"><b>${ten}</b> <span class="the ${n.bat ? 'tot' : 'mo'}">${n.bat ? 'Đang bật' : 'Tắt'}</span><small class="mo">${n.url ? 'Nhạc Thầy tải lên' + (n.ten ? ': ' + esc(n.ten) : '') : 'Nhạc có sẵn của web'}</small>
-          <audio controls preload="none" src="${esc(n.url || TC_URL + 'nhac/' + k + '.mp3')}" style="width:100%;height:32px;margin-top:4px"></audio>
-          <label class="nh-vol">Âm lượng <input type="range" min="0" max="60" step="2" value="${Math.round(n.vol * 100)}" data-nh-vol="${k}"> <span>${Math.round(n.vol * 100)}%</span></label></div>
-        <div class="tc-nut" style="flex-direction:column;align-items:stretch"><button class="nut nho ${n.bat ? '' : 'chinh'}" data-act="nh-bat" data-k="${k}">${n.bat ? 'Tắt' : 'Bật'}</button>
-          <label class="nut nho" style="cursor:pointer;text-align:center">⬆ Đổi bài<input type="file" accept="audio/*" hidden data-nh-tai="${k}"></label>
-          ${n.url ? `<button class="nut nho" data-act="nh-goc" data-k="${k}">Dùng nhạc sẵn</button>` : ''}</div></div>`; }).join('')}
-    </section>
-    <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>🎴 Thiệp / ảnh thông báo</h2><button class="nut chinh nho" data-act="tc-sua-thiep">＋ Thầy tự thêm</button></div>
+    </section>${c.tb_cu_tat ? '' : p.cu || ''}`,
+    thiep: `<section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>🎴 Thiệp / ảnh thông báo</h2><button class="nut chinh nho" data-act="tc-sua-thiep">＋ Thầy tự thêm</button></div>
       <p class="mo nho">Hiện giữa màn hình khi học viên mở trang chủ, mỗi máy 1 lần/ngày. Nhiều thiệp cùng lúc thì hiện thiệp đứng đầu danh sách.</p>${dsThiep}</section>
     <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>🎉 Thiệp chúc lễ tự động</h2></div>
       <p class="mo nho" style="margin-top:0">Đúng ngày lễ, trang chủ tự hiện thiệp (mỗi máy 1 lần/ngày). Thầy tắt dịp không muốn chúc, hoặc thay bằng ảnh thiệp mới.</p>
       <div class="le-luoi">${TC_LE.map(([id, ten, ngay]) => { const x = (c.le || {})[id] || {}; return `<div class="le-the ${x.bat === false ? 'tat' : ''}">
         <img src="${esc(x.anh || TC_URL + 'le/' + id + '.jpg?v=4')}" alt="" loading="lazy">
         <div><b>${ten}</b><small class="mo">${ngay}${x.anh ? ' · ảnh Thầy thay' : ''}</small></div>
-        <div class="tc-nut"><button class="nut nho" data-act="le-bat" data-id="${id}">${x.bat === false ? 'Bật' : 'Tắt'}</button><label class="nut nho" style="cursor:pointer">Đổi ảnh<input type="file" accept="image/*" data-le-anh="${id}" hidden></label>${x.anh ? `<button class="nut nho" data-act="le-goc" data-id="${id}">Ảnh gốc</button>` : ''}</div></div>`; }).join('')}</div></section>
-    <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>📣 Câu banner nhỏ</h2><button class="nut chinh nho" data-act="tc-sua-banner">＋ Thầy tự thêm</button></div>
-      <p class="mo nho">Dải chữ mảnh trên cùng trang chủ, có thể gắn link. Nhiều câu thì tự chạy vòng 6 giây/câu.</p>${dsBanner}</section>
+        <div class="tc-nut"><button class="nut nho" data-act="le-bat" data-id="${id}">${x.bat === false ? 'Bật' : 'Tắt'}</button><label class="nut nho" style="cursor:pointer">Đổi ảnh<input type="file" accept="image/*" data-le-anh="${id}" hidden></label>${x.anh ? `<button class="nut nho" data-act="le-goc" data-id="${id}">Ảnh gốc</button>` : ''}</div></div>`; }).join('')}</div></section>`,
+    mua: p.mua || '',
+    nhac: `<section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>🎵 Nhạc nền theo mùa</h2></div>
+      <p class="mo nho">Nhạc phát rất nhỏ khi học viên chạm vào trang (họ tắt được bằng nút loa). Mỗi mùa, mỗi lễ Thầy bật/tắt, nghe thử, đổi âm lượng hoặc tải bài mp3 của mình lên.</p>
+      ${NH_MUA.map(([k, ten]) => { const n = nhCua(c, k), le = NH_LE[k], theo = le && !n.url && ((c.nhac || {})[k] ? n.bat && k !== 'trungthu' : true); return `<div class="tc-dong nh-dong">
+        <div class="tc-nd"><b>${ten}</b> <span class="the ${theo || !n.bat ? 'mo' : 'tot'}">${theo ? 'Theo nhạc mùa ' + le[1] : n.bat ? 'Đang bật' : 'Tắt'}</span><small class="mo">${theo ? 'Tải bài riêng cho dịp này thì bấm Đổi bài' : n.url ? 'Nhạc Thầy tải lên' + (n.ten ? ': ' + esc(n.ten) : '') : 'Nhạc có sẵn của web'}</small>
+          <audio controls preload="none" src="${esc(n.url || TC_URL + 'nhac/' + (le && k !== 'trungthu' ? le[0] : k) + '.mp3')}" style="width:100%;height:32px;margin-top:4px"></audio>
+          <label class="nh-vol">Âm lượng <input type="range" min="0" max="60" step="2" value="${Math.round(n.vol * 100)}" data-nh-vol="${k}"> <span>${Math.round(n.vol * 100)}%</span></label></div>
+        <div class="tc-nut" style="flex-direction:column;align-items:stretch"><button class="nut nho ${n.bat ? '' : 'chinh'}" data-act="nh-bat" data-k="${k}">${n.bat ? 'Tắt' : 'Bật'}</button>
+          <label class="nut nho" style="cursor:pointer;text-align:center">⬆ Đổi bài<input type="file" accept="audio/*" hidden data-nh-tai="${k}"></label>
+          ${n.url ? `<button class="nut nho" data-act="nh-goc" data-k="${k}">Dùng nhạc sẵn</button>` : ''}</div></div>`; }).join('')}
+    </section>`,
+    gt: typeof cdHtml === 'function' ? cdHtml() : '',
+    dau: p.dau || '', menu: p.menu || '', dk: p.dk || '',
+    ln: typeof lnHtml === 'function' ? lnHtml() : '',
+    tk: `<section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>📊 Thống kê truy cập</h2></div><div id="tk-hop"></div></section>`
+  };
+  const nay = tcNhanNay();
+  return `<header class="dau-trang gon"><div><p class="mat-tren">guangyuhanyu.github.io</p><h1>${ICON['trang-chu'] || '🏠'} Trang chủ</h1></div><a class="nut nho" href="${TC_URL}" target="_blank" rel="noopener">Mở trang chủ ↗</a></header>
+    <nav class="tc-nhan the-giay" aria-label="Các phần của trang chủ">${TC_NHOM.map(([ten, ds]) => `<div><small>${ten}</small>${ds.map(([k, t]) => `<button type="button" data-tc-nhan="${k}" aria-pressed="${k === nay}">${t}${k === 'ln' && cho ? ` <span class="dem-nho">${cho}</span>` : ''}</button>`).join('')}</div>`).join('')}</nav>
+    ${Object.keys(PHAN).map(k => `<div class="tc-phan" data-tc-phan="${k}"${k === nay ? '' : ' hidden'}>${PHAN[k]}</div>`).join('')}
+    <style>.tc-nhan{display:grid;grid-template-columns:repeat(2,max-content);gap:12px 48px;margin:0 0 16px}.tc-nhan div{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.tc-nhan small{flex:0 0 100%;font:600 12px 'Be Vietnam Pro',sans-serif;color:#5D6F73}.tc-nhan button{min-height:38px;border:1px solid #d6c997;background:#fff;border-radius:99px;padding:0 14px;font:600 13.5px 'Be Vietnam Pro',sans-serif;color:#425961;cursor:pointer}.tc-nhan button[aria-pressed=true]{background:#425961;border-color:#425961;color:#fff}.tc-phan[hidden]{display:none!important}@media(max-width:760px){.tc-nhan{grid-template-columns:1fr;gap:8px;padding:12px}.tc-nhan button{padding:0 11px;font-size:13px}}</style>${p.css || ''}
     <style>.tc-dong{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px dashed var(--vien,#e3d9bd)}.tc-anh{width:64px;height:64px;object-fit:cover;border-radius:10px;flex:0 0 auto;background:#eee}.tc-nd{flex:1;min-width:0}.tc-nd small{display:block;margin-top:2px}.tc-nut{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.dau-the{display:flex;justify-content:space-between;align-items:center;gap:8px}.dau-the h2{margin:0}.nh-vol{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:4px}.nh-vol input{flex:1}.tb-cong{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 6px}.tb-cong select{font:inherit;font-size:13px;padding:4px 6px;border-radius:8px}.tb-mau{display:inline-flex;gap:4px;align-items:center}.tb-mau button{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #c9bf9f;cursor:pointer;padding:0}.tb-mau input{width:28px;height:24px;border:0;padding:0;background:none}.tb-emoji{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:6px}.tb-emoji button{border:0;background:none;font-size:20px;cursor:pointer;padding:2px 4px;border-radius:6px}.tb-emoji button:hover{background:#f3ead2}.tb-soan{min-height:120px;padding:14px 16px;border:1px solid #d6c997;border-radius:12px;background:#fff;font:15px/1.7 'Be Vietnam Pro',sans-serif;color:#0D0E05;outline:none}.tb-soan:focus{box-shadow:0 0 0 2px rgba(200,163,58,.35)}.tb-soan:empty::before{content:'Gõ thông báo ở đây… VD: Lớp nghỉ Tết từ 14/2 đến 22/2 🧧';color:#a8a08a}.tin-mau-chon{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.tin-mau-chon input{display:none}.tin-mau-chon span{display:inline-grid;place-items:center;min-width:30px;height:30px;border-radius:8px;border:2px solid transparent;font-size:12px;padding:0 6px;background:#f1ece0;cursor:pointer;color:#5D6F73}.tin-mau-chon input:checked+span{border-color:#0D0E05;box-shadow:0 0 0 2px #fff inset}.tin-cham{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:1px}.tin-soan{min-height:260px!important;max-height:60vh;overflow:auto}.tb-soan img{max-width:100%;border-radius:10px;display:block;margin:6px 0}.tin-soan-khung{background:rgba(255,255,255,.45);border:1px solid var(--vien,#e3d9bd);border-radius:12px;padding:12px}</style>`;
 }
 
@@ -121,6 +137,7 @@ function tcSoanTin(c) {
         <label class="ca-dong">Tóm tắt 1 dòng <small class="mo">(hiện dưới tiêu đề ở trang chủ)</small><input id="tin-tom-tat" maxlength="160" value="${esc(x.tom_tat || '')}"></label>
       </div>
       <p class="mo nho" style="margin:10px 0 4px">Nội dung bài (học viên bấm vào tin sẽ đọc). Bôi đen chữ rồi bấm nút để định dạng.</p>
+      <button type="button" class="nut nho" data-act="at-mo" style="margin:2px 0 4px">🎨 Tạo ảnh minh hoạ từ bài này</button>
       ${tbCongCu()}
       <div id="tin-soan" class="tb-soan tin-soan" contenteditable="true">${x.noi_dung_html || esc(x.noi_dung || '').replace(/\n/g, '<br>')}</div>
       <div class="luoi-form" style="margin-top:8px">
@@ -290,7 +307,7 @@ HD_THEM.push({
   'nh-goc': async el => { const k = el.dataset.k, n = nhCua(tcCfg(), k); if (n.file && coSupa()) DBX.sb.storage.from('tai-lieu').remove([n.file]).catch(() => { }); await nhLuu(k, { url: '', file: '', ten: '' }); toast('Đã dùng lại nhạc sẵn ✓'); ve(); },
   'tc-sua-banner': el => moSuaBanner(el.dataset.id),
   'tc-tin-link': async el => { const u = TC_URL + '#tin=' + el.dataset.id; try { await navigator.clipboard.writeText(u); toast('Đã chép link bài ✓ Dán vào Zalo hoặc banner'); } catch (e) { prompt('Link mở thẳng bài:', u); } },
-  'tc-tin-sua': el => { TC_TIN_SUA = el.dataset.id; ve(); setTimeout(() => { const k = document.getElementById('tin-khung'); if (k) k.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); },
+  'tc-tin-sua': el => { TC_TIN_SUA = el.dataset.id; TC_NHAN_NAY = 'tin'; ve(); setTimeout(() => { const k = document.getElementById('tin-khung'); if (k) k.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); },
   'tc-nhan-chon': el => { const i = document.getElementById('tin-nhan'); if (!i) return; i.value = i.value === el.dataset.v ? '' : el.dataset.v; el.parentNode.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c.dataset.v === i.value)); },
   'tc-tin-xep': async el => { const c = tcCfg(), ds = tcTin(c), i = ds.findIndex(y => y.id === el.dataset.id), j = i + Number(el.dataset.h); if (i < 0 || j < 0 || j >= ds.length || !!ds[i].ghim !== !!ds[j].ghim) return; [ds[i], ds[j]] = [ds[j], ds[i]]; c.tin = ds; await tcLuu(c); ve(); },
   'tc-tin-huy': () => { TC_TIN_SUA = null; ve(); },

@@ -2,7 +2,7 @@
    (31/12/2026) MỤC TRANG CHỦ · các phần còn lại Thầy tự chỉnh được
    cai_dat 'trang_chu':
      ds_cap_do  { gt: [{ no, title, han, href, trang_thai: 'hien'|'sap'|'an', feat }], hsk: [...] }
-     mua        'auto' | 'xuan' | 'ha' | 'thu' | 'tet' | 'dong' | 'tat'   (bỏ trống = theo cài đặt cũ)
+     mua        'auto' | 'xuan' | 'ha' | 'thu' | 'dong' | 'tet' | 'nguyen' | 'doan' | 'trung' | 'noel' | 'tat'   (bỏ trống = theo cài đặt cũ)
      tb_cu_tat  true → tắt "thông báo ngắn" kiểu cũ (Bảng của Thầy trên trang chủ)
      dau_trang  { cau_han, gioi_thieu, huong_dan: [3 dòng] }
      menu       { muc: { nhapmon|onluyen|vethay|camnhan|lienhe|loptoi: { chu, an } }, them: [{ chu, link }], nut_dang_ky }
@@ -15,7 +15,7 @@ const TC_CD_GOC = {
   gt: [['Q1', 'Cơ bản', '第一册', 'q1/'], ['Q2', 'Sơ cấp 1', '第二册', 'q2/'], ['Q3', 'Sơ cấp 2', '第三册', 'q3/'], ['Q4', 'Sơ cấp 3', '第四册', 'q4/'], ['Q5', 'Tiền trung cấp', '第五册', 'q5/'], ['Q6', 'Trung cấp', '第六册', 'q6/']],
   hsk: [['人', 'Làm quen nhân vật', '人物介绍', 'nhanvat/', 1], ['1', 'HSK 1', '一级', 'h1/'], ['2', 'HSK 2', '二级', 'h2/'], ['3', 'HSK 3', '三级', 'h3/'], ['4', 'HSK 4', '四级', 'h4/']] };
 const TC_CD_TEN = { gt: 'Giao tiếp · 口语速成', hsk: 'HSK 3.0 · 汉语水平考试' };
-const TC_MUA = [['auto', '🔄 Tự động theo tháng'], ['xuan', '🌸 Xuân · hoa đào'], ['ha', '🍃 Hè · lá xanh'], ['thu', '🍁 Thu · lá vàng'], ['tet', '🧧 Tết · bao lì xì'], ['dong', '❄️ Đông · tùng tuyết (Noel 20–28/12)'], ['tat', '⬜ Không hiệu ứng']];
+const TC_MUA = [['auto', '🔄 Tự động'], ['xuan', '🌸 Xuân'], ['ha', '🍃 Hè'], ['thu', '🍁 Thu'], ['dong', '❄️ Đông'], ['tet', '🧧 Tết'], ['nguyen', '🏮 Nguyên Tiêu'], ['doan', '🎋 Đoan Ngọ'], ['trung', '🌕 Trung thu'], ['noel', '🎄 Noel'], ['tat', '⬜ Không hiệu ứng']];
 const TC_DT_GOC = { cau_han: '千里之行，始于足下', gioi_thieu: 'Vui từng buổi học, vững từng bước đi. Cùng Guangyu Hanyu gặt hái thành tựu trên con đường chinh phục Hán ngữ, Giao tiếp hay HSK đều trọn vẹn.',
   huong_dan: ['Chạm vào quả chuông để vào Nhập môn', 'Chọn một tờ giấy để mở danh sách giáo trình', 'Chạm vào chiếc bàn thấp để vào Ôn luyện'] };
 const TC_MENU_GOC = [['nhapmon', 'Nhập môn'], ['onluyen', 'Ôn luyện'], ['vethay', 'Về Thầy'], ['camnhan', 'Cảm nhận'], ['lienhe', 'Liên hệ'], ['loptoi', 'Lớp của tôi']];
@@ -61,47 +61,48 @@ function cdHtml() {
     .cd-chon{display:inline-flex;border:1px solid #d6c997;border-radius:999px;overflow:hidden;flex:0 0 auto}.cd-chon button{border:0;background:#fff;padding:6px 10px;font:600 12.5px 'Be Vietnam Pro',sans-serif;color:#5D6F73;cursor:pointer}.cd-chon button+button{border-left:1px solid #e3d9bd}.cd-chon button.on.hien{background:#425961;color:#fff}.cd-chon button.on.sap{background:#C8A33A;color:#fff}.cd-chon button.on.an{background:#8E2C22;color:#fff}</style></section>`;
 }
 
-function tcThemHtml() {
+/* trả về từng phần để mục Trang chủ xếp vào các nhãn */
+function tcThemPhan() {
   const c = tcCfg(), dt = c.dau_trang || {}, mn = TC_MN || c.menu || {}, dk = c.dang_ky || {};
   if (!c.tb_cu_tat) tcTaiCu();
   const o = (id, v, ph, nhieu) => nhieu ? `<textarea id="${id}" rows="3" placeholder="${esc(ph)}">${esc(v || '')}</textarea>` : `<input id="${id}" value="${esc(v || '')}" placeholder="${esc(ph)}">`;
-  return `
-  <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>🍂 Hiệu ứng theo mùa</h2></div>
-    <p class="mo nho">Hoa đào, lá rơi, tuyết… bay nhẹ trên trang chủ (học viên tự tắt được bằng nút ✻). Bấm là lưu ngay. Trước đây chỉnh ở "Bảng của Thầy" ẩn trên trang chủ – nay gom về đây.</p>
+  return {
+    mua: `<section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>🍂 Giao diện theo mùa và lễ</h2></div>
+    <p class="mo nho">Để <b>Tự động</b> thì tới ngày nào trang chủ tự đổi sang giao diện mùa hoặc lễ đó. Chọn hẳn một cái thì trang chủ giữ nguyên cái đó cho tới khi Thầy đổi lại. Bấm là lưu ngay.</p>
     <div class="tc-mua">${TC_MUA.map(([v, t]) => `<button class="${c.mua === v ? 'on' : ''}" data-act="tc-mua" data-v="${v}">${t}</button>`).join('')}</div>
-    <p class="mo nho" style="margin:6px 0 0">${c.mua ? `Đang dùng: <b>${(TC_MUA.find(x => x[0] === c.mua) || [, c.mua])[1]}</b> · <a href="#" data-act="tc-mua" data-v="">dùng lại cài đặt cũ</a>` : `Chưa chọn ở đây – trang chủ đang theo cài đặt cũ${TC_CU.mua ? ` (<b>${(TC_MUA.find(x => x[0] === TC_CU.mua) || [, TC_CU.mua])[1]}</b>)` : ''}.`} <a href="${TCG}?mua=${c.mua || 'auto'}" target="_blank" rel="noopener">Xem thử trang chủ ↗</a></p></section>
-
-  <section class="the-giay" style="margin-bottom:16px" id="tc-cu-khung"><div class="dau-the"><h2>🗒 Thông báo ngắn kiểu cũ</h2>${c.tb_cu_tat ? '<span class="the tot">Đã gom vào Khung thông báo</span>' : ''}</div>
-    ${c.tb_cu_tat ? `<p class="mo nho" style="margin:0">Trang chủ không còn hiện thông báo ngắn kiểu cũ. Thầy dùng <b>🪧 Khung thông báo</b> ở trên cho mọi thông báo. <a href="#" data-act="tc-cu-bat">Bật lại kiểu cũ</a></p>`
-      : `<p class="mo nho">Trước đây Thầy đăng thông báo ngắn qua "Bảng của Thầy" ẩn trên trang chủ – trùng việc với <b>🪧 Khung thông báo</b> ở trên. Em gom về một chỗ cho khỏi nhầm.</p>
+    <p class="mo nho" style="margin:6px 0 0">${c.mua ? `Đang dùng: <b>${(TC_MUA.find(x => x[0] === c.mua) || [, c.mua])[1]}</b> · <a href="#" data-act="tc-mua" data-v="">dùng lại cài đặt cũ</a>` : `Chưa chọn ở đây – trang chủ đang theo cài đặt cũ${TC_CU.mua ? ` (<b>${(TC_MUA.find(x => x[0] === TC_CU.mua) || [, TC_CU.mua])[1]}</b>)` : ''}.`}</p>
+    <h3 style="margin:18px 0 2px;font-size:15px">9 giao diện đang có</h3>
+    <p class="mo nho" style="margin:0 0 4px">Bấm <b>Chỉnh</b> để kéo, phóng, xoay, ẩn, đổi lớp hoặc thay hình trang trí. Bản máy tính và bản điện thoại lưu riêng.</p>
+    ${GDC_MUA.map(([k, ten, luc]) => { const n = gdcCo(c.bo_cuc, k); return `<div class="tc-dong"><div class="tc-nd"><b>${ten}</b>${n ? ` <span class="the tot">Thầy đã chỉnh ${n} món</span>` : ''}<small class="mo">Tự hiện: ${luc}</small></div><div class="tc-nut"><a class="nut nho" href="${TCG}?mua=${k}" target="_blank" rel="noopener">Xem thử</a><button class="nut chinh nho" data-act="gd-mo" data-v="${k}">Chỉnh</button></div></div>`; }).join('')}</section>`,
+    cu: `<section class="the-giay" style="margin-bottom:16px" id="tc-cu-khung"><div class="dau-the"><h2>🗒 Thông báo ngắn kiểu cũ</h2>${c.tb_cu_tat ? '<span class="the tot">Đã gom vào Khung thông báo</span>' : ''}</div>
+    ${c.tb_cu_tat ? `<p class="mo nho" style="margin:0">Trang chủ không còn hiện thông báo ngắn kiểu cũ. Thầy dùng <b>🪧 Khung thông báo</b> cho mọi thông báo. <a href="#" data-act="tc-cu-bat">Bật lại kiểu cũ</a></p>`
+      : `<p class="mo nho">Trước đây Thầy đăng thông báo ngắn qua "Bảng của Thầy" ẩn trên trang chủ – trùng việc với <b>🪧 Khung thông báo</b>. Em gom về một chỗ cho khỏi nhầm.</p>
       ${TC_CU.loi ? `<p class="bao-loi">⚠ ${esc(TC_CU.loi)} Thầy vẫn có thể tắt hẳn kiểu cũ.</p><button class="nut nho" data-act="tc-cu-tat">Tắt hẳn kiểu cũ</button>` : !TC_CU.xong ? '<p class="mo nho">Đang đọc bảng cũ…</p>' : ''}
       ${TC_CU.nd ? `<div class="ln-nd" style="margin:6px 0">${tcCuHtml(TC_CU.nd.text)}${TC_CU.nd.until ? `<br><small class="mo">Hiện đến hết ${esc(TC_CU.nd.until)}</small>` : ''}</div>
         <div class="tc-nut" style="justify-content:flex-start"><button class="nut chinh nho" data-act="tc-cu-chuyen">⇢ Chuyển sang Khung thông báo & tắt kiểu cũ</button><button class="nut nho" data-act="tc-cu-tat">Tắt kiểu cũ (không chuyển)</button></div>`
       : TC_CU.xong && !TC_CU.loi ? `<p class="mo nho">Bảng cũ hiện không có thông báo nào.</p><button class="nut chinh nho" data-act="tc-cu-tat">Tắt hẳn kiểu cũ</button>` : ''}`}
-  </section>
-
-  <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>🏞 Đầu trang</h2></div>
+  </section>`,
+    dau: `<section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>🏞 Đầu trang</h2></div>
     <p class="mo nho">Câu chữ Hán, câu giới thiệu và 3 dòng hướng dẫn ở đầu trang chủ. Để trống ô nào thì ô đó giữ chữ gốc (chữ mờ trong ô).</p>
     <div class="luoi-form"><label class="ca-dong">Câu chữ Hán${o('tc-dt-han', dt.cau_han, TC_DT_GOC.cau_han)}</label>
       <label class="ca-dong">Câu giới thiệu${o('tc-dt-gt', dt.gioi_thieu, TC_DT_GOC.gioi_thieu, 1)}</label>
       ${[0, 1, 2].map(i => `<label class="ca-dong">Hướng dẫn ${i + 1}${o('tc-dt-hd' + i, (dt.huong_dan || [])[i], TC_DT_GOC.huong_dan[i])}</label>`).join('')}</div>
-    <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="nut chinh nho" data-act="tc-dt-luu">Lưu đầu trang</button></div></section>
-
-  <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>🧭 Menu trên cùng</h2></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="nut chinh nho" data-act="tc-dt-luu">Lưu đầu trang</button></div></section>`,
+    menu: `<section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>🧭 Menu trên cùng</h2></div>
     <p class="mo nho">Đổi chữ hoặc ẩn từng mục; thêm link riêng (VD trang lì xì, trang Tết). Để trống thì giữ chữ gốc.</p>
     ${TC_MENU_GOC.map(([k, goc]) => { const x = (mn.muc || {})[k] || {}; return `<div class="cd-hang"><input data-mn="${k}" value="${esc(x.chu || '')}" placeholder="${goc}"><label class="hop-chon-dong" style="margin:0"><input type="checkbox" data-mn-an="${k}" ${x.an ? 'checked' : ''}> Ẩn</label></div>`; }).join('')}
     <h3 style="margin:12px 0 4px;font-size:14px">Link thêm</h3><div id="tc-mn-them">${(mn.them || []).map((x, i) => `<div class="cd-hang"><input data-mt-chu="${i}" value="${esc(x.chu)}" placeholder="Chữ hiện"><input class="cd-link" data-mt-link="${i}" value="${esc(x.link)}" placeholder="https://…"><button class="nut nho" data-act="tc-mt-xoa" data-i="${i}">✕</button></div>`).join('')}</div>
     <button class="nut nho" data-act="tc-mt-them" style="margin-top:6px">＋ Thêm link</button>
     <div class="luoi-form" style="margin-top:10px"><label>Chữ trên nút đỏ góc phải${o('tc-mn-nut', mn.nut_dang_ky, 'Đăng ký học')}</label></div>
-    <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="nut chinh nho" data-act="tc-mn-luu">Lưu menu</button></div></section>
-
-  <section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>🎁 Khung Đăng ký cuối trang</h2></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="nut chinh nho" data-act="tc-mn-luu">Lưu menu</button></div></section>`,
+    dk: `<section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>🎁 Khung Đăng ký cuối trang</h2></div>
     <p class="mo nho">Tiêu đề, câu mời và danh sách quà tặng. Để trống thì giữ chữ gốc.</p>
     <div class="luoi-form"><label class="ca-dong">Tiêu đề${o('tc-dk-td', dk.tieu_de, TC_DK_GOC.tieu_de)}</label><label class="ca-dong">Câu mời${o('tc-dk-mt', dk.mo_ta, TC_DK_GOC.mo_ta)}</label>
       <label class="ca-dong">Quà tặng <small class="mo">(mỗi dòng 1 món)</small><textarea id="tc-dk-qua" rows="4" placeholder="${esc(TC_DK_GOC.qua.join('\n'))}">${esc((dk.qua || []).join('\n'))}</textarea></label>
       <label>Chữ trên nút${o('tc-dk-nut', dk.nut, TC_DK_GOC.nut)}</label></div>
-    <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="nut chinh nho" data-act="tc-dk-luu">Lưu khung đăng ký</button></div></section>
-  <style>.tc-mua{display:flex;flex-wrap:wrap;gap:6px}.tc-mua button{border:1px solid #d6c997;background:#fff;border-radius:999px;padding:7px 12px;font:600 13px 'Be Vietnam Pro',sans-serif;color:#425961;cursor:pointer}.tc-mua button.on{background:#425961;color:#fff;border-color:#425961}</style>`;
+    <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="nut chinh nho" data-act="tc-dk-luu">Lưu khung đăng ký</button></div></section>`,
+    css: `<style>.tc-mua{display:flex;flex-wrap:wrap;gap:6px}.tc-mua button{border:1px solid #d6c997;background:#fff;border-radius:999px;padding:7px 12px;font:600 13px 'Be Vietnam Pro',sans-serif;color:#425961;cursor:pointer}.tc-mua button.on{background:#425961;color:#fff;border-color:#425961}</style>`
+  };
 }
 
 /* gom giá trị đang gõ trong bảng cấp độ vào bản nháp trước khi vẽ lại */
