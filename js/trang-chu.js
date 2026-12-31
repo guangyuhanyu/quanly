@@ -27,7 +27,7 @@ function nhCua(c, k) { const n = (c.nhac || {})[k] || {}, md = NH_MD[k]; return 
 async function nhLuu(k, sua) { const c = tcCfg(); c.nhac = Object.assign({}, c.nhac || {}); c.nhac[k] = Object.assign(nhCua(c, k), sua); await tcLuu(c); }
 const tcKhoang = x => x.tu || x.den ? `${x.tu ? ngayNgan(x.tu) : '…'} → ${x.den ? ngayNgan(x.den) : 'không hạn'}` : 'Không giới hạn ngày';
 
-const TC_NHOM = [['Đăng bài', [['tin', 'Bảng tin'], ['banner', 'Banner'], ['tb', 'Khung thông báo'], ['thiep', 'Thiệp']]], ['Giao diện', [['mua', 'Mùa và lễ'], ['nhac', 'Nhạc nền']]], ['Nội dung trang', [['gt', 'Giáo trình'], ['dau', 'Đầu trang'], ['menu', 'Menu'], ['dk', 'Khung đăng ký']]], ['Học viên', [['ln', 'Lời nhắn'], ['tk', 'Thống kê']]]];
+const TC_NHOM = [['Đăng bài', [['tin', 'Bảng tin'], ['biet', 'Bạn có biết?'], ['banner', 'Banner'], ['tb', 'Khung thông báo'], ['thiep', 'Thiệp']]], ['Giao diện', [['mua', 'Mùa và lễ'], ['nhac', 'Nhạc nền']]], ['Nội dung trang', [['gt', 'Giáo trình'], ['dau', 'Đầu trang'], ['menu', 'Menu'], ['dk', 'Khung đăng ký']]], ['Học viên', [['ln', 'Lời nhắn'], ['tk', 'Thống kê']]]];
 let TC_NHAN_NAY = '';
 function tcNhanNay() { const co = k => TC_NHOM.some(n => n[1].some(x => x[0] === k)); if (!TC_NHAN_NAY) try { TC_NHAN_NAY = localStorage.getItem('gyq_tc_nhan') || ''; } catch (e) { } return co(TC_NHAN_NAY) ? TC_NHAN_NAY : (TC_NHAN_NAY = 'tin'); }
 function tcMoNhan(k) { TC_NHAN_NAY = k; try { localStorage.setItem('gyq_tc_nhan', k); } catch (e) { } document.querySelectorAll('[data-tc-nhan]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tcNhan === k)); document.querySelectorAll('[data-tc-phan]').forEach(d => { d.hidden = d.dataset.tcPhan !== k; if (d.hidden) d.querySelectorAll('audio').forEach(a => a.pause()); }); }
@@ -47,10 +47,11 @@ function vTrangChu() {
   const p = typeof tcThemPhan === 'function' ? tcThemPhan() : {}, cho = typeof LN !== 'undefined' && LN.ds ? LN.ds.filter(r => r.trang_thai === 'cho_duyet').length : 0;
   /* mỗi nhãn một phần; các phần vẫn nằm sẵn trên trang (chỉ ẩn) nên đổi nhãn không mất chữ đang soạn */
   const PHAN = {
-    tin: `<section class="the-giay" id="tin-khung" style="margin-bottom:16px"><div class="dau-the"><h2>📰 Bảng tin · Tin tức Hán ngữ</h2><button class="nut nho" data-act="chu-han">字 Chữ Hán mỗi tuần</button>${TC_TIN_SUA ? '<span class="the canh">Đang sửa bài</span>' : ''}</div>
-      <p class="mo nho">Hiện ở mục "Bảng tin" trên trang chủ. Tin <b>📌 ghim</b> luôn nằm đầu, các tin còn lại theo thứ tự Thầy xếp bằng nút ▲▼; trang chủ hiện 3 tin, còn lại trong "Xem tất cả tin". Ô "Chữ Hán tuần này" tự lấy ảnh story Thầy đã bấm <b>Đã đăng</b>.</p>
+    tin: `<section class="the-giay" id="tin-khung" style="margin-bottom:16px"><div class="dau-the"><h2>📰 Bảng tin · Tin tức Hán ngữ</h2>${TC_TIN_SUA ? '<span class="the canh">Đang sửa bài</span>' : ''}</div>
+      <p class="mo nho">Hiện ở mục "Bảng tin" trên trang chủ. Tin <b>📌 ghim</b> luôn nằm đầu, các tin còn lại theo thứ tự Thầy xếp bằng nút ▲▼; trang chủ hiện 3 tin, còn lại trong "Xem tất cả tin".</p>
       ${tcSoanTin(c)}
       <h3 style="margin:18px 0 4px;font-size:15px">Bài đã đăng (${(c.tin || []).length})</h3>${tcDsTin(c)}</section>`,
+    biet: typeof bietHtml === 'function' ? bietHtml(c) : '',
     banner: `<section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>📣 Câu banner nhỏ</h2><button class="nut chinh nho" data-act="tc-sua-banner">＋ Thầy tự thêm</button></div>
       <p class="mo nho">Dải chữ mảnh trên cùng trang chủ, có thể gắn link. Nhiều câu thì tự chạy vòng 6 giây/câu.</p>${dsBanner}</section>`,
     tb: `<section class="the-giay" style="margin-bottom:16px"><div class="dau-the"><h2>🪧 Khung thông báo</h2>${tbTinh(c)}</div>
