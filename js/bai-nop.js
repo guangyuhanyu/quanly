@@ -285,6 +285,7 @@ function vBaiNop() {
   return `
   <header class="dau-trang gon"><div><p class="mat-tren">Học viên làm bài trên web</p><h1>Bài nộp ${chua ? `<span class="dem-nho">${chua}</span>` : ''}</h1></div>
     <div class="nhom-nut"><button class="nut" data-act="kt-mo" title="Rà trang hỏng, tranh/file thiếu trên 9 bộ bài">🩺 Kiểm tra web</button><button class="nut" data-act="bn-cai">⚙ Link Sheet</button><button class="nut chinh" data-act="bn-tai" ${BN.dang ? 'disabled' : ''}>${BN.dang ? 'Đang tải…' : '⟳ Tải bài mới'}</button></div></header>
+  ${typeof khoiLoiNop === 'function' ? khoiLoiNop() : ''}
   ${!maQT() ? `<section class="the-giay"><p class="canh-bao">Thầy dán mã quản trị ở trang <a href="#/ma-hv">Mã học viên</a> trước nhé.</p></section>` : ''}
   ${!coUrl ? `<section class="the-giay">${oTrong('Chưa nối Sheet nhận bài. Thầy dán đoạn BaoBai-HSKx.gs vào Apps Script của từng Sheet kết quả, triển khai, rồi dán link /exec vào đây.', '<button class="nut chinh" data-act="bn-cai">Dán link Sheet</button>')}</section>` : ''}
   ${BN.loiDay ? `<p class="bao-loi">⚠ Có bài chưa đưa được lên trang Lớp của tôi: ${esc(BN.loiDay)} – Thầy chụp dòng này gửi em nhé.</p>` : ''}${BN.coBang === false ? `<p class="bao-loi">⚠ Chưa đưa được bài lên trang Lớp của tôi: Supabase chưa có bảng bai_lam (chạy file SQL 12).</p>` : ''}
