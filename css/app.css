@@ -1631,7 +1631,7 @@ body.fc-dang-mo{overflow:hidden}
 .tm-phai { padding: 18px 20px; display: flex; flex-direction: column; gap: 10px; }
 .tm-cd { display: flex; flex-wrap: wrap; gap: 10px 14px; }
 .tm-cd label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--ink-soft); min-width: 170px; flex: 1; }
-.tm-cd select { border: 1px solid var(--vien); border-radius: 10px; padding: 7px 10px; background: var(--paper, #fff); font: inherit; font-size: 14px; color: var(--ink); }
+.tm-cd select, .tm-cd input { border: 1px solid var(--vien); border-radius: 10px; padding: 7px 10px; background: var(--paper, #fff); font: inherit; font-size: 14px; color: var(--ink); }
 .tm-tieu { margin: 6px 0 0; font-size: 16px; }
 .tm-o { width: 100%; min-height: 320px; border: 1px solid var(--vien); border-radius: 12px; padding: 12px 14px; font: inherit; font-size: 14.5px; line-height: 1.55; background: #fff; color: var(--ink); resize: vertical; }
 .tm-hn .dem-nho { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 99px; background: var(--maroon); color: #fff; font-size: 12px; margin-left: 6px; padding: 0 6px; }

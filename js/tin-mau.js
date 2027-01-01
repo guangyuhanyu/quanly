@@ -8,6 +8,8 @@
    ========================================================= */
 const ZOOM_MD = 'https://us06web.zoom.us/j/2511335577?pwd=ekxZcFd5NUl0cktKamRrVjUvQXJoZz09';
 const KY = '— Guangyu Laoshi';
+/* chữ ký cuối mọi email gửi học viên */
+const KY_MAIL = '千里之行，始于足下。\nQiān lǐ zhī xíng, shǐ yú zú xià.\nHành trình ngàn dặm bắt đầu từ một bước chân.\n\nThân mến,\nChí Quang Vy\nGuangyu Hanyu · 光余汉语\nhttps://guangyuhanyu.github.io\nZalo: 0358 840 411';
 const TU_CHON = [['mình', 'mình'], ['Thầy', 'Thầy'], ['anh', 'anh'], ['em', 'em']];
 const GOI_CHON = [['ten', 'Theo tên gọi từng học viên (chị Nhung, anh Minh…)'], ['acb', 'Anh/chị/bạn'], ['anh', 'anh'], ['chi', 'chị'], ['anhchi', 'anh/chị'], ['ban', 'bạn'], ['em', 'em'], ['ph', 'Phụ huynh (học viên nhỏ: gọi phụ huynh anh/chị, gọi con là bé)']];
 const hoa = s => s ? s[0].toUpperCase() + s.slice(1) : s;
@@ -134,7 +136,20 @@ const TIN = [
   { id: '5.5', nhom: 'Dịp đặc biệt', ten: 'Thông báo ưu đãi giảm học phí', f: c => `Chào ${c.G} 🌸\n\nĐể cảm ơn ${c.g} đã luôn đồng hành cùng Guangyu Hanyu, ${c.X} xin gửi một ưu đãi nhỏ cho khóa học tiếp theo ạ:\n\n🎁 Ưu đãi: [giảm …% / tặng thêm … buổi]\n📚 Áp dụng: [khóa nào, lớp 1-1 hay nhóm]\n📅 Thời hạn: đăng ký trước ngày […/…]\n\nNếu ${c.g} đang dự định học tiếp, đây là dịp rất hợp để bắt đầu. ${c.gh} nhắn ${c.X} để ${c.X} giữ lịch học nhé.\n${KY}` },
   { id: '5.6', nhom: 'Dịp đặc biệt', ten: 'Mời bốc lì xì Tết – học viên đang học', f: c => `新春快乐！🧧\n\nTết này Guangyu Hanyu có chuẩn bị một "hộp may mắn" nhỏ để cảm ơn ${c.g} đã học cùng ${c.X} suốt thời gian qua ạ.\n\n${c.gh} chỉ cần vào trang dưới đây, nhập số Zalo và khui 1 hộp. Hộp nào cũng có quà: lì xì may mắn hoặc ưu đãi cho khóa học tiếp theo, kèm thêm một mã tặng người thân.\n\n🔗 https://guangyuhanyu.github.io/lixi/\n\nMỗi số Zalo được khui 1 lần, ${c.X} sẽ tự ghi nhận quà cho ${c.g}. Chúc ${c.g} năm mới thật nhiều may mắn! 🎋\n${KY}` },
   { id: '5.7', nhom: 'Dịp đặc biệt', ten: 'Mời bốc lì xì Tết – người mới, bạn bè', lop: false, f: c => `新春快乐！🧧\n\nChào ${c.g}, Tết này Guangyu Hanyu mở "hộp may mắn" dành cho tất cả mọi người, kể cả những ai chưa từng học cùng ${c.X} ạ.\n\nHộp nào cũng có quà: lì xì may mắn hoặc ưu đãi học phí khi đăng ký khóa học. ${c.gh} chỉ cần nhập số Zalo và khui 1 hộp tại đây:\n\n🔗 https://guangyuhanyu.github.io/lixi/\n\nƯu đãi dùng khi đăng ký trong vòng 3 tháng kể từ ngày nhận. Chúc ${c.g} năm mới an khang, vạn sự như ý! 🎋\n${KY}` },
+  /* ---------- Email (có tiêu đề, luôn kèm chữ ký) ---------- */
+  { id: '6.1', nhom: 'Email', ten: 'Gửi giáo trình', mail: true, tde: c => `Giáo trình ${tenGT(c)} · Guangyu Hanyu`, f: c => `Chào ${c.G},\n\n${c.Xh} gửi ${c.g} giáo trình ${tenGT(c)} dùng cho khoá học sắp tới:\n${c.drive || '[link hoặc file đính kèm]'}\n\n${c.gh} có thể in ra hoặc mở trên máy tính bảng để tiện ghi chú. Trước buổi đầu, ${c.g} xem qua Bài 1 là được, chưa cần học trước.\n\nTài liệu dành riêng cho học viên của lớp, mong ${c.g} không chia sẻ ra ngoài giúp ${c.X} nhé. Nếu không mở được file, ${c.g} nhắn ${c.X} qua Zalo, ${c.X} gửi lại ngay.\n\n${KY_MAIL}` },
+  { id: '6.2', nhom: 'Email', ten: 'Gửi quà tặng kèm', mail: true, lop: false, tde: () => 'Quà tặng học tiếng Trung · Guangyu Hanyu', f: c => `Chào ${c.G},\n\nCảm ơn ${c.g} đã quan tâm đến lớp tiếng Trung của ${c.X}. ${c.Xh} gửi tặng ${c.g} bộ tài liệu nhỏ để bắt đầu thuận lợi hơn:\n\n• 100 mẫu câu thông dụng (50 câu giao tiếp, 50 câu văn phòng)\n• Mẫu giấy luyện viết chữ Hán\n• Lộ trình học [trình độ]\n\nLink tải: [link hoặc file đính kèm]\n\nMỗi ngày ${c.g} chọn 3–5 câu, đọc to vài lần rồi thử dùng ngay trong ngày, sẽ nhớ lâu hơn là học dồn một lúc. Có câu nào chưa rõ cách đọc, ${c.g} cứ hỏi ${c.X} nhé.\n\n${KY_MAIL}` },
+  { id: '6.3', nhom: 'Email', ten: 'Báo ưu đãi', mail: true, tde: () => 'Ưu đãi học phí tại Guangyu Hanyu', f: c => `Chào ${c.G},\n\n${c.Xh} gửi ${c.g} thông tin ưu đãi đang áp dụng tại lớp:\n\n• Ưu đãi: [tên ưu đãi, mức giảm …%]\n• Áp dụng cho: [khoá tiếp theo / khoá đầu tiên]\n• Thời hạn: [đến ngày … / không giới hạn ngày]\n\nCác ưu đãi được cộng dồn, tổng tối đa 15% học phí.\n\n${c.gh} muốn dùng ưu đãi này thì trả lời mail hoặc nhắn Zalo cho ${c.X}, ${c.X} tính lại học phí và gửi ${c.g} xem trước khi đăng ký nhé.\n\n${KY_MAIL}` },
+  { id: '6.4', nhom: 'Email', ten: 'Gửi bài tập đã sửa', mail: true, tde: () => 'Bài tập [bài …] đã sửa · Guangyu Hanyu', f: c => `Chào ${c.G},\n\n${c.Xh} đã sửa xong bài tập [bài …] của ${c.g}, bản sửa ở đây:\n[link hoặc file đính kèm]\n\nĐiểm làm tốt: [nhớ từ chắc, trật tự câu đúng…]\nCần xem lại: [phân biệt 的 và 得, biến điệu thanh 3…]\n\n${c.gh} đọc lại những chỗ ${c.X} đánh dấu, chép lại câu đúng một lần rồi đọc to. Chỗ nào chưa hiểu, ${c.g} ghi lại để buổi học tới ${c.X} giải thích kỹ hơn nhé.\n\n${KY_MAIL}` },
 ];
+function tenGT(c) { const k = c.k || {}; return k.giao_trinh || (c.L && c.trinh_do !== c.L.ten ? c.trinh_do : '') || '[tên giáo trình]'; }
+/* mở cửa sổ soạn Gmail đã điền sẵn người nhận, tiêu đề, nội dung (điện thoại: mở app Mail/Gmail) */
+function moGmail(den, tde, nd) {
+  chepNgay(nd); const q = encodeURIComponent;
+  if (laMayTinh()) window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${q(den)}&su=${q(tde)}&body=${q(nd)}`, '_blank');
+  else location.href = `mailto:${den}?subject=${q(tde)}&body=${q(nd)}`;
+  toast('Đang mở mail đã soạn sẵn. Thầy đính file rồi bấm Gửi (nội dung cũng đã chép)');
+}
 const tinTheoId = id => TIN.find(x => x.id === id);
 /* tin cho người chưa học: giữ cách xưng của lớp đang chọn, gọi chung Anh/chị/bạn */
 const ctxNguoiMoi = (T, c) => T.lop === false ? { X: c.X, Xh: c.Xh, G: 'Anh/chị/bạn', Gh: 'Anh/chị/bạn', g: 'Anh/chị/bạn', gh: 'Anh/chị/bạn', HS: 'Anh/chị/bạn', hs: 'Anh/chị/bạn', hsh: 'Anh/chị/bạn', ten_lop: '' } : c;
@@ -262,7 +277,7 @@ function vTinMau() {
   if (TM.hv && !hvs.some(h => h.id === TM.hv)) TM.hv = null;
   const T = tinTheoId(TM.chon) || TIN[0], x = xhLop(L);
   const c = ctxNguoiMoi(T, ctxTin(L, TM.hv ? hvTheoId(TM.hv) : null));
-  const nhoms = [...new Set(TIN.map(t => t.nhom))];
+  const nhoms = [...new Set(['Email', ...TIN.map(t => t.nhom)])];   /* Email để đầu cho dễ thấy */
   const tabs = `<header class="dau-trang gon"><div><p class="mat-tren">Tin nhắn & ảnh PNG</p><h1>${ICON['tin-mau'] || ''} Mẫu</h1></div></header>
   <div class="tk-loc"><button class="nut ${TM.tab !== 'png' ? 'chinh' : ''}" data-act="tm-tab" data-tab="tin"><span class="co-icon">${ICON['tin-mau'] || ''}Tin nhắn mẫu</span></button><button class="nut ${TM.tab === 'png' ? 'chinh' : ''}" data-act="tm-tab" data-tab="png"><span class="co-icon">${ICON['png'] || ''}PNG mẫu</span></button></div>`;
   if (TM.tab === 'png') return tabs + vPngMau(lops, L);
@@ -282,8 +297,9 @@ function vTinMau() {
       ${T.lop === false && L ? '<p class="mo nho">Tin này dành cho người chưa học, nên chỉ lấy cách xưng của lớp, không điền dữ liệu lớp.</p>' : ''}
       ${!L && T.lop !== false ? '<p class="mo nho">Chọn lớp để web tự điền tên, lịch, link, học phí…</p>' : ''}
       <h3 class="tm-tieu">${T.id} ${esc(T.ten)}${T.rieng ? ` <button class="nut nho" data-act="tm-sua-rieng" data-rid="${T.rid}">✎ Sửa tin này</button>` : ` <button class="nut nho" data-act="tm-sua-goc" data-id="${T.id}">✎ Sửa tin này</button>${T.daSua ? ' <span class="the canh">Thầy đã sửa</span>' : ''}`}</h3>
+      ${T.mail ? `<div class="tm-cd tm-mail"><label>Gửi đến<input id="tm-den" type="email" value="${esc((c.h && c.h.email) || '')}" placeholder="Gmail học viên"></label><label>Tiêu đề<input id="tm-tde" value="${esc(T.tde(c))}"></label></div>` : ''}
       <textarea class="o-tin tm-o" id="tm-o" rows="18">${esc(typeof ndThay === 'function' ? ndThay(T.f(c)) : T.f(c))}</textarea>
-      <div class="nhom-nut"><button class="nut" data-act="tm-chep">⧉ Chép</button><button class="nut chinh" data-act="tm-zalo" data-sdt="${esc(c.sdt || '')}">💬 ${c.sdt ? 'Gửi Zalo' : 'Chép & mở Zalo'}</button></div>
+      <div class="nhom-nut"><button class="nut" data-act="tm-chep">⧉ Chép</button>${T.mail ? '<button class="nut chinh" data-act="tm-gmail">✉ Mở Gmail</button>' : ''}<button class="nut ${T.mail ? '' : 'chinh'}" data-act="tm-zalo" data-sdt="${esc(c.sdt || '')}">💬 ${c.sdt ? 'Gửi Zalo' : 'Chép & mở Zalo'}</button></div>
     </section>
   </div>`;
 }
@@ -303,6 +319,7 @@ const HD_TM = {
   'tm-mo': el => moTin(el.dataset.id, Number(el.dataset.lop) || null, Number(el.dataset.hv) || null, el.dataset.key),
   'tm-bo': async el => { await danhDauGui(el.dataset.key); ve(); },
   'tm-chon': el => { TM.chon = el.dataset.id; ve(); },
+  'tm-gmail': () => moGmail($('#tm-den').value.trim(), $('#tm-tde').value, $('#tm-o').value),
   'tm-zalo': el => guiZalo($('#tm-o').value, el.dataset.sdt),
   'tm-chep': async () => { await navigator.clipboard.writeText($('#tm-o').value); toast('Đã chép – dán vào Zalo nhé ✓'); },
 };
