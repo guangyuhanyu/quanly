@@ -143,12 +143,25 @@ const TIN = [
   { id: '6.4', nhom: 'Email', ten: 'Gửi bài tập đã sửa', mail: true, tde: () => 'Bài tập [bài …] đã sửa · Guangyu Hanyu', f: c => `Chào ${c.G},\n\n${c.Xh} đã sửa xong bài tập [bài …] của ${c.g}, bản sửa ở đây:\n[link hoặc file đính kèm]\n\nĐiểm làm tốt: [nhớ từ chắc, trật tự câu đúng…]\nCần xem lại: [phân biệt 的 và 得, biến điệu thanh 3…]\n\n${c.gh} đọc lại những chỗ ${c.X} đánh dấu, chép lại câu đúng một lần rồi đọc to. Chỗ nào chưa hiểu, ${c.g} ghi lại để buổi học tới ${c.X} giải thích kỹ hơn nhé.\n\n${KY_MAIL}` },
 ];
 function tenGT(c) { const k = c.k || {}; return k.giao_trinh || (c.L && c.trinh_do !== c.L.ten ? c.trinh_do : '') || '[tên giáo trình]'; }
-/* mở cửa sổ soạn Gmail đã điền sẵn người nhận, tiêu đề, nội dung (điện thoại: mở app Mail/Gmail) */
+/* chữ ký có logo con dấu: Gmail không nhận ảnh qua link soạn sẵn → chép thư có định dạng, Thầy dán (⌘V) là có đủ logo */
+const DAU_MAIL = 'https://guangyuhanyu.github.io/tai-nguyen/con-dau-mail.png';
+const thanMail = nd => String(nd || '').replace(KY_MAIL, '').trimEnd();
+const KY_HTML = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#222"><div style="font-size:16px;color:#5E1F0B">千里之行，始于足下。</div><div style="color:#49717E">Qiān lǐ zhī xíng, shǐ yú zú xià.</div><div><i>Hành trình ngàn dặm bắt đầu từ một bước chân.</i></div><br><div>Thân mến,</div><div><b>Chí Quang Vy</b></div><div><a href="https://guangyuhanyu.github.io" style="color:#49717E">Guangyu Hanyu · 光余汉语</a></div><div>Zalo: 0358 840 411</div><br><img src="${DAU_MAIL}" alt="Guangyu Hanyu" width="84" style="width:84px;height:auto;display:block"></div>`;
+const mailHtml = nd => `<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:#222">${esc(thanMail(nd)).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1">$1</a>').split('\n').map(d => `<div>${d || '<br>'}</div>`).join('')}</div><br>${KY_HTML}`;
+function chepMail(nd) {
+  let ok = false; const html = mailHtml(nd), chu = `${thanMail(nd)}\n\n${KY_MAIL}`;
+  const ghi = e => { e.preventDefault(); e.clipboardData.setData('text/html', html); e.clipboardData.setData('text/plain', chu); ok = true; };
+  const o = document.createElement('div'); o.contentEditable = 'true'; o.innerHTML = html; o.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0'; document.body.appendChild(o);   // Safari cần có vùng chọn thật
+  try { const r = document.createRange(), sl = getSelection(); r.selectNodeContents(o); sl.removeAllRanges(); sl.addRange(r); document.addEventListener('copy', ghi, true); document.execCommand('copy'); sl.removeAllRanges(); } catch (e) { }
+  document.removeEventListener('copy', ghi, true); o.remove();
+  if (!ok) chepNgay(chu); return ok;
+}
 function moGmail(den, tde, nd) {
-  chepNgay(nd); const q = encodeURIComponent;
-  if (laMayTinh()) window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${q(den)}&su=${q(tde)}&body=${q(nd)}`, '_blank');
-  else location.href = `mailto:${den}?subject=${q(tde)}&body=${q(nd)}`;
-  toast('Đang mở mail đã soạn sẵn. Thầy đính file rồi bấm Gửi (nội dung cũng đã chép)');
+  const ok = chepMail(nd), q = encodeURIComponent;
+  if (!ok) toast('Máy chưa chép được logo, chỉ chép phần chữ', 'canh');
+  if (laMayTinh()) window.open(`https://mail.google.com/mail/?view=cm&fs=1&to=${q(den)}&su=${q(tde)}`, '_blank');
+  else location.href = `mailto:${den}?subject=${q(tde)}`;
+  if (ok) toast(laMayTinh() ? 'Đã chép thư kèm logo ✓ Trong Gmail bấm vào ô nội dung rồi ⌘V' : 'Đã chép thư kèm logo ✓ Trong app Mail giữ ô nội dung → Dán');
 }
 const tinTheoId = id => TIN.find(x => x.id === id);
 /* tin cho người chưa học: giữ cách xưng của lớp đang chọn, gọi chung Anh/chị/bạn */
@@ -298,8 +311,9 @@ function vTinMau() {
       ${!L && T.lop !== false ? '<p class="mo nho">Chọn lớp để web tự điền tên, lịch, link, học phí…</p>' : ''}
       <h3 class="tm-tieu">${T.id} ${esc(T.ten)}${T.rieng ? ` <button class="nut nho" data-act="tm-sua-rieng" data-rid="${T.rid}">✎ Sửa tin này</button>` : ` <button class="nut nho" data-act="tm-sua-goc" data-id="${T.id}">✎ Sửa tin này</button>${T.daSua ? ' <span class="the canh">Thầy đã sửa</span>' : ''}`}</h3>
       ${T.mail ? `<div class="tm-cd tm-mail"><label>Gửi đến<input id="tm-den" type="email" value="${esc((c.h && c.h.email) || '')}" placeholder="Gmail học viên"></label><label>Tiêu đề<input id="tm-tde" value="${esc(T.tde(c))}"></label></div>` : ''}
-      <textarea class="o-tin tm-o" id="tm-o" rows="18">${esc(typeof ndThay === 'function' ? ndThay(T.f(c)) : T.f(c))}</textarea>
-      <div class="nhom-nut"><button class="nut" data-act="tm-chep">⧉ Chép</button>${T.mail ? '<button class="nut chinh" data-act="tm-gmail">✉ Mở Gmail</button>' : ''}<button class="nut ${T.mail ? '' : 'chinh'}" data-act="tm-zalo" data-sdt="${esc(c.sdt || '')}">💬 ${c.sdt ? 'Gửi Zalo' : 'Chép & mở Zalo'}</button></div>
+      <textarea class="o-tin tm-o" id="tm-o" rows="${T.mail ? 14 : 18}">${esc((t => T.mail ? thanMail(t) : t)(typeof ndThay === 'function' ? ndThay(T.f(c)) : T.f(c)))}</textarea>
+      ${T.mail ? `<div style="background:#fff;border:1px solid var(--vien);border-radius:12px;padding:12px 15px;margin:0 0 12px"><p class="mo nho" style="margin:0 0 6px">Chữ ký tự kèm cuối thư</p>${KY_HTML}</div><p class="mo nho">Bấm <b>Mở Gmail</b>, rồi dán (⌘V) vào ô nội dung: thư và logo vào cùng lúc.</p>` : ''}
+      <div class="nhom-nut"><button class="nut" data-act="tm-chep">⧉ Chép</button>${T.mail ? '<button class="nut chinh" data-act="tm-gmail">✉ Mở Gmail</button>' : ''}${T.mail ? '' : `<button class="nut chinh" data-act="tm-zalo" data-sdt="${esc(c.sdt || '')}">💬 ${c.sdt ? 'Gửi Zalo' : 'Chép & mở Zalo'}</button>`}</div>
     </section>
   </div>`;
 }
@@ -321,7 +335,7 @@ const HD_TM = {
   'tm-chon': el => { TM.chon = el.dataset.id; ve(); },
   'tm-gmail': () => moGmail($('#tm-den').value.trim(), $('#tm-tde').value, $('#tm-o').value),
   'tm-zalo': el => guiZalo($('#tm-o').value, el.dataset.sdt),
-  'tm-chep': async () => { await navigator.clipboard.writeText($('#tm-o').value); toast('Đã chép – dán vào Zalo nhé ✓'); },
+  'tm-chep': async () => { if ((tinTheoId(TM.chon) || {}).mail) { const ok = chepMail($('#tm-o').value); toast(ok ? 'Đã chép thư kèm logo – dán vào Gmail nhé ✓' : 'Chỉ chép được phần chữ', ok ? '' : 'canh'); return; } await navigator.clipboard.writeText($('#tm-o').value); toast('Đã chép – dán vào Zalo nhé ✓'); },
 };
 const HD_TM_DOI = {
   'tm-lop': el => { TM.lop = Number(el.value) || null; TM.hv = null; ve(); },
