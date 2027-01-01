@@ -126,7 +126,7 @@ function moSachLop(L, b) {
 /* ---------- trang Tủ sách ---------- */
 function vSach() {
   if (SACH.ds === null) { sachTai(); return `<div class="dau-trang"><h1>Sách & đáp án <small class="zh">教材</small></h1></div><p class="mo">Đang tải tủ sách…</p>`; }
-  const dau = `<div class="dau-trang sa-dau"><h1>Sách & đáp án <small class="zh">教材</small></h1><button class="nut chinh" data-act="sach-them">＋ Thêm sách PDF</button></div>`;
+  const dau = `<div class="dau-trang sa-dau"><h1>Sách & đáp án <small class="zh">教材</small></h1><button class="nut chinh" data-act="sach-them">＋ Thêm sách PDF</button></div>${typeof khoiSachLink === 'function' ? khoiSachLink() : ''}`;
   if (SACH.loi === 'chua-sql') return dau + `<div class="the-giay"><p>Thầy chạy file <b>23-sach.sql</b> trong Supabase → SQL Editor một lần để bật tủ sách nhé.</p></div>`;
   if (SACH.loi) return dau + `<div class="the-giay"><p class="mo">Chưa tải được tủ sách: ${esc(SACH.loi)}</p><button class="nut" data-act="sach-tai-lai">Thử lại</button></div>`;
   if (!SACH.ds.length) return dau + `<div class="the-giay sa-trong"><p>Tủ sách đang trống.</p><p class="mo">Bấm <b>＋ Thêm sách PDF</b> (nên làm trên máy tính), chọn file sách / bài tập / đáp án HSK 1–2. Mỗi file tối đa 50 MB.</p></div>`;
