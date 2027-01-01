@@ -15,7 +15,7 @@ const KDK_DS = [
   ['hsk1', 'HSK 1', 'HSK 3.0'], ['hsk2', 'HSK 2', 'HSK 3.0'], ['hsk3', 'HSK 3', 'HSK 3.0'], ['hsk4', 'HSK 4', 'HSK 3.0'], ['hsk5', 'HSK 5', 'HSK 3.0'],
   ['q1', 'Quyển 1 · Cơ bản', 'Giao tiếp'], ['q2', 'Quyển 2 · Sơ cấp 1', 'Giao tiếp'], ['q3', 'Quyển 3 · Sơ cấp 2', 'Giao tiếp'], ['q4', 'Quyển 4 · Sơ cấp 3', 'Giao tiếp'], ['q5', 'Quyển 5 · Tiền trung cấp', 'Giao tiếp'], ['q6', 'Quyển 6 · Trung cấp', 'Giao tiếp'],
 ];
-const KDK_SAP_MAC = { hsk4: true, hsk5: true, q6: true };
+const KDK_SAP_MAC = {}, KDK_AN_MAC = { hsk5: true };
 
 /* áp cấu hình vào code đang chạy */
 function ndApDung() {
@@ -68,7 +68,7 @@ function vNoiDung() {
     <p class="mo nho" style="margin-top:0">Tắt = ẩn khỏi trang Đăng ký. "Sắp ra mắt" = vẫn hiện, có nhãn để học viên đăng ký giữ chỗ. Để trống mô tả = giữ mô tả cũ.</p>
     ${KDK_DS.map(([id, ten, nhom]) => { const x = kd[id] || {}; const sap = x.sap ?? !!KDK_SAP_MAC[id]; return `<div class="kd-dong" data-kd="${id}">
       <div class="kd-ten"><b>${ten}</b><small class="mo">${nhom}</small></div>
-      <label class="hop-chon-dong"><input type="checkbox" data-k="bat" ${x.bat !== false ? 'checked' : ''}> Hiện</label>
+      <label class="hop-chon-dong"><input type="checkbox" data-k="bat" ${(x.bat ?? !KDK_AN_MAC[id]) ? 'checked' : ''}> Hiện</label>
       <label class="hop-chon-dong"><input type="checkbox" data-k="sap" ${sap ? 'checked' : ''}> Sắp ra mắt</label>
       <input data-k="mo" value="${esc(x.mo || '')}" placeholder="Mô tả mới (không bắt buộc)"></div>`; }).join('')}
     <p class="mo nho"><a href="https://guangyuhanyu.github.io/dangky/" target="_blank" rel="noopener">Mở trang Đăng ký ↗</a></p></section>
