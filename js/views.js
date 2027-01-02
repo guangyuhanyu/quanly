@@ -424,7 +424,7 @@ function moBuoi({ id, ngay, gio, lopId, dat } = {}) {
 }
 
 /* ================= LỚP HỌC ================= */
-function vLop() {
+function vLopBang() {
   const q = LOC_LOP.tim.toLowerCase().trim();
   let ds = S.lop.slice();
   if (LOC_LOP.trang === 'dang_hoc') ds = ds.filter(L => L.dang_hoat_dong);
@@ -477,20 +477,14 @@ function hienDsHvLop(lopId, nutEl) {
 
 /* ---------- Chi tiết lớp ---------- */
 function vChiTietLop(id) {
-  const L = lopTheoId(id); if (!L) return oTrong('Không tìm thấy lớp.', '<a class="nut" href="#/lop">← Danh sách lớp</a>');
+  const L = lopTheoId(id); if (!L) return oTrong('Không tìm thấy lớp.', '<a class="nut" href="#/lop">← Lớp & học viên</a>');
   const ks = khoaCuaLop(L.id); const kht = khoaHienTai(L.id);
   const k = khoaTheoId(CHON_KHOA[L.id]) || kht; const t = tk(k); const hv = hvCuaLop(L.id); const tt = tinhTrangLop(L);
   const bg = bgTheoId(L.bang_gia_id);
-  const tab = LOP_TAB[L.id] || 'tq';
-  if (tab === 'ls' && typeof taiTick === 'function') setTimeout(() => taiTick(L.id), 0);
-  return `
-  <a href="#/lop" class="quay-lai">← Danh sách lớp</a>
-  <header class="dau-trang gon">
-    <div><p class="mat-tren">${L.ma_lop || L.ma} · ${L.loai === 'nhom' ? 'Lớp nhóm' : 'Lớp 1-1'}${bg ? ' · ' + esc(bg.nhom + ' – ' + bg.ten) : ''}</p>
-      <h1>${chamMau(L)}${esc(L.ten)} ${the(tt.chu, 'tt-' + tt.ma)}</h1>
-      <p class="phu">${L.ma_lop ? `<b class="ma">${esc(L.ma_lop)}</b> · ` : ''}${esc(trinhDoCua(L, khoaHienTai(L.id)) || '')}${L.ghi_chu ? ' · ' + esc(L.ghi_chu) : ''} · Báo cáo bằng ${L.ngon_ngu === 'zh' ? 'tiếng Trung' : 'tiếng Việt'}</p></div>
-  </header>
-  <div class="lop-nhanh">
+  const tab = LH_TAB.some(x => x[0] === LOP_TAB[L.id]) ? LOP_TAB[L.id] : 'tq';
+  if (tab === 'lich' && typeof taiTick === 'function') setTimeout(() => taiTick(L.id), 0);
+  lhTai(tab);
+  const nutNhanh = () => `<div class="lop-nhanh">
     <button class="nut chinh" data-act="them-buoi" data-lop="${L.id}" data-dat="da_day">＋ Ghi buổi</button>
     ${k ? `<button class="nut" data-act="thanh-toan" data-lop="${L.id}" data-khoa="${k.id}">₫ Ghi thu</button>` : ''}
     <button class="nut" data-act="xuat-png" data-lop="${L.id}" data-mau="02">🖼 Xuất PNG</button>
@@ -500,11 +494,9 @@ function vChiTietLop(id) {
     ${typeof laLopQ === 'function' && laLopQ(L) ? `<button class="nut" data-act="tom-tat" data-lop="${L.id}">🖼 Tóm tắt bài</button>` : ''}
     <button class="nut" data-act="gia-han-nhanh" data-lop="${L.id}">↻ Gia hạn</button>
     <button class="nut" data-act="sua-lop" data-lop="${L.id}">✎ Sửa lớp</button>
-  </div>
-  <nav class="phan-doan lop-tab">${[['tq', 'Tổng quan'], ['hv', 'Học viên (' + hv.length + ')'], ['ls', 'Lịch sử']].map(([v, c]) => `<button data-act="lop-tab" data-lop="${L.id}" data-v="${v}" class="${tab === v ? 'on' : ''}">${c}</button>`).join('')}</nav>
-  ${tab === 'tq' ? `
-  ${typeof gclThe === 'function' ? gclThe(L) : ''}
-  ${k ? `
+  </div>`;
+  const M = {
+    tq: () => `${k ? `
   <section class="the-giay khoa-the">
     <div class="dau-muc"><h2>Khoá ${k.ma} ${k === kht ? '<small class="mo">(đang học)</small>' : k.ket_thuc ? '<small class="mo">(đã đóng)</small>' : ''}</h2>
       <div class="nhom-nut">
@@ -530,19 +522,10 @@ function vChiTietLop(id) {
       <button class="nut" data-act="tin-gia-han" data-lop="${L.id}">✉ Soạn tin nhắn gia hạn</button>
     </div>
   </section>` : `<section class="the-giay">${oTrong('Lớp chưa có khoá học nào.', `<button class="nut chinh" data-act="gia-han" data-lop="${L.id}">＋ Mở khoá học</button>`)}</section>`}
-  ${theLichLop(L)}
-  ${typeof theCongLop === 'function' ? theCongLop(L) : ''}
-  ${typeof theMaLop === 'function' ? theMaLop(L) : ''}
-  ${typeof theTuLop === 'function' ? theTuLop(L) : ''}` : ''}
-  ${tab === 'hv' ? `
-    <section class="the-giay">
-      <div class="dau-muc"><h2>Học viên (${hv.length})</h2><button class="nut nho" data-act="sua-lop" data-lop="${L.id}">Thêm / bớt</button></div>
-      ${hv.length ? `<div class="ds-hv-the">${hv.map(h => `<div class="hv-the" data-act="sua-hv" data-id="${h.id}"><div><b>${esc(h.ten_goi || h.ho_ten)}</b> <span class="ma">${h.ma}</span>${h.ngon_ngu === 'zh' ? ' ' + the('中文') : ''}<small class="mo">${esc(h.sdt || '')}${h.email ? ' · ' + esc(h.email) : ''}${h.ngay_sinh ? ' · 🎂 ' + ngayNgan(h.ngay_sinh) : ''}</small></div>
-        ${h.muc_tieu ? `<p>🎯 ${esc(h.muc_tieu)}</p>` : ''}${h.diem_yeu ? `<p class="diem-yeu">⚠ ${esc(h.diem_yeu)}</p>` : ''}${!h.muc_tieu && !h.diem_yeu ? '<p class="mo nho">Bấm để thêm sinh nhật, mục tiêu, điểm yếu</p>' : ''}${typeof coSoTu === 'function' && coSoTu() ? `<p class="hv-so-tu"><button class="nut nho" data-act="so-tu" data-hv="${h.id}">📒 Sổ từ${tuDenHan(h.id).length ? ` · <b>${tuDenHan(h.id).length}</b> đến hạn` : tuChuaThuoc(h.id).length ? ` · ${tuChuaThuoc(h.id).length} từ` : ''}</button></p>` : ''}<p style="margin:6px 0 0"><button class="nut nho" data-act="gui-gt" data-id="${h.id}" data-lop="${L.id}">📚 Gửi giáo trình</button> <button class="nut nho${typeof udTong === 'function' && udTong(h.id) ? ' ud-co' : ''}" data-act="ud-hv" data-id="${h.id}">🎁 Ưu đãi${typeof udTong === 'function' && udTong(h.id) ? ' · −' + udTong(h.id) + '%' : ''}</button></p></div>`).join('')}</div>` : oTrong('Chưa có học viên.')}
-    </section>
-  ${typeof theThanhVien === 'function' ? theThanhVien(L) : ''}` : ''}
-  ${tab === 'ls' ? `
-  ${k ? `<section class="the-giay">    <h3 class="tieu-de-nho">Nhật ký buổi học</h3>
+      ${lhHoatDong(L, hv)}
+      ${typeof gclThe === 'function' ? gclThe(L) : ''}`,
+    lich: () => `${theLichLop(L)}
+      ${k ? `<section class="the-giay">    <h3 class="tieu-de-nho">Nhật ký buổi học</h3>
     ${t.buoi.length ? `<table class="bang gon">
       <thead><tr><th>#</th><th>Ngày</th><th>Giờ</th><th>Thời lượng</th><th>Trạng thái</th><th>Nội dung bài học</th><th>Ghi chú</th><th></th></tr></thead>
       <tbody>${t.buoi.map(b => `<tr class="st-dong-${b.trang_thai}">
@@ -552,18 +535,34 @@ function vChiTietLop(id) {
         <td class="noi-dung" data-act="mo-buoi" data-id="${b.id}">${b.noi_dung ? esc(b.noi_dung) : '<span class="mo">＋ ghi nội dung</span>'}${(b.vang || []).length ? `<br><small class="vang">vắng: ${b.vang.map(i => esc((S.hoc_vien.find(h => h.id === i) || {}).ten_goi || '?')).join(', ')}</small>` : ''}${typeof tickBuoi === 'function' ? tickBuoi(b) : ''}</td>
         <td><small class="mo">${esc(b.ghi_chu || '')}</small></td>
         <td class="phai"><button class="nut nho" data-act="mo-buoi" data-id="${b.id}">Sửa</button></td></tr>`).join('')}</tbody></table>` : oTrong('Khoá này chưa có buổi nào.')}
-  </section>` : ''}
-  <div class="luoi-2">
-    <section class="the-giay">
+  </section>` : ''}`,
+    hv: () => `<section class="the-giay">
+      <div class="dau-muc"><h2>Học viên (${hv.length})</h2><button class="nut nho" data-act="sua-lop" data-lop="${L.id}">Thêm / bớt</button></div>
+      ${hv.length ? `<div class="ds-hv-the">${hv.map(h => `<div class="hv-the" data-act="sua-hv" data-id="${h.id}"><div><b>${esc(h.ten_goi || h.ho_ten)}</b> <span class="ma">${h.ma}</span>${h.ngon_ngu === 'zh' ? ' ' + the('中文') : ''}<small class="mo">${esc(h.sdt || '')}${h.email ? ' · ' + esc(h.email) : ''}${h.ngay_sinh ? ' · 🎂 ' + ngayNgan(h.ngay_sinh) : ''}</small></div>
+        ${h.muc_tieu ? `<p>🎯 ${esc(h.muc_tieu)}</p>` : ''}${h.diem_yeu ? `<p class="diem-yeu">⚠ ${esc(h.diem_yeu)}</p>` : ''}${!h.muc_tieu && !h.diem_yeu ? '<p class="mo nho">Bấm để thêm sinh nhật, mục tiêu, điểm yếu</p>' : ''}${typeof coSoTu === 'function' && coSoTu() ? `<p class="hv-so-tu"><button class="nut nho" data-act="so-tu" data-hv="${h.id}">📒 Sổ từ${tuDenHan(h.id).length ? ` · <b>${tuDenHan(h.id).length}</b> đến hạn` : tuChuaThuoc(h.id).length ? ` · ${tuChuaThuoc(h.id).length} từ` : ''}</button></p>` : ''}<p style="margin:6px 0 0"><button class="nut nho" data-act="gui-gt" data-id="${h.id}" data-lop="${L.id}">📚 Gửi giáo trình</button> <button class="nut nho${typeof udTong === 'function' && udTong(h.id) ? ' ud-co' : ''}" data-act="ud-hv" data-id="${h.id}">🎁 Ưu đãi${typeof udTong === 'function' && udTong(h.id) ? ' · −' + udTong(h.id) + '%' : ''}</button></p></div>`).join('')}</div>` : oTrong('Chưa có học viên.')}
+    </section>
+      ${typeof theThanhVien === 'function' ? theThanhVien(L) : ''}
+      ${typeof theMaLop === 'function' ? theMaLop(L) : ''}`,
+    bt: () => `${lhBaiNop(L, hv)}
+      ${typeof theTuLop === 'function' ? theTuLop(L) : ''}`,
+    hp: () => `${lhVoucher(L, hv)}
+      <section class="the-giay">
       <div class="dau-muc"><h2>Thanh toán</h2><button class="nut nho" data-act="thanh-toan" data-lop="${L.id}">＋ Ghi</button></div>
       ${(() => { const tts = S.thanh_toan.filter(x => x.lop_id === L.id).sort((a, b) => a.ngay < b.ngay ? 1 : -1); return tts.length ? `<table class="bang gon"><tbody>${tts.map(x => `<tr><td class="ma">${x.ma}</td><td>${ngayVN(x.ngay)}</td><td class="phai"><b>${tien(x.so_tien)}</b></td><td><small class="mo">${(khoaTheoId(x.khoa_id) || {}).ma || ''} · ${esc(x.hinh_thuc || '')}</small></td><td class="phai"><button class="nut nho" data-act="sua-tt" data-id="${x.id}">Sửa</button></td></tr>`).join('')}</tbody></table>` : oTrong('Chưa có giao dịch.'); })()}
     </section>
-  </div>
-  <section class="the-giay">
+      <section class="the-giay">
     <div class="dau-muc"><h2>Lịch sử khoá học</h2></div>
     <table class="bang gon"><thead><tr><th>Khoá</th><th>Bắt đầu</th><th>Giáo trình</th><th>Số buổi</th><th>Đã học</th><th class="phai">Học phí</th><th>Đóng</th><th></th></tr></thead>
     <tbody>${ks.slice().reverse().map(x => { const y = tk(x); return `<tr><td class="ma">${x.ma}</td><td>${ngayVN(y.ngayDau || x.ngay_bat_dau)}</td><td>${esc(x.giao_trinh || '')}</td><td>${x.so_buoi}${x.buoi_chuyen_sang ? ` (${x.buoi_chuyen_sang > 0 ? '+' : ''}${x.buoi_chuyen_sang})` : ''}</td><td>${luongNgan(y, y.daHoc)}/${luongNgan(y, y.tong)}</td><td class="phai">${tien(x.hoc_phi)}</td><td>${y.conNo <= 0 ? '✓' : the('thiếu ' + tienGon(y.conNo), 'do')}</td><td class="phai">${coTheHuyGH(x) ? `<button class="nut nho" data-act="huy-gia-han" data-id="${x.id}" title="Lỡ bấm gia hạn sớm: mở lại khoá trước, khoá này giữ làm khoá kế tiếp">↩ Huỷ gia hạn</button> ` : ''}<button class="nut nho" data-act="chon-khoa-nut" data-lop="${L.id}" data-id="${x.id}">Xem</button></td></tr>`; }).join('')}</tbody></table>
-  </section>` : ''}`;
+  </section>`,
+    trang: () => `${typeof theCongLop === 'function' ? theCongLop(L) : ''}`,
+  };
+  return `
+  <a href="#/lop" class="quay-lai">← Lớp & học viên</a>
+  ${lhDau(L, k, hv, tt, bg)}
+  ${nutNhanh()}
+  <nav class="lh-tab">${LH_TAB.map(([v, i, c]) => { const n = lhDem(v, L, hv); return `<button data-act="lop-tab" data-lop="${L.id}" data-v="${v}" class="${tab === v ? 'on' : ''}"><i>${i}</i><span>${c}</span>${n ? `<em>${n}</em>` : ''}</button>`; }).join('')}</nav>
+  ${M[tab]()}`;
 }
 const LOP_TAB = {};
 
