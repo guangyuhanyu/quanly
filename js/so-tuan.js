@@ -26,7 +26,7 @@ function lichSoTuan() {
           <button class="so-ten" data-act="so-xem" aria-expanded="false"><i></i>${esc(L ? L.ten : 'Buổi học')}${b.trang_thai === 'nghi' ? ' · nghỉ' : b.trang_thai === 'da_day' ? ' ✓' : ''}</button>
           <div class="so-ct"><b>${b.gio_bat_dau ? `${b.gio_bat_dau.slice(0, 5)} – ${kt}` : 'Chưa đặt giờ'}</b><span>${thoiLuongChu(b.thoi_luong_phut)} · ${TRANG_THAI[b.trang_thai].chu}</span>${b.noi_dung ? `<span>${esc(b.noi_dung)}</span>` : ''}
             <span class="so-ct-nut">${b.trang_thai === 'du_kien' ? `<button class="nut nho chinh" data-act="mo-buoi" data-id="${b.id}" data-dat="da_day">Đã dạy</button>` : ''}<button class="nut nho" data-act="mo-buoi" data-id="${b.id}">Mở / sửa</button></span></div></li>`; }).join('')}
-        ${vs.map(c => `<li class="so-viec" data-act="sua-viec" data-id="${c.id}">! ${esc(c.tieu_de)}</li>`).join('')}</ul>
+        ${vs.map(c => `<li class="so-viec" data-act="sua-viec" data-id="${c.id}">! ${esc(c.tieu_de)}</li>`).join('')}${riengHien(n).map(r => `<li class="so-rieng" data-act="gr-mo" data-id="${r.id}" data-ngay="${n}">🔒 ${esc(r.ghi || 'Việc riêng')}<small>${r.tu} – ${r.den}</small></li>`).join('')}</ul>
       <svg class="so-goc" viewBox="0 0 50 50" aria-hidden="true">${SO_HOA[i % SO_HOA.length]('var(--so-net)')}</svg>
     </article>`;
   });

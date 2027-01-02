@@ -53,9 +53,11 @@ function khoiDongThoiGian() {
         ${b.trang_thai === 'du_kien' && !ngayKhac ? `<div class="dt-nut">${link ? `<a class="nut nho" href="${esc(link)}" target="_blank" rel="noopener">📖 Bài giảng</a>` : ''}${L ? `<button class="nut nho${typeof daGui === 'function' && daGui()[`3.1:b${b.id}`] ? ' da-chep' : ''}" data-act="copy-zoom" data-lop="${L.id}" data-b="${b.id}" data-url="${esc(zoom)}" title="Chép tin gửi link Zoom cho lớp">📋 ${typeof daGui === 'function' && daGui()[`3.1:b${b.id}`] ? 'Đã chép tin Zoom' : 'Tin Zoom'}</button>` : ''}${typeof nutSachBuoi === 'function' ? nutSachBuoi(L, b) : ''}<button class="nut nho chinh" data-act="mo-buoi" data-id="${b.id}" data-dat="da_day">Đã dạy</button><button class="nut nho" data-act="mo-buoi" data-id="${b.id}" data-dat="nghi">Nghỉ</button></div>` : ''}
       </div></div></div>`;
   }).join('') + (!daChen && ds.length ? vach : '');
+  const rHn = gioRiengNgay(hn).slice().sort((a, b) => a.tu < b.tu ? -1 : 1);
+  const riengHn = rHn.length ? `<p class="mo nho" style="margin:8px 0 4px">Lịch riêng hôm nay</p>` + rHn.map(r => `<div class="dt-dong"><div class="dt-gio">${r.tu}</div><div class="dt-cot"><div class="dt-the dt-rieng" style="--c:#8FA3A6" data-act="gr-mo" data-id="${r.id}" data-ngay="${hn}"><div class="dt-dau"><b>🔒 ${esc(r.ghi || 'Việc riêng')}</b></div><small>đến ${r.den}</small></div></div></div>`).join('') : '';
   setTimeout(cuonToiBuoiSap, 0);
   return `<section class="the-giay lu-o lu-dt"><div class="dau-muc"><h2>${tieuDe} <small class="zh-nho">今日课程</small></h2><a href="#/lich">Mở lịch →</a></div>
-    <div class="lu-cuon">${ds.length ? (ngayKhac ? `<p class="mo nho">Hôm nay không có buổi dạy · buổi tiếp theo:</p>` : '') + dong : oTrongNho('Chưa có buổi nào sắp tới. <button class="lien-ket" data-act="them-buoi" data-ngay="' + hn + '">＋ Đặt buổi</button>')}</div></section>`;
+    <div class="lu-cuon">${ds.length ? (ngayKhac ? `<p class="mo nho">Hôm nay không có buổi dạy · buổi tiếp theo:</p>` : '') + dong : oTrongNho('Chưa có buổi nào sắp tới. <button class="lien-ket" data-act="them-buoi" data-ngay="' + hn + '">＋ Đặt buổi</button>')}${riengHn}</div></section>`;
 }
 
 /* ---------- tuần này ---------- */

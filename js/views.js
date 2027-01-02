@@ -89,7 +89,7 @@ function khoiLichHomNay() {
   const conDay = buoiNay.some(b => b.trang_thai === 'du_kien');
   const tiep = conDay ? null : (() => { const ds = S.buoi_hoc.filter(b => b.ngay > hn && b.trang_thai === 'du_kien').sort(soBuoi); return ds.length ? [ds[0].ngay, ds.filter(b => b.ngay === ds[0].ngay)] : null; })();
   return `<section class="the-giay lich-hom-nay">
-      <div class="dau-muc"><h2 class="co-icon">${ICON.lich}Lịch dạy hôm nay</h2><a href="#/lich">Mở lịch →</a></div>
+      <div class="dau-muc"><h2 class="co-icon">${ICON.lich}Lịch dạy hôm nay</h2><a href="#/lich">Mở lịch →</a></div>${typeof riengHien === 'function' ? gioRiengNgay(homNay()).slice().sort((x, y) => x.tu < y.tu ? -1 : 1).map(r => `<div class="so-rieng" data-act="gr-mo" data-id="${r.id}" data-ngay="${homNay()}">🔒 ${esc(r.ghi || 'Việc riêng')}<small>${r.tu} – ${r.den}</small></div>`).join('') : ''}
       <div class="lhn-luoi"><div>
       ${conDay ? `<ul class="ds-buoi">${buoiNay.map(theBuoiHomNay).join('')}</ul>`
         : `${buoiNay.length ? `<p class="lhn-xong">✓ Hôm nay Thầy đã dạy xong ${buoiNay.filter(b => b.trang_thai === 'da_day').length} buổi${buoiNay.some(b => b.trang_thai === 'nghi') ? ` (nghỉ ${buoiNay.filter(b => b.trang_thai === 'nghi').length})` : ''}. <button class="lien-ket" data-act="lhn-xem-lai">Xem lại</button></p><ul class="ds-buoi lhn-cu" hidden>${buoiNay.map(theBuoiHomNay).join('')}</ul>` : '<p class="lhn-xong mo">Hôm nay không có buổi dạy.</p>'}
@@ -224,6 +224,7 @@ function xepLan(bs) {
   if (cum.length) xong(); return ra;
 }
 function suKien(b, top, h, lan = 0, soLan = 1) {
+  if (b.rieng) return `<div class="su-kien su-rieng" data-act="gr-mo" data-id="${b.rieng.id}" data-ngay="${b.ngay}" title="Lịch riêng" style="top:${top}px;height:${h}px;left:calc(${lan * 100 / soLan}% + 2px);width:calc(${100 / soLan}% - 4px)"><b>${b.gio_bat_dau} ${esc(b.rieng.ghi || 'Việc riêng')}</b>${h > 30 ? `<small>đến ${b.rieng.den}</small>` : ''}</div>`;
   const L = lopTheoId(b.lop_id); const k = khoaTheoId(b.khoa_id);
   return `<div class="su-kien st-${b.trang_thai}" draggable="true" data-act="mo-buoi" data-id="${b.id}" title="${esc(L ? L.ten : '')}${b.noi_dung ? ' — ' + esc(b.noi_dung) : ''}"
     style="--chu:${mauChu(L ? L.mau : '')};--mau:${esc(L ? L.mau : '#777')};top:${top}px;height:${h}px;left:calc(${lan * 100 / soLan}% + 2px);width:calc(${100 / soLan}% - 4px)">
@@ -239,7 +240,7 @@ function lichTuan() {
     <div class="lt-ca-ngay"><div class="lt-nhan">Chưa giờ<br>/ hạn việc</div>${ngay.map(n => `<div class="lt-o-ca-ngay" data-tha="${n}" data-ca-ngay="1">${viecNgay(n).map(theHan).join('')}${buoiNgay(n, false).map(b => chipBuoi(b, false)).join('')}</div>`).join('')}</div>
     <div class="lt-than"><div class="lt-gio" style="height:${cao}px">${gio.join('')}</div>
       ${ngay.map(n => `<div class="lt-cot ${n === hn ? 'nay' : ''}" data-tha="${n}" data-cot="${n}" style="height:${cao}px">
-        ${xepLan(buoiNgay(n, true)).map(x => suKien(x.b, (x.s - GIO_DAU) / 30 * O, Math.max(18, (x.e - x.s) / 30 * O - 2), x.lan, x.soLan)).join('')}
+        ${xepLan([...buoiNgay(n, true), ...riengHien(n).map(r => ({ rieng: r, ngay: n, gio_bat_dau: r.tu, thoi_luong_phut: gio2phut(r.den) - gio2phut(r.tu) }))]).map(x => suKien(x.b, (x.s - GIO_DAU) / 30 * O, Math.max(18, (x.e - x.s) / 30 * O - 2), x.lan, x.soLan)).join('')}
         ${n === hn && phutNay > GIO_DAU && phutNay < GIO_CUOI ? `<i class="vach-nay" style="top:${(phutNay - GIO_DAU) / 30 * O}px"></i>` : ''}
       </div>`).join('')}
     </div></div>`;
@@ -252,7 +253,7 @@ function lichThang() {
   let o = '';
   for (let i = 0; i < soO; i++) {
     const n = congNgay(dau, i); const ngoai = Number(n.slice(5, 7)) !== m;
-    const muc = [...buoiNgay(n).map(b => chipBuoi(b)), ...viecNgay(n).map(theHan)];
+    const muc = [...buoiNgay(n).map(b => chipBuoi(b)), ...viecNgay(n).map(theHan), ...riengHien(n).map(r => riengChip(r, n))];
     const toiDa = 3; const hien = muc.length > toiDa ? muc.slice(0, toiDa - 1) : muc;
     const off = ngayOff(n);
     o += `<div class="lm-o ${ngoai ? 'ngoai' : ''} ${n === hn ? 'nay' : ''} ${off ? 'off' : ''}" data-tha="${n}" data-ca-ngay="1" data-o-thang="${n}">
@@ -357,6 +358,8 @@ function moBuoi({ id, ngay, gio, lopId, dat } = {}) {
         if (f.khoa_id) row.khoa_id = Number(f.khoa_id);
         const off = ngayOff(row.ngay);
         if (off && row.trang_thai === 'du_kien' && (!b || b.ngay !== row.ngay) && !(await hoi(`${ngayVN(row.ngay)} là ngày off (<b>${esc(off.ten)}</b>). Vẫn đặt buổi?`, 'Vẫn đặt'))) return false;
+        const rTr = typeof riengTrung === 'function' && (!b || b.ngay !== row.ngay || b.gio_bat_dau !== row.gio_bat_dau) ? riengTrung(row) : [];
+        if (rTr.length && !(await hoi(`Giờ này Thầy có lịch riêng <b>${rTr.map(x => esc(x.ghi || 'Việc riêng') + ' ' + x.tu + '–' + x.den).join(', ')}</b>. Vẫn đặt buổi?`, 'Vẫn đặt'))) return false;
         const trung = trungLich({ ...row }, b && b.id);
         if (trung.length && !(await hoi(`Giờ này trùng với <b>${trung.map(x => esc(lopTheoId(x.lop_id).ten) + ' ' + x.gio_bat_dau).join(', ')}</b>. Vẫn lưu?`, 'Vẫn lưu'))) return false;
         if (b) {

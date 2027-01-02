@@ -59,10 +59,11 @@ function moNgay(n) {
   moHop({
     tieuDe: `${THU[d.getDay()]}, ${ngayVN(n)}`,
     noiDung: `${bs.length ? `<ul class="ds-ngay">${bs.map(b => { const L = lopTheoId(b.lop_id); return `<li data-act="mo-buoi" data-id="${b.id}" style="--mau:${esc(L ? L.mau : '')}"><b>${b.gio_bat_dau || '—'}</b><span>${L ? esc(L.ten) : ''}${b.noi_dung ? `<small>${esc(b.noi_dung)}</small>` : ''}</span>${the(TRANG_THAI[b.trang_thai].chu, 'st-' + b.trang_thai)}</li>`; }).join('')}</ul>` : '<p class="mo">Chưa có buổi học.</p>'}
+      ${gioRiengNgay(n).length ? `<h4 class="tieu-de-nho">Lịch riêng</h4><ul class="ds-ngay">${gioRiengNgay(n).map(r => `<li data-act="gr-mo" data-id="${r.id}" data-ngay="${n}" style="--mau:#8FA3A6"><b>${r.tu}</b><span>${esc(r.ghi || 'Việc riêng')}<small>đến ${r.den}</small></span></li>`).join('')}</ul>` : ''}
       ${vs.length ? `<h4 class="tieu-de-nho">Hạn việc</h4><ul class="ds-viec">${vs.map(dongViec).join('')}</ul>` : ''}`,
     nut: [{ chu: 'Xem cả tuần', trai: true, bam: () => { LICH.moc = n; LICH.kieu = 'so'; location.hash = '#/lich'; ve(); } },
       { chu: `${ICON.cong} Đặt buổi ngày này`, kieu: 'chinh', bam: () => { setTimeout(() => moBuoi({ ngay: n }), 50); } }],
-    khiMo: nn => nn.addEventListener('click', e => { if (e.target.closest('[data-act=mo-buoi],[data-act=sua-viec]')) nn.querySelector('[data-dong]').click(); }),
+    khiMo: nn => nn.addEventListener('click', e => { if (e.target.closest('[data-act=mo-buoi],[data-act=sua-viec],[data-act=gr-mo]')) nn.querySelector('[data-dong]').click(); }),
   });
 }
 

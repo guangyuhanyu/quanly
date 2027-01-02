@@ -46,7 +46,7 @@ function ngayTrongCau(t) {
   let m = s.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
   if (m) { let y = m[3] ? Number(m[3].length === 2 ? '20' + m[3] : m[3]) : Number(hn.slice(0, 4)); let n = `${y}-${pad(Number(m[2]))}-${pad(Number(m[1]))}`; if (!m[3] && n < congNgay(hn, -60)) n = `${y + 1}${n.slice(4)}`; return { ngay: n, khop: true }; }
   m = s.match(/\b(?:thu\s*|t)([2-7])\b|\b(chu nhat|cn)\b/);
-  if (m) { const thu = m[2] ? 0 : Number(m[1]) - 1, d = s2d(hn).getDay(); let cach = (thu - d + 7) % 7; return { ngay: congNgay(hn, cach), khop: true }; }
+  if (m) { const thu = m[2] ? 0 : Number(m[1]) - 1, d = s2d(hn).getDay(); let cach = (thu - d + 7) % 7; const w = s.match(/\btuan (sau|toi)\b/); if (w) return { ngay: congNgay(dauTuan(hn), 7 + (thu + 6) % 7), khop: true }; return { ngay: congNgay(hn, cach), khop: true }; }
   return { ngay: hn, khop: false };
 }
 function gioTrongCau(t) {
@@ -64,9 +64,21 @@ function lopTrongCau(t) {
   });
   return tot;
 }
+/* tên lớp trùng chỉ nhờ chữ chung chung (lớp, học, tối, thứ…) thì không tính là nhắc tới lớp đó */
+const TU_CHUNG = /^(lop|hoc|buoi|toi|sang|chieu|trua|thu|tuan|sau|ngay|gio|va|t[2-7]|cn|\d+|tieng|nhom|kem)$/;
+function lopRo(t, L) {
+  const s = ' ' + bo_dau(t).replace(/[^a-z0-9]+/g, ' ') + ' ';
+  if (L.ma && s.includes(' ' + bo_dau(L.ma) + ' ')) return true;
+  const tu = bo_dau(L.ten).split(/[^a-z0-9]+/).filter(w => w.length >= 2 && !TU_CHUNG.test(w)), co = tu.filter(w => s.includes(' ' + w + ' '));
+  return !!co.length && co.length >= Math.ceil(tu.length / 2);
+}
 function phanTich(cau) {
   const t = (cau || '').trim(); if (!t) return null;
   const tienX = tienTrongCau(t), gio = gioTrongCau(t), L = lopTrongCau(t), ng = ngayTrongCau(t);
+  /* có khoảng giờ (18:30-20:00) mà không phải lớp đang dạy → lịch riêng */
+  const lr = typeof lrDoc === 'function' ? lrDoc(t) : null;
+  if (lr && !(L && lopRo(t, L))) return { loai: 'rieng', x: lr };
+  if (lr && L) return { loai: 'buoi', L, gio: lr.tu, ngay: (lr.ngay && lr.ngay[0]) || ng.ngay, nhieu: lr.ngay ? lr.ngay.length : lr.thu.length, x: lr };
   if ((gio || (L && ng.khop)) && L && !tienX) return { loai: 'buoi', L, gio, ngay: ng.ngay };
   if (tienX && tienX.so > 0) {
     const thu = /^\s*(\+|thu |nhan |duoc |luong|thuong)/.test(bo_dau(t));
@@ -75,11 +87,12 @@ function phanTich(cau) {
   }
   return { loai: 'viec', ten: t, han: ng.ngay };
 }
-const moTaPT = p => !p ? '' : p.loai === 'buoi' ? `→ Đặt buổi <b>${esc(p.L.ten)}</b> · ${ngayNgan(p.ngay)}${p.gio ? ' · ' + p.gio : ''}`
+const moTaPT = p => !p ? '' : p.loai === 'rieng' ? lrMoTa(p.x) : p.loai === 'buoi' ? `→ Đặt buổi <b>${esc(p.L.ten)}</b> · ${ngayNgan(p.ngay)}${p.gio ? ' · ' + p.gio : ''}${p.nhieu > 1 ? '<br><span class="chu-do">Câu có ' + p.nhieu + ' ngày, ô này chỉ đặt buổi đầu. Xếp nhiều buổi dạy thì vào lớp → Lịch học → Đặt lịch cố định.</span>' : ''}`
   : p.loai === 'viec' ? `→ Thêm việc “${esc(p.ten)}”${p.han !== homNay() ? ' · hạn ' + ngayNgan(p.han) : ''}`
   : `→ ${p.loai === 'chi' ? 'Chi' : 'Thu'} <b>${tien(p.so)}</b> · ${esc(p.dm)}${p.ghi ? ' · ' + esc(p.ghi) : ''}${p.ngay !== homNay() ? ' · ' + ngayNgan(p.ngay) : ''}`;
 async function thucHien(p, dong) {
   if (!p) return;
+  if (p.loai === 'rieng') { if (p.x.ngay && !p.x.ngay.length) { toast('Các ngày này đã qua rồi', 'canh'); return; } if (!(await lrLuu(p.x))) return; dong && dong(); ve(); return; }
   if (p.loai === 'buoi') { dong && dong(); return moBuoi({ ngay: p.ngay, gio: p.gio || undefined, lopId: p.L.id }); }
   if (p.loai === 'viec') { await luu('cong_viec', { tieu_de: p.ten, han: p.han, xong: false, uu_tien: 2 }); toast('Đã thêm việc ✓'); }
   else {
@@ -93,8 +106,8 @@ function moNhanh(loai) {
   const hn = homNay();
   const { dong } = moHop({
     tieuDe: loai === 'chi' ? 'Ghi chi tiêu nhanh' : '＋ Thêm nhanh',
-    noiDung: `<form class="nhanh-form" data-nhanh-form><input name="cau" autocomplete="off" autofocus placeholder="${loai === 'chi' ? 'VD: cafe 35k · grab 52k · tiền điện 650k' : 'VD: cafe 35k · mai 19h HSK2 Nhung · gọi phụ huynh bé An'}" aria-label="Gõ nhanh"><button class="nut chinh">Ghi</button></form>
-      <p class="nhanh-xem mo" aria-live="polite">${loai === 'chi' ? 'Gõ số tiền kèm vài chữ, web tự chọn danh mục.' : 'Gõ một câu: có số tiền → ghi chi; có lớp + giờ → đặt buổi; còn lại → thêm việc.'}</p>
+    noiDung: `<form class="nhanh-form" data-nhanh-form><input name="cau" autocomplete="off" autofocus placeholder="${loai === 'chi' ? 'VD: cafe 35k · grab 52k · tiền điện 650k' : 'VD: cafe 35k · mai 19h HSK2 Nhung · T3, T5 tuần sau 18h-20h học thêm'}" aria-label="Gõ nhanh"><button class="nut chinh">Ghi</button></form>
+      <p class="nhanh-xem mo" aria-live="polite">${loai === 'chi' ? 'Gõ số tiền kèm vài chữ, web tự chọn danh mục.' : 'Gõ một câu: có số tiền → ghi chi; có lớp + giờ → đặt buổi; có khoảng giờ (18:30-20:00) → xếp lịch riêng; còn lại → thêm việc.'}</p>
       ${loai === 'chi' ? '' : `<div class="nhanh-luoi">
         <button class="nhanh-o" data-act="them-buoi" data-ngay="${hn}">${ICON.lich}<span>Đặt buổi</span></button>
         <button class="nhanh-o" data-act="nhanh-mo" data-loai="chi">${ICON['chi-tieu']}<span>Ghi chi</span></button>
