@@ -101,11 +101,13 @@ HD_THEM.push({
   'ln-sua': el => {
     const r = lnTim(el.dataset.id); if (!r) return;
     moHop({ tieuDe: '✏️ Sửa lời nhắn', rong: true, noiDung: `<p class="mo nho" style="margin:0 0 8px">Thầy sửa lỗi chính tả hoặc rút gọn cho đẹp, giữ đúng ý học viên. Trang chủ hiện đúng chữ ở đây.</p>
-      <div class="luoi-form"><label>Tên<input id="ln-s-ten" value="${esc(r.ten)}"></label><label>Xưng hô<input id="ln-s-xh" value="${esc(r.xung_ho)}" placeholder="anh / chị / bạn"></label><label class="ca-dong">Lớp / khoá<input id="ln-s-lop" value="${esc(r.lop)}"></label>
+      <div class="luoi-form"><div><label>Tên<input id="ln-s-ten" value="${esc(r.ten)}"></label>${lnRieng(r) ? '' : `<label class="hop-chon-dong" style="display:flex;margin-top:8px;cursor:pointer"><input type="checkbox" id="ln-s-an" style="width:20px;height:20px;flex:none" ${lnAnDanh(r) ? 'checked' : ''} onchange="this.closest('div').querySelector('.ln-canh').hidden=this.checked||!this.dataset.xin" ${/ẩn/i.test((r.du_lieu || {}).chiaSe || '') || (r.nguon === 'sheet' && lnAnDanh(r)) ? 'data-xin="1"' : ''}>Ẩn danh trên trang chủ</label><p class="mo nho" style="margin:4px 0 0">Trang chủ sẽ không hiện tên và xưng hô. Ở đây Thầy vẫn thấy tên.</p><p class="bao-loi ln-canh" style="margin:6px 0 0" hidden>⚠ Học viên này đã chọn ẩn tên. Thầy nên hỏi lại trước khi hiện tên.</p>`}</div><label>Xưng hô<input id="ln-s-xh" value="${esc(r.xung_ho)}" placeholder="anh / chị / bạn"></label><label class="ca-dong">Lớp / khoá<input id="ln-s-lop" value="${esc(r.lop)}"></label>
       <label class="ca-dong">Lời nhắn<textarea id="ln-s-nd" rows="6">${esc(r.noi_dung)}</textarea></label></div>`,
       nut: [{ chu: 'Thôi' }, { chu: 'Lưu', kieu: 'chinh', bam: async nen => {
         const v = id => nen.querySelector(id).value.trim();
-        await lnSua(r.id, { ten: v('#ln-s-ten'), xung_ho: v('#ln-s-xh'), lop: v('#ln-s-lop'), noi_dung: v('#ln-s-nd') }); toast('Đã lưu ✓'); ve();
+        const p = { ten: v('#ln-s-ten'), xung_ho: v('#ln-s-xh'), lop: v('#ln-s-lop'), noi_dung: v('#ln-s-nd') }, an = nen.querySelector('#ln-s-an');
+        if (an && an.checked !== lnAnDanh(r)) p.chia_se = an.checked ? 'Được, ẩn danh' : 'Được, kèm tên';
+        await lnSua(r.id, p); toast('Đã lưu ✓'); ve();
       } }] });
   },
   'ln-xoa': async el => {
