@@ -258,15 +258,9 @@ function tuDongTaiBaiNop() {
   if (Date.now() - BN.luc > 3 * 60e3) taiBaiNop({ im: true });
 }
 
-function vBaiNop() {
-  const urls = bnUrl(), coUrl = Object.values(urls).some(Boolean);
-  if (coUrl && maQT() && !BN.ds && !BN.dang) setTimeout(() => taiBaiNop(), 0);
-  const xem = bnXem(), timC = bnChuan(BN.tim || '');
-  const ds = (BN.ds || []).filter(x => BN.loc === 'tat' ? true : BN.loc === 'nx' ? !!bnNx(x) : (!xem[x.key] && !x.thay))
-    .filter(x => !timC || bnChuan(`${x.hv ? (x.hv.ten_goi || '') + ' ' + (x.hv.ho_ten || '') : x.ten} ${x.bai} ${bnNx(x) || ''}`).includes(timC));
-  const soNx = (BN.ds || []).filter(x => bnNx(x)).length;
-  const chua = bnChuaXem().length;
-  const the1 = x => {
+/* thẻ 1 bài nộp – dùng chung cho mục Bài nộp và thẻ Bài tập của từng lớp */
+function bnThe1(x) {
+    const xem = bnXem();
     const h = x.hv, L = h ? (S.lop_hoc_vien.filter(y => y.hoc_vien_id === h.id).map(y => lopTheoId(y.lop_id)).find(l => l && l.dang_hoat_dong !== false)) : null;
     return `<article class="the-giay bn-the ${xem[x.key] ? 'da-xem' : ''}">
       <div class="dau-muc"><div><h3>${esc(h ? (h.ten_goi || h.ho_ten) : x.ten)} ${h ? '' : the('chưa ghép tên', 'vang')} <small class="mo">${L ? esc(tenLopIn(L)) : ''}</small></h3>
@@ -281,7 +275,16 @@ function vBaiNop() {
         ${!h ? `<button class="nut nho" data-act="bn-ghep" data-key="${esc(x.key)}">Ghép với học viên…</button>` : `<button class="nut nho" data-act="so-tu" data-hv="${h.id}">📒 Sổ từ</button>`}
         <button class="nut nho ${xem[x.key] ? '' : 'chinh'}" data-act="bn-xem" data-key="${esc(x.key)}">${xem[x.key] ? '↺ Đánh dấu chưa xem' : '✓ Đã xem / đã sửa'}</button>
       </div></article>`;
-  };
+  }
+
+function vBaiNop() {
+  const urls = bnUrl(), coUrl = Object.values(urls).some(Boolean);
+  if (coUrl && maQT() && !BN.ds && !BN.dang) setTimeout(() => taiBaiNop(), 0);
+  const xem = bnXem(), timC = bnChuan(BN.tim || '');
+  const ds = (BN.ds || []).filter(x => BN.loc === 'tat' ? true : BN.loc === 'nx' ? !!bnNx(x) : (!xem[x.key] && !x.thay))
+    .filter(x => !timC || bnChuan(`${x.hv ? (x.hv.ten_goi || '') + ' ' + (x.hv.ho_ten || '') : x.ten} ${x.bai} ${bnNx(x) || ''}`).includes(timC));
+  const soNx = (BN.ds || []).filter(x => bnNx(x)).length;
+  const chua = bnChuaXem().length;
   return `
   <header class="dau-trang gon"><div><p class="mat-tren">Học viên làm bài trên web</p><h1>Bài nộp ${chua ? `<span class="dem-nho">${chua}</span>` : ''}</h1></div>
     <div class="nhom-nut"><button class="nut" data-act="kt-mo" title="Rà trang hỏng, tranh/file thiếu trên 9 bộ bài">🩺 Kiểm tra web</button><button class="nut" data-act="bn-cai">⚙ Link Sheet</button><button class="nut chinh" data-act="bn-tai" ${BN.dang ? 'disabled' : ''}>${BN.dang ? 'Đang tải…' : '⟳ Tải bài mới'}</button></div></header>
@@ -296,7 +299,7 @@ function vBaiNop() {
     ${chua && BN.loc === 'chua' ? `<button class="nut nho" data-act="bn-xem-het">✓ Đánh dấu đã xem hết</button>` : ''}
 </nav>
     ${BN.loc !== 'chua' ? `<div class="bn-tim-o"><input type="search" class="bn-tim" placeholder="🔍 Tìm theo tên học viên, bài, nội dung nhận xét…" value="${esc(BN.tim || '')}"></div>` : ''}
-    ${ds.length ? ds.slice(0, 120).map(the1).join('') : `<section class="the-giay">${oTrong(timC ? 'Không tìm thấy bài nào khớp.' : BN.loc === 'chua' ? 'Không còn bài nào chưa xem 🎉' : BN.loc === 'nx' ? 'Chưa gửi nhận xét nào.' : 'Chưa có bài nộp.')}</section>`}` : ''}`;
+    ${ds.length ? ds.slice(0, 120).map(x => bnThe1(x)).join('') : `<section class="the-giay">${oTrong(timC ? 'Không tìm thấy bài nào khớp.' : BN.loc === 'chua' ? 'Không còn bài nào chưa xem 🎉' : BN.loc === 'nx' ? 'Chưa gửi nhận xét nào.' : 'Chưa có bài nộp.')}</section>`}` : ''}`;
 }
 
 async function bnDanhDau(keys, co) {

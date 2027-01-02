@@ -17,7 +17,7 @@ function lhTai(tab) {
   if (typeof BN !== 'undefined' && !BN.ds && !BN.dang && typeof maQT === 'function' && maQT() && Object.values(bnUrl()).some(Boolean)) viec.push(() => taiBaiNop({ im: true }));
   if (!viec.length) return;
   LH_DANG = true;
-  setTimeout(async () => { for (const v of viec) { try { await v(); } catch (e) { console.warn('lop-hv', e); } } LH_DANG = false; if (/^#\/lop\//.test(location.hash) && !document.querySelector('#main input:focus, #main textarea:focus')) ve(); }, 0);
+  setTimeout(async () => { for (const v of viec) { try { await v(); } catch (e) { console.warn('lop-hv', e); } } LH_DANG = false; if (/^#\/lop(\/|$)/.test(location.hash) && !document.querySelector('#main input:focus, #main textarea:focus')) ve(); }, 0);
 }
 const lhBN = hv => { const ids = new Set(hv.map(h => h.id)); return (typeof BN !== 'undefined' && BN.ds || []).filter(x => x.hv && !x.thay && ids.has(x.hv.id)); };
 const lhChuaXem = hv => { const xem = typeof bnXem === 'function' ? bnXem() : {}; return lhBN(hv).filter(x => !xem[x.key]); };
@@ -45,11 +45,22 @@ function lhHoatDong(L, hv) {
   if (!m && !vc.length) return '';
   return `<section class="the-giay lh-bao">${m ? `<button data-act="lop-tab" data-lop="${L.id}" data-v="bt">📝 <b>${m} bài nộp</b> chưa xem</button>` : ''}${vc.length ? `<button data-act="lop-tab" data-lop="${L.id}" data-v="hp">🎟 Voucher còn dùng: ${vc.map(([h, p]) => `${esc(lhTen(h))} <b>${p}%</b>`).join(', ')}</button>` : ''}</section>`;
 }
-function lhBaiNop(L, hv) {
-  const ds = lhBN(hv), xem = typeof bnXem === 'function' ? bnXem() : {};
-  return `<section class="the-giay"><div class="dau-muc"><h2>Bài học viên đã nộp</h2><a class="nut nho" href="#/bai-nop">Mở mục Bài nộp</a></div>
-    ${ds.length ? `<table class="bang gon lh-bang"><tbody>${ds.slice(0, 15).map(x => `<tr><td><b>${esc(lhTen(x.hv))}</b></td><td>${the(bnSach(x))} ${esc(String(x.bai || '').split(' (')[0])}<small class="mo">${esc(x.tg || '')}</small></td><td class="nowrap"><b>${esc(x.diem || '')}</b></td><td class="phai">${bnNx(x) ? the('Đã sửa', 'xanh') : xem[x.key] ? the('Đã xem') : the('Chưa xem', 'vang')}</td></tr>`).join('')}</tbody></table>${ds.length > 15 ? `<p class="mo nho">Còn ${ds.length - 15} bài cũ hơn trong mục Bài nộp.</p>` : ''}` : `<p class="mo">${typeof BN !== 'undefined' && BN.dang || LH_DANG ? 'Đang tải bài nộp…' : 'Chưa có bài nộp nào của lớp này.'}</p>`}</section>`;
+const LH_HET = {};
+/* bài tập về nhà Thầy giao + ai đã tick làm xong (như thẻ Bài tập của "Lớp của tôi") */
+function lhVeNha(L, hv) {
+  const ds = S.buoi_hoc.filter(b => b.lop_id === L.id && b.bai_tap).sort(soBuoi).reverse().slice(0, 6), tick = (CONG.tick || {})[L.id] || {};
+  return `<section class="the-giay"><div class="dau-muc"><h2>Bài tập về nhà</h2></div>
+    ${ds.length ? `<ul class="lh-vn">${ds.map(b => { const da = tick[b.id] || []; return `<li><p>${esc(b.bai_tap)}</p><small>${THU_NGAN[s2d(b.ngay).getDay()]} ${ngayNgan(b.ngay)}${b.noi_dung ? ' · ' + esc(b.noi_dung) : ''}</small><span>${hv.map(h => `<i class="${da.includes(h.id) ? 'co' : ''}">${da.includes(h.id) ? '✓ ' : ''}${esc(lhTen(h))}</i>`).join('')}</span><button class="nut nho" data-act="mo-buoi" data-id="${b.id}">Sửa</button></li>`; }).join('')}</ul><p class="mo nho">Tên có dấu ✓ là bạn đã tick làm xong trên "Lớp của tôi".</p>` : '<p class="mo">Chưa giao bài tập nào. Thầy ghi ở ô "Bài tập về nhà" khi ghi buổi.</p>'}</section>`;
 }
+function lhBaiNop(L, hv) {
+  const ds = lhBN(hv), moi = lhChuaXem(hv), xem = typeof bnXem === 'function' ? bnXem() : {}, cu = ds.filter(x => xem[x.key]);
+  const chuaTai = typeof BN === 'undefined' || !BN.ds, nhieu = LH_HET[L.id] ? 60 : 3;
+  return `<section class="the-giay"><div class="dau-muc"><h2>Bài học viên đã nộp${moi.length ? ` <span class="dem-nho">${moi.length}</span>` : ''}</h2><button class="nut nho" data-act="bn-tai">⟳ Tải bài mới</button></div>
+    <p class="mo nho">${chuaTai ? (typeof maQT === 'function' && !maQT() ? 'Máy này chưa có mã quản trị nên chưa tải được bài nộp. Thầy dán mã ở thẻ <a href="#/ma-hv">Mã học viên</a> một lần là xong.' : LH_DANG || BN.dang ? 'Đang tải bài nộp…' : 'Chưa tải được bài nộp, Thầy bấm Tải bài mới.') : ds.length ? `${moi.length ? moi.length + ' bài chưa xem' : 'Đã xem hết'} · tổng ${ds.length} bài` : 'Lớp này chưa nộp bài nào.'}</p></section>
+    ${moi.slice(0, 30).map(x => bnThe1(x)).join('')}${cu.slice(0, nhieu).map(x => bnThe1(x)).join('')}
+    ${cu.length > nhieu && !LH_HET[L.id] ? `<p style="text-align:center"><button class="nut" data-act="lh-het" data-lop="${L.id}">Xem ${cu.length - nhieu} bài cũ hơn</button></p>` : ''}`;
+}
+HD_THEM.push({ 'lh-het': el => { LH_HET[el.dataset.lop] = true; ve(); } });
 function lhVoucher(L, hv) {
   const all = typeof VC !== 'undefined' && VC.all, ids = hv.map(h => h.id), hn = homNay();
   const ds = (all || []).filter(v => ids.includes(v.hoc_vien_id)).slice().sort((a, b) => (a.ngay || '') < (b.ngay || '') ? 1 : -1);
@@ -58,7 +69,9 @@ function lhVoucher(L, hv) {
       return `<tr class="${v.da_dung || het ? 'lh-cu' : ''}"><td><b>${esc(h ? lhTen(h) : '?')}</b></td><td><b>${Number(v.phan_tram)}%</b> · ${esc(v.bai ? [v.sach, v.bai].filter(Boolean).join(' · ') : v.ly_do || v.sach || 'Ưu đãi')}<small class="mo">nhận ${ngayVN(v.ngay)}${v.het_han ? ' · hạn ' + ngayVN(v.het_han) : ''}</small></td><td class="phai">${v.da_dung ? the('Đã dùng' + (kd ? ' · ' + kd.ma : ''), '') : het ? the('Hết hạn') : the('Còn dùng', 'xanh')}</td></tr>`; }).join('')}</tbody></table>` : '<p class="mo">Lớp này chưa có voucher nào.</p>'}</section>`;
 }
 /* ---------- danh sách: mỗi lớp 1 thẻ ---------- */
+HD_THEM.push({ 'lh-vao': el => { LOP_TAB[el.dataset.lop] = el.dataset.v; location.hash = '#/lop/' + el.dataset.lop; } });
 function vLop() {
+  lhTai();
   const q = LOC_LOP.tim.toLowerCase().trim();
   let ds = S.lop.slice();
   if (LOC_LOP.trang === 'dang_hoc') ds = ds.filter(L => L.dang_hoat_dong);
@@ -78,15 +91,15 @@ function vLop() {
     <div class="o-tim"><input id="tim-lop" placeholder="Tìm tên lớp, tên học viên, số điện thoại, mã…" value="${esc(LOC_LOP.tim)}"></div>
     <div class="phan-doan">${[['dang_hoc', 'Đang học'], ['tam_dung', 'Tạm dừng / bảo lưu'], ['tat_ca', 'Tất cả']].map(([k, c]) => `<button data-act="loc-lop" data-v="${k}" class="${LOC_LOP.trang === k ? 'on' : ''}">${c} <small>${dem[k]}</small></button>`).join('')}</div>
   </div>
-  ${ds.length ? `<div class="lh-luoi">${ds.map(L => {
-    const k = khoaHienTai(L.id), t = tk(k), tt = tinhTrangLop(L), hv = hvCuaLop(L.id);
-    return `<article class="the-giay lh-the">
-      <div class="lh-the-dau"><div><h2>${tenLop(L)}</h2><p class="mo nho">${esc([L.ma_lop || L.ma, trinhDoCua(L, k)].filter(Boolean).join(' · '))}</p></div>${the(tt.chu, 'tt-' + tt.ma)}</div>
-      <div class="lh-ds">${hv.map((h, i) => `<button data-act="sua-hv" data-id="${h.id}" title="Mở hồ sơ">${lhAv(h, i)}${esc(lhTen(h))}</button>`).join('') || '<span class="mo nho">Chưa có học viên</span>'}</div>
-      ${k ? `<div class="lh-khoa">${thanhTienDo(t)}<small>còn ${luongChu(t, t.conLai)}${t.ngayCuoi ? ` · gần nhất ${ngayNgan(t.ngayCuoi)}` : ''}</small></div>
-      <p class="lh-tien"><span>${k.ma} · ${tien(k.hoc_phi)}</span>${t.conNo <= 0 ? the('Đã đóng ✓', 'xanh') : t.daDong > 0 ? the('Còn ' + tienGon(t.conNo), 'vang') : the('Chưa đóng', 'do')}</p>` : '<p class="mo nho">Chưa có khoá học</p>'}
-      <div class="lh-nut"><button class="nut nho" data-act="them-buoi" data-lop="${L.id}">＋ Buổi</button><button class="nut nho" data-act="xuat-png" data-lop="${L.id}" data-mau="02">PNG</button><a class="nut nho chinh" href="#/lop/${L.id}">Mở lớp</a></div>
-    </article>`; }).join('')}</div>` : `<section class="the-giay">${oTrong(q ? 'Không tìm thấy lớp hay học viên phù hợp.' : 'Chưa có lớp nào.', '<button class="nut chinh" data-act="lop-moi">＋ Tạo lớp đầu tiên</button>')}</section>`}
+  ${ds.length ? `<section class="the-giay lh-list">${ds.map(L => {
+    const k = khoaHienTai(L.id), t = tk(k), tt = tinhTrangLop(L), hv = hvCuaLop(L.id), moi = lhChuaXem(hv).length;
+    const vc = typeof udTong === 'function' ? hv.map(h => [h, udTong(h.id)]).filter(x => x[1]) : [];
+    return `<article class="lh-dong">
+      <div class="lh-d1"><a class="lh-ten" href="#/lop/${L.id}">${chamMau(L)}${esc(L.ten)}</a><small>${hv.map(h => esc(lhTen(h))).join(', ') || 'Chưa có học viên'}</small></div>
+      <div class="lh-d2">${k ? `<b>${luongNgan(t, t.daHoc)}/${luongNgan(t, t.tong)}</b><small>còn ${luongChu(t, t.conLai)}</small>` : '<small>—</small>'}</div>
+      <div class="lh-d3">${tt.ma !== 'dang_hoc' ? the(tt.chu, 'tt-' + tt.ma) : ''}${k ? (t.conNo <= 0 ? the('Đã đóng ✓', 'xanh') : t.daDong > 0 ? the('Còn ' + tienGon(t.conNo), 'vang') : the('Chưa đóng', 'do')) : ''}${moi ? `<button data-act="lh-vao" data-lop="${L.id}" data-v="bt">📝 ${moi} bài mới</button>` : ''}${vc.length ? `<button data-act="lh-vao" data-lop="${L.id}" data-v="hp">🎟 ${vc.map(([h, p]) => hv.length > 1 ? `${esc(lhTen(h))} ${p}%` : p + '%').join(', ')}</button>` : ''}</div>
+      <div class="lh-d4"><button class="nut nho" data-act="them-buoi" data-lop="${L.id}">＋ Buổi</button><button class="nut nho" data-act="xuat-png" data-lop="${L.id}" data-mau="02">PNG</button></div><span class="lh-mui">›</span>
+    </article>`; }).join('')}</section>` : `<section class="the-giay">${oTrong(q ? 'Không tìm thấy lớp hay học viên phù hợp.' : 'Chưa có lớp nào.', '<button class="nut chinh" data-act="lop-moi">＋ Tạo lớp đầu tiên</button>')}</section>`}
   ${le.length ? `<section class="the-giay"><div class="dau-muc"><h2>Học viên chưa xếp lớp (${le.length})</h2></div><div class="lh-ds">${le.map((h, i) => `<button data-act="sua-hv" data-id="${h.id}">${lhAv(h, i)}${esc(lhTen(h))}</button>`).join('')}</div></section>` : ''}`;
 }
 document.head.insertAdjacentHTML('beforeend', `<style>
@@ -99,8 +112,9 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .lh-tab button{flex:1;min-width:0;border:0;background:none;font:600 13.5px/1.2 var(--f-than);color:var(--ink-soft);border-radius:99px;padding:10px 8px;cursor:pointer;white-space:nowrap;position:relative}.lh-tab button.on{background:var(--maroon);color:#FBF6E9}.lh-tab i{font-style:normal;display:none}.lh-tab em{font-style:normal;font-size:11px;background:#C8A33A;color:#2B2013;border-radius:9px;padding:0 6px;margin-left:5px}
 .lh-bao{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px}.lh-bao button{font:inherit;border:1px solid var(--vien);background:rgba(255,255,255,.6);border-radius:99px;padding:6px 14px;cursor:pointer;color:inherit;text-align:left}
 .lh-bang td small{display:block}.lh-cu{opacity:.6}
-.lh-luoi{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;margin-bottom:18px}.lh-the{margin:0;display:flex;flex-direction:column;gap:10px;padding:16px}.lh-the-dau{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.lh-the-dau h2{font-size:17px}.lh-the-dau p{margin:2px 0 0}
+.lh-list{padding:4px 18px}.lh-dong{position:relative;display:grid;grid-template-columns:minmax(0,1.5fr) 96px minmax(0,1.4fr) auto 12px;gap:6px 16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--vien-nhat)}.lh-dong:last-child{border:0}.lh-dong:hover{background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent)}.lh-dong small{display:block;color:var(--ink-soft);font-size:12.5px}
+.lh-ten{font:600 16px/1.35 var(--f-tieu-de);color:var(--maroon-deep)}.lh-ten::after{content:"";position:absolute;inset:0}.lh-d3{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.lh-d3 button{position:relative;z-index:1;font:600 12px var(--f-than);color:var(--maroon-deep);border:1px solid var(--gold);background:#FFF8E4;border-radius:99px;padding:3px 10px;cursor:pointer}.lh-d4{position:relative;z-index:1;display:flex;gap:6px}.lh-mui{color:var(--ink-faint);font-size:20px}
+.lh-vn{list-style:none;margin:0;padding:0}.lh-vn li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;padding:10px 0;border-bottom:1px solid var(--vien-nhat);align-items:center}.lh-vn p{margin:0;font-weight:600;white-space:pre-line}.lh-vn small{grid-column:1;color:var(--ink-faint)}.lh-vn span{grid-column:1;display:flex;flex-wrap:wrap;gap:5px}.lh-vn i{font-style:normal;font-size:12px;padding:1px 9px;border-radius:99px;background:var(--paper-soft);color:var(--ink-soft)}.lh-vn i.co{background:#E1EBDD;color:#3F6449;font-weight:600}.lh-vn button{grid-column:2;grid-row:1/4}
 .lh-ds{display:flex;flex-wrap:wrap;gap:6px}.lh-ds button{display:flex;align-items:center;gap:6px;font:600 12.5px var(--f-than);color:inherit;border:1px solid var(--vien);background:rgba(255,255,255,.6);border-radius:99px;padding:3px 11px 3px 3px;cursor:pointer}
-.lh-khoa small{color:var(--ink-faint)}.lh-tien{display:flex;justify-content:space-between;gap:8px;margin:0;font-size:13px}.lh-nut{display:flex;gap:6px;margin-top:auto}.lh-nut .chinh{margin-left:auto}
-@media (max-width:700px){.lh-ct{grid-template-columns:1fr}.lh-tab{border-radius:18px;top:4px;gap:2px;padding:4px}.lh-tab button{padding:7px 1px;font-size:10.5px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:2px}.lh-tab i{display:block;font-size:17px}.lh-tab em{position:absolute;top:2px;right:4px;margin:0;font-size:10px;padding:0 5px}.lh-luoi{grid-template-columns:minmax(0,1fr)}.lh-tab button{letter-spacing:-.02em}.lop-nhanh{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin-right:-12px;padding:2px 12px 6px 0}.lop-nhanh::-webkit-scrollbar{display:none}.lop-nhanh>*{flex:none}.tab-gop{display:flex;overflow-x:auto;scrollbar-width:none}.tab-gop a{flex:none;white-space:nowrap}table.lh-bang,.lh-bang tbody{display:block;width:100%!important;min-width:0!important}.lh-bang tr{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--vien-nhat)}.lh-bang td{display:block!important;border:0!important;padding:0!important;width:auto!important;position:static!important}.lh-bang td:nth-child(2){order:3;flex:1 1 100%}}
+@media (max-width:700px){.lh-ct{grid-template-columns:1fr}.lh-tab{border-radius:18px;top:4px;gap:2px;padding:4px}.lh-tab button{padding:7px 1px;font-size:10.5px;border-radius:14px;display:flex;flex-direction:column;align-items:center;gap:2px}.lh-tab i{display:block;font-size:17px}.lh-tab em{position:absolute;top:2px;right:4px;margin:0;font-size:10px;padding:0 5px}.lh-list{padding:2px 14px}.lh-dong{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:11px 0}.lh-d2{text-align:right}.lh-d3{grid-column:1/3}.lh-d4,.lh-mui{display:none}.lh-tab button{letter-spacing:-.02em}.lop-nhanh{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;margin-right:-12px;padding:2px 12px 6px 0}.lop-nhanh::-webkit-scrollbar{display:none}.lop-nhanh>*{flex:none}.tab-gop{display:flex;overflow-x:auto;scrollbar-width:none}.tab-gop a{flex:none;white-space:nowrap}table.lh-bang,.lh-bang tbody{display:block;width:100%!important;min-width:0!important}.lh-bang tr{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--vien-nhat)}.lh-bang td{display:block!important;border:0!important;padding:0!important;width:auto!important;position:static!important}.lh-bang td:nth-child(2){order:3;flex:1 1 100%}}
 </style>`);

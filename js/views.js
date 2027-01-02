@@ -482,7 +482,7 @@ function vChiTietLop(id) {
   const k = khoaTheoId(CHON_KHOA[L.id]) || kht; const t = tk(k); const hv = hvCuaLop(L.id); const tt = tinhTrangLop(L);
   const bg = bgTheoId(L.bang_gia_id);
   const tab = LH_TAB.some(x => x[0] === LOP_TAB[L.id]) ? LOP_TAB[L.id] : 'tq';
-  if (tab === 'lich' && typeof taiTick === 'function') setTimeout(() => taiTick(L.id), 0);
+  if ((tab === 'lich' || tab === 'bt') && typeof taiTick === 'function') setTimeout(() => taiTick(L.id), 0);
   lhTai(tab);
   const nutNhanh = () => `<div class="lop-nhanh">
     <button class="nut chinh" data-act="them-buoi" data-lop="${L.id}" data-dat="da_day">＋ Ghi buổi</button>
@@ -543,7 +543,8 @@ function vChiTietLop(id) {
     </section>
       ${typeof theThanhVien === 'function' ? theThanhVien(L) : ''}
       ${typeof theMaLop === 'function' ? theMaLop(L) : ''}`,
-    bt: () => `${lhBaiNop(L, hv)}
+    bt: () => `${lhVeNha(L, hv)}
+      ${lhBaiNop(L, hv)}
       ${typeof theTuLop === 'function' ? theTuLop(L) : ''}`,
     hp: () => `${lhVoucher(L, hv)}
       <section class="the-giay">
