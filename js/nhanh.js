@@ -87,13 +87,13 @@ function phanTich(cau) {
   }
   return { loai: 'viec', ten: t, han: ng.ngay };
 }
-const moTaPT = p => !p ? '' : p.loai === 'rieng' ? lrMoTa(p.x) : p.loai === 'buoi' ? `→ Đặt buổi <b>${esc(p.L.ten)}</b> · ${ngayNgan(p.ngay)}${p.gio ? ' · ' + p.gio : ''}${p.nhieu > 1 ? '<br><span class="chu-do">Câu có ' + p.nhieu + ' ngày, ô này chỉ đặt buổi đầu. Xếp nhiều buổi dạy thì vào lớp → Lịch học → Đặt lịch cố định.</span>' : ''}`
+const moTaPT = p => !p ? '' : p.loai === 'rieng' ? lrMoTa(p.x) : p.loai === 'buoi' ? `→ Đặt buổi <b>${esc(p.L.ten)}</b> · ${ngayNgan(p.ngay)}${p.gio ? ' · ' + p.gio : (g => g ? ` · ${g.gio} (theo ${g.tu})` : '')(nhoGioLop(p.L.id, p.ngay))}${p.nhieu > 1 ? '<br><span class="chu-do">Câu có ' + p.nhieu + ' ngày, ô này chỉ đặt buổi đầu. Xếp nhiều buổi dạy thì vào lớp → Lịch học → Đặt lịch cố định.</span>' : ''}`
   : p.loai === 'viec' ? `→ Thêm việc “${esc(p.ten)}”${p.han !== homNay() ? ' · hạn ' + ngayNgan(p.han) : ''}`
   : `→ ${p.loai === 'chi' ? 'Chi' : 'Thu'} <b>${tien(p.so)}</b> · ${esc(p.dm)}${p.ghi ? ' · ' + esc(p.ghi) : ''}${p.ngay !== homNay() ? ' · ' + ngayNgan(p.ngay) : ''}`;
 async function thucHien(p, dong) {
   if (!p) return;
   if (p.loai === 'rieng') { if (p.x.ngay && !p.x.ngay.length) { toast('Các ngày này đã qua rồi', 'canh'); return; } if (!(await lrLuu(p.x))) return; dong && dong(); ve(); return; }
-  if (p.loai === 'buoi') { dong && dong(); return moBuoi({ ngay: p.ngay, gio: p.gio || undefined, lopId: p.L.id }); }
+  if (p.loai === 'buoi') { dong && dong(); return moBuoi({ ngay: p.ngay, gio: p.gio || undefined, lopId: p.L.id, phut: p.x ? gio2phut(p.x.den) - gio2phut(p.x.tu) : undefined }); }
   if (p.loai === 'viec') { await luu('cong_viec', { tieu_de: p.ten, han: p.han, xong: false, uu_tien: 2 }); toast('Đã thêm việc ✓'); }
   else {
     const md = typeof viMacDinh === 'function' ? viMacDinh() : null, row = { ngay: p.ngay, so_tien: p.so, loai: p.loai, danh_muc: p.dm, ghi_chu: p.ghi };

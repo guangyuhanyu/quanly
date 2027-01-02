@@ -303,13 +303,22 @@ function luaChonLop(chon, chiDangHoc = true) {
   const ds = S.lop.filter(L => !chiDangHoc || L.dang_hoat_dong || L.id === chon).sort((a, b) => a.ten.localeCompare(b.ten, 'vi'));
   return `<option value="">— Chọn lớp —</option>` + ds.map(L => `<option value="${L.id}" ${L.id === chon ? 'selected' : ''}>${esc(L.ten)} · ${L.ma_lop || L.ma}</option>`).join('');
 }
-function moBuoi({ id, ngay, gio, lopId, dat } = {}) {
+/* nhớ giờ + thời lượng của lớp: lịch cố định đúng thứ đó → buổi gần nhất cùng thứ (60 ngày) → buổi gần nhất */
+function nhoGioLop(lopId, ngay) {
+  const bs = S.buoi_hoc.filter(x => x.lop_id === lopId && x.gio_bat_dau && x.trang_thai !== 'huy' && x.ngay !== ngay).sort(soBuoi), thu = s2d(ngay).getDay();
+  const truoc = bs.filter(x => x.ngay < ngay), ds = truoc.length ? truoc : bs, moc = congNgay(ngay, -60);
+  const sl = typeof lichLop === 'function' ? lichLop(lopId) : null, s = sl && sl.kieu === 'co_dinh' ? (sl.slots || []).find(y => Number(y.thu) === thu && y.gio) : null;
+  if (s) return { gio: s.gio.slice(0, 5), phut: Number(s.phut) || 90, tu: 'lịch cố định ' + THU_NGAN[thu] };
+  const x = ds.filter(y => y.ngay >= moc && s2d(y.ngay).getDay() === thu).pop() || ds[ds.length - 1];
+  return x ? { gio: x.gio_bat_dau.slice(0, 5), phut: Number(x.thoi_luong_phut) || null, tu: `buổi ${THU_NGAN[s2d(x.ngay).getDay()]} ${ngayNgan(x.ngay)}` } : null;
+}
+function moBuoi({ id, ngay, gio, lopId, dat, phut } = {}) {
   const b = id ? S.buoi_hoc.find(x => x.id === id) : null;
   const L0 = b ? lopTheoId(b.lop_id) : lopId ? lopTheoId(lopId) : null;
   const k0 = b ? khoaTheoId(b.khoa_id) : L0 ? khoaHienTai(L0.id) : null;
-  const truoc = L0 ? S.buoi_hoc.filter(x => x.lop_id === L0.id && x.gio_bat_dau).sort(soBuoi).pop() : null;
+  const nho = !b && L0 ? nhoGioLop(L0.id, ngay || homNay()) : null;
   const st = dat || (b ? b.trang_thai : 'du_kien');
-  const v = b || { ngay: ngay || homNay(), gio_bat_dau: gio || (truoc ? truoc.gio_bat_dau : ''), thoi_luong_phut: (k0 && k0.thoi_luong_phut) || 90, tinh_phi: true };
+  const v = b || { ngay: ngay || homNay(), gio_bat_dau: gio || (nho ? nho.gio : ''), thoi_luong_phut: phut || (nho && nho.phut) || (k0 && k0.thoi_luong_phut) || 90, tinh_phi: true };
   const khoaChon = L0 ? khoaCuaLop(L0.id).reverse() : [];
   const { nen } = moHop({
     tieuDe: b ? `Buổi học ${b.ma}` : 'Đặt buổi học',
@@ -319,7 +328,8 @@ function moBuoi({ id, ngay, gio, lopId, dat } = {}) {
       <div class="ca-dong luoi-form ht-o" hidden><label>Người học thử <small class="mo">(không bắt buộc)</small><input name="ht_ten" placeholder="VD: chị Mai"></label><label>Phí buổi học thử<input data-so name="ht_phi" placeholder="VD: 150k"></label></div>
       <label>Ngày<input type="date" name="ngay" value="${esc(v.ngay)}" required></label>
       <label>Giờ bắt đầu<input type="time" name="gio_bat_dau" value="${esc(v.gio_bat_dau || '')}" step="300"></label>
-      <label>Thời lượng (phút)<input type="number" name="thoi_luong_phut" value="${v.thoi_luong_phut || 90}" min="15" step="15"></label>
+      <label>Thời lượng (phút)<input type="number" name="thoi_luong_phut" value="${v.thoi_luong_phut || 90}" min="15" step="5"></label>
+      ${b ? '' : '<p class="ca-dong mo nho" id="nho-gio" style="margin:-4px 0 0" hidden></p>'}
       ${b && khoaChon.length > 1 ? `<label>Thuộc khoá<select name="khoa_id">${khoaChon.map(k => `<option value="${k.id}" ${k.id === b.khoa_id ? 'selected' : ''}>${k.ma} (${ngayNgan(k.ngay_bat_dau || '')})</option>`).join('')}</select></label>` : '<span></span>'}
       <div class="ca-dong"><span class="nhan">Trạng thái</span><div class="phan-doan rong" id="chon-tt">${Object.entries(TRANG_THAI).map(([k, x]) => `<label><input type="radio" name="trang_thai" value="${k}" ${st === k ? 'checked' : ''}><span class="st-${k}">${x.chu}</span></label>`).join('')}</div>
         <p class="giai-thich" id="gt-tt"></p></div>
@@ -387,6 +397,16 @@ function moBuoi({ id, ngay, gio, lopId, dat } = {}) {
       } },
     ],
     khiMo: (n) => {
+      /* điền sẵn giờ + thời lượng theo các buổi trước của lớp; ô nào Thầy đã tự sửa thì giữ nguyên */
+      const oGio = $('[name=gio_bat_dau]', n), oPhut = $('[name=thoi_luong_phut]', n);
+      if (!b && gio) oGio.dataset.sua = 1; if (!b && phut) oPhut.dataset.sua = 1;
+      const dienGio = (lid, k) => {
+        const g = nhoGioLop(lid, $('[name=ngay]', n).value || homNay()), chu = $('#nho-gio', n);
+        if (!oGio.dataset.sua) oGio.value = g ? g.gio : '';
+        if (!oPhut.dataset.sua) oPhut.value = (g && g.phut) || (k && k.thoi_luong_phut) || 90;
+        if (chu) { chu.hidden = !g || !!(oGio.dataset.sua && oPhut.dataset.sua); chu.textContent = g ? `↺ Lấy theo ${g.tu}: ${[oGio.dataset.sua ? '' : g.gio, oPhut.dataset.sua || !g.phut ? '' : g.phut + ' phút'].filter(Boolean).join(' · ')}` : ''; }
+      };
+      oGio.addEventListener('input', () => { oGio.dataset.sua = 1; });
       const cap = () => {
         const thu = !b && ($('[name=lop_id]', n) || {}).value === 'thu', ht = $('.ht-o', n); if (ht) ht.hidden = !thu;
         if (thu) { $('#tt-khoa', n).innerHTML = '<p class="mo">Buổi học thử: không cần tạo lớp hay học viên. Nhập phí để web tính doanh thu và nhắc thu tiền.</p>'; return; }
@@ -394,11 +414,10 @@ function moBuoi({ id, ngay, gio, lopId, dat } = {}) {
         const k = lid ? (b ? khoaTheoId(b.khoa_id) : khoaHienTai(lid)) : null;
         const box = $('#tt-khoa', n);
         if (!lid) { box.innerHTML = ''; return; }
-        const L = lopTheoId(lid);
+        const L = lopTheoId(lid); if (!b) dienGio(lid, k);
         if (!k) { box.innerHTML = `<p class="canh-bao">Lớp này chưa có khoá học. Buổi vẫn được lưu nhưng chưa tính học phí. <a href="#/lop/${lid}" data-dong>Mở khoá →</a></p>`; return; }
         const t = tk(k);
         box.innerHTML = `<p class="mo">Khoá ${k.ma}: đã học <b>${luongNgan(t, t.daHoc)}/${luongNgan(t, t.tong)}</b>${t.theoGio ? '' : ' buổi'} · còn <b>${luongChu(t, t.conLai)}</b> · ${tien(t.donGiaBuoi)}/buổi${L.loai === 'nhom' ? ` · lớp nhóm ${hvCuaLop(lid).length} học viên` : ''}</p>`;
-        if (!b) { const tl = $('[name=thoi_luong_phut]', n); if (!tl.dataset.sua) tl.value = k.thoi_luong_phut || 90; }
       };
       const capTT = () => {
         const v = ($('[name=trang_thai]:checked', n) || {}).value;
@@ -406,7 +425,7 @@ function moBuoi({ id, ngay, gio, lopId, dat } = {}) {
         $('#gt-tt', n).textContent = { du_kien: 'Buổi đã lên lịch, chưa dạy.', da_day: 'Trừ 1 buổi của khoá và tính vào doanh thu ngày dạy.', nghi: 'Học viên/Thầy nghỉ: không trừ buổi, không tính phí. Nhớ đặt buổi bù.', huy: 'Huỷ buổi: không trừ buổi.' }[v] || '';
       };
       $('[name=thoi_luong_phut]', n).addEventListener('input', e => e.target.dataset.sua = 1);
-      const sel = $('[name=lop_id]', n); sel && sel.addEventListener('change', cap);
+      const sel = $('[name=lop_id]', n); sel && sel.addEventListener('change', cap); if (!b) $('[name=ngay]', n).addEventListener('change', cap);
       $$('[name=trang_thai]', n).forEach(r => r.addEventListener('change', capTT));
       const capDD = () => {
         const lid = b ? b.lop_id : Number($('[name=lop_id]', n).value), Ld = lid ? lopTheoId(lid) : null, hvs = Ld ? hvCuaLop(Ld.id) : [];
