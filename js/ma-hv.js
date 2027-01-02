@@ -167,7 +167,7 @@ function vMaHv() {
   const loi = d.loi || {};
   return `
   <header class="dau-trang gon"><div><p class="mat-tren">Mở bài giảng</p><h1>Mã học viên</h1></div>
-    <div class="nhom-nut"><button class="nut" data-act="ma-nhap">Nhập mã đang có</button><button class="nut chinh" data-act="ma-dong-bo" ${MAHV.dang ? 'disabled' : ''}>${MAHV.dang ? 'Đang đồng bộ…' : '⟳ Đồng bộ lên Sheet'}</button></div></header>
+    <div class="nhom-nut"><button class="nut" data-act="ma-thay">🔑 Mã của Thầy</button><button class="nut" data-act="ma-nhap">Nhập mã đang có</button><button class="nut chinh" data-act="ma-dong-bo" ${MAHV.dang ? 'disabled' : ''}>${MAHV.dang ? 'Đang đồng bộ…' : '⟳ Đồng bộ lên Sheet'}</button></div></header>
   <section class="the-giay">
     <div class="luoi-form ba form">
       <label class="hai-cot">Mã quản trị <small class="mo">(em gửi riêng – dán 1 lần)</small><input type="password" id="ma-qt" value="${esc(maQT())}" autocomplete="off" placeholder="dán mã quản trị vào đây"></label>
@@ -237,3 +237,58 @@ function moTbChiTiet(ma) {
     nut: [{ chu: 'Bỏ qua (người quen dùng nhiều máy)', trai: true, bam: async () => { const bo = { ...(caiDat('tb_bo_qua', {}) || {}) }; bo[ma] = x.ds.length + 2; await luuCaiDat('tb_bo_qua', bo); toast('Đã bỏ qua – chỉ báo lại nếu mã mở thêm thiết bị mới'); ve(); } }, { chu: 'Đóng', kieu: 'chinh', bam: () => { } }] });
 }
 HD_THEM.push({ 'tb-xem': el => moTbChiTiet(el.dataset.ma) });
+
+/* lớp vẫn đang học mà mã đã đóng trong 14 ngày qua (thường do chưa ghi học phí khoá mới) */
+function maDaHet(ngay = 14) {
+  const hn = homNay(), tu = congNgay(hn, -ngay);
+  return S.lop.filter(L => L.ma_lop && L.dang_hoat_dong !== false && repoLop(L) && hvCuaLop(L.id).length)
+    .map(L => ({ L, repo: repoLop(L), han: hanMaLop(L) })).filter(x => x.han && x.han < hn && x.han >= tu).sort((a, b) => a.han.localeCompare(b.han));
+}
+/* nhãn 🔑 ở danh sách lớp: còn ≤ 7 ngày hoặc vừa hết */
+function maNhan(L) {
+  if (!L.ma_lop || L.dang_hoat_dong === false || !repoLop(L) || !hvCuaLop(L.id).length) return '';
+  const hn = homNay(), han = hanMaLop(L); if (!han || han > congNgay(hn, 7) || han < congNgay(hn, -14)) return '';
+  return han < hn ? the('🔑 Mã đã hết hạn ' + ngayNgan(han), 'do') : the('🔑 Mã hết hạn ' + ngayNgan(han), 'vang');
+}
+
+/* ---------- 🔑 Mã của Thầy: đọc từ các Sheet 1 lần, lưu trong cai_dat 'ma_thay' = { repo: mã } (không nằm trong code) ---------- */
+const MA_THAY = { dang: false, loi: '' };
+const laMaThay = ten => /thay vy|quang vy|guang ?yu|giao vien|^thay( giao)?$/.test(String(ten || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().trim());
+async function maThayDoc() {
+  if (!maQT()) throw new Error('Máy này chưa có mã quản trị – Thầy dán ở trang Mã học viên trước nhé');
+  const ra = { ...(caiDat('ma_thay', {}) || {}) }, loi = [], hn = homNay();
+  await Promise.all(Object.keys(SHEET_MA).map(async r => {
+    try {
+      const ds = (await goiSheet(r, { act: 'list' })).rows.filter(x => laMaThay(x.name) && /^\d{8}$/.test(String(x.code)) && !(x.exp && x.exp < hn) && !/kh[oó][aá]/i.test(x.status || ''));
+      if (ds.length) ra[r] = String(ds.sort((a, b) => (b.exp || '').localeCompare(a.exp || ''))[0].code);
+    } catch (e) { loi.push(r.toUpperCase()); }
+  }));
+  MA_THAY.loi = loi.length ? 'Chưa đọc được Sheet: ' + loi.join(', ') : '';
+  if (JSON.stringify(ra) !== JSON.stringify(caiDat('ma_thay', {}) || {})) await luuCaiDat('ma_thay', ra);
+}
+function maThayHtml(sua) {
+  const m = caiDat('ma_thay', {}) || {}, ks = Object.keys(SHEET_MA);
+  if (sua) return `<p class="mo nho">Gõ mã 8 số của Thầy cho từng quyển. Chỉ lưu trong web quản lý, không đổi gì ở Sheet.</p><div class="mt-ds">${ks.map(r => `<label class="mt-dong"><span>${TEN_REPO[r]}</span><input data-mt="${r}" inputmode="numeric" maxlength="8" value="${esc(m[r] || '')}" placeholder="8 chữ số"></label>`).join('')}</div>`;
+  const nhom = {}; ks.forEach(r => { if (m[r]) (nhom[m[r]] = nhom[m[r]] || []).push(r); });
+  const thieu = ks.filter(r => !m[r]);
+  return `${MA_THAY.dang ? '<p class="mo">Đang đọc mã từ các Sheet…</p>' : ''}
+    <div class="mt-ds">${Object.entries(nhom).map(([ma, rs]) => `<div class="mt-dong"><div><b class="ma">${ma}</b><small>${rs.map(r => `<a href="https://guangyuhanyu.github.io/${r}/" target="_blank" rel="noopener">${TEN_REPO[r]}</a>`).join(' · ')}</small></div><button type="button" class="nut chinh" data-act="ma-copy" data-v="${ma}">📋 Copy</button></div>`).join('')}</div>
+    ${!MA_THAY.dang && thieu.length ? `<p class="mo nho">${thieu.length === ks.length ? 'Chưa có mã nào.' : 'Chưa thấy mã của Thầy ở: ' + thieu.map(r => TEN_REPO[r]).join(', ') + '.'} Thầy bấm "Sửa tay" để điền.</p>` : ''}${MA_THAY.loi ? `<p class="bao-loi">⚠ ${esc(MA_THAY.loi)}</p>` : ''}`;
+}
+function moMaThay() {
+  let sua = false, khung = null;
+  const lai = () => { const o = khung && khung.querySelector('.mt-khung'); if (o && o.isConnected) o.innerHTML = maThayHtml(sua); };
+  const nutSua = n => { const b = [...n.querySelectorAll('button')].find(x => /^(Sửa tay|Lưu mã)$/.test(x.textContent.trim())); if (b) b.textContent = sua ? 'Lưu mã' : 'Sửa tay'; };
+  const doc = async () => { if (MA_THAY.dang) return; MA_THAY.dang = true; MA_THAY.loi = ''; lai(); try { await maThayDoc(); } catch (e) { MA_THAY.loi = e.message; } MA_THAY.dang = false; if (!sua) lai(); };
+  moHop({ tieuDe: '🔑 Mã của Thầy', noiDung: `<div class="mt-khung">${maThayHtml(false)}</div>`,
+    khiMo: n => { khung = n; if (!Object.keys(caiDat('ma_thay', {}) || {}).length) doc(); },
+    nut: [{ chu: '⟳ Đọc lại từ Sheet', trai: true, bam: n => { sua = false; nutSua(n); doc(); return false; } },
+      { chu: 'Sửa tay', bam: async n => {
+        if (!sua) { sua = true; lai(); nutSua(n); return false; }
+        const m = {}; let sai = 0; n.querySelectorAll('[data-mt]').forEach(o => { const v = o.value.trim(); if (/^\d{8}$/.test(v)) m[o.dataset.mt] = v; else if (v) sai++; });
+        if (sai) { toast('Có mã chưa đủ 8 chữ số', 'canh'); return false; }
+        await luuCaiDat('ma_thay', m); sua = false; lai(); nutSua(n); toast('Đã lưu ✓'); return false;
+      } }, { chu: 'Đóng', kieu: 'chinh', bam: () => { } }] });
+}
+HD_THEM.push({ 'ma-thay': () => moMaThay() });
+document.head.insertAdjacentHTML('beforeend', '<style>.mt-ds{display:grid;gap:8px}.mt-dong{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid var(--vien);border-radius:12px;background:rgba(255,255,255,.6)}.mt-dong b.ma{font-size:22px;letter-spacing:.06em;user-select:all;-webkit-user-select:all}.mt-dong small{display:block;font-size:12.5px;line-height:1.6}.mt-dong .nut{flex:none}.mt-dong input{width:130px;padding:7px 10px;border:1px solid var(--vien);border-radius:8px;font-size:16px}</style>');

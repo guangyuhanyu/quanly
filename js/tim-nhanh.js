@@ -8,6 +8,7 @@ function tnMuc() {
   const them = (nhom, icon, chu, phu, tu, lam) => ra.push({ nhom, icon, chu, phu, tu: tnBoDau(tu || chu), lam });
   /* thao tác chung */
   them('Thao tác', '＋', 'Đặt buổi học', 'N', 'dat buoi them buoi lich hoc', () => moBuoi({ ngay: hn }));
+  them('Thao tác', '🔑', 'Mã của Thầy', '', 'ma cua thay copy ma mo bai', () => typeof moMaThay === 'function' && moMaThay());
   them('Thao tác', '✓', 'Thêm việc', '', 'them viec cong viec todo', () => goiAct('them-viec'));
   them('Thao tác', '🧾', 'Chi tiêu: ghi nhanh', '', 'chi tieu ghi chi', () => goiAct('nhanh-mo', { loai: 'chi' }));
   them('Thao tác', '📈', 'Báo cáo quý', '', 'bao cao quy giu chan', () => typeof moBaoCaoQuy === 'function' && moBaoCaoQuy());

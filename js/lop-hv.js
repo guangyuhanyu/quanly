@@ -84,7 +84,7 @@ function vLop() {
   return `
   <header class="dau-trang gon">
     <div><p class="mat-tren">班级 · 学员</p><h1>Lớp & học viên</h1></div>
-    <div class="nhom-nut"><button class="nut" data-act="bao-cao-quy">📈 Báo cáo quý</button><button class="nut" data-act="hv-moi">＋ Học viên</button><button class="nut chinh" data-act="lop-moi">＋ Lớp mới</button></div>
+    <div class="nhom-nut"><button class="nut" data-act="ma-thay">🔑 Mã của Thầy</button><button class="nut" data-act="bao-cao-quy">📈 Báo cáo quý</button><button class="nut" data-act="hv-moi">＋ Học viên</button><button class="nut chinh" data-act="lop-moi">＋ Lớp mới</button></div>
   </header>
   ${lopChuaChuan().length ? `<div class="bao-nhe"><b>${lopChuaChuan().length} lớp chưa có mã lớp / trình độ chuẩn.</b> <button class="nut nho chinh" data-act="chuyen-ma-lop">Chuyển ngay</button></div>` : ''}
   <div class="thanh-loc">
@@ -97,7 +97,7 @@ function vLop() {
     return `<article class="lh-dong">
       <div class="lh-d1"><a class="lh-ten" href="#/lop/${L.id}">${chamMau(L)}${esc(L.ten)}</a><small>${hv.map(h => esc(lhTen(h))).join(', ') || 'Chưa có học viên'}</small></div>
       <div class="lh-d2">${k ? `<b>${luongNgan(t, t.daHoc)}/${luongNgan(t, t.tong)}</b><small>còn ${luongChu(t, t.conLai)}</small>` : '<small>—</small>'}</div>
-      <div class="lh-d3">${tt.ma !== 'dang_hoc' ? the(tt.chu, 'tt-' + tt.ma) : ''}${k ? (t.conNo <= 0 ? the('Đã đóng ✓', 'xanh') : t.daDong > 0 ? the('Còn ' + tienGon(t.conNo), 'vang') : the('Chưa đóng', 'do')) : ''}${moi ? `<button data-act="lh-vao" data-lop="${L.id}" data-v="bt">📝 ${moi} bài mới</button>` : ''}${vc.length ? `<button data-act="lh-vao" data-lop="${L.id}" data-v="hp">🎟 ${vc.map(([h, p]) => hv.length > 1 ? `${esc(lhTen(h))} ${p}%` : p + '%').join(', ')}</button>` : ''}</div>
+      <div class="lh-d3">${tt.ma !== 'dang_hoc' ? the(tt.chu, 'tt-' + tt.ma) : ''}${k ? (t.conNo <= 0 ? the('Đã đóng ✓', 'xanh') : t.daDong > 0 ? the('Còn ' + tienGon(t.conNo), 'vang') : the('Chưa đóng', 'do')) : ''}${typeof maNhan === 'function' ? maNhan(L) : ''}${moi ? `<button data-act="lh-vao" data-lop="${L.id}" data-v="bt">📝 ${moi} bài mới</button>` : ''}${vc.length ? `<button data-act="lh-vao" data-lop="${L.id}" data-v="hp">🎟 ${vc.map(([h, p]) => hv.length > 1 ? `${esc(lhTen(h))} ${p}%` : p + '%').join(', ')}</button>` : ''}</div>
       <div class="lh-d4"><button class="nut nho" data-act="them-buoi" data-lop="${L.id}">＋ Buổi</button><button class="nut nho" data-act="xuat-png" data-lop="${L.id}" data-mau="02">PNG</button></div><span class="lh-mui">›</span>
     </article>`; }).join('')}</section>` : `<section class="the-giay">${oTrong(q ? 'Không tìm thấy lớp hay học viên phù hợp.' : 'Chưa có lớp nào.', '<button class="nut chinh" data-act="lop-moi">＋ Tạo lớp đầu tiên</button>')}</section>`}
   ${le.length ? `<section class="the-giay"><div class="dau-muc"><h2>Học viên chưa xếp lớp (${le.length})</h2></div><div class="lh-ds">${le.map((h, i) => `<button data-act="sua-hv" data-id="${h.id}">${lhAv(h, i)}${esc(lhTen(h))}</button>`).join('')}</div></section>` : ''}`;
