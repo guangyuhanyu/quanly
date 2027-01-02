@@ -607,7 +607,7 @@ function moFormLop(id) {
     noiDung: `<div class="form luoi-form ba">
       <fieldset class="ca-dong"><legend>Thông tin chung</legend><div class="luoi-form ba">
       <label class="hai-cot">Tên lớp<input name="ten" value="${esc(L ? L.ten : '')}" placeholder="VD: Chị Thuỳ (lớp kèm) · Nhóm chị Trâm" required></label>
-      <label>Hình thức<select name="loai"><option value="1-1">Kèm 1-1</option><option value="nhom" ${L && L.loai === 'nhom' ? 'selected' : ''}>Nhóm 2–4 người</option></select></label>
+      <label>Hình thức<select name="_ht">${[[1, 'Kèm 1-1'], [2, 'Nhóm 2 học viên'], [3, 'Nhóm 3 học viên'], [4, 'Nhóm 4 học viên']].map(([v, c]) => `<option value="${v}" ${Math.min(4, soNguoiLop(L)) === v ? 'selected' : ''}>${c}${v > 1 ? ` · giảm ${giamNhom(v)}%/bạn` : ''}</option>`).join('')}</select><input type="hidden" name="loai" value="${L && L.loai === 'nhom' ? 'nhom' : '1-1'}"></label>
       <label>Mã lớp <small class="mo">(tự cấp)</small><input name="ma_lop" value="${esc(L && L.ma_lop ? L.ma_lop : maLopMoi(L ? L.loai : '1-1'))}" maxlength="8" ${L && L.ma_lop ? 'readonly' : ''}></label>
       <label class="hai-cot">Trình độ<select name="cap">${luaChonCap(L ? L.cap || doanCap(L) : '')}</select></label>
       <label data-chi-q>Bản tóm tắt bài<select name="ban_tom_tat"><option value="han">汉字 Hán tự</option><option value="py" ${L && L.ban_tom_tat === 'py' ? 'selected' : ''}>拼音 Phiên âm</option></select></label>
@@ -654,6 +654,9 @@ function moFormLop(id) {
         if (!/^\d{2}[KN]\d{3,}$/.test(ma)) { toast('Mã lớp chưa đúng dạng 26K128', 'loi'); return false; }
         if (S.lop.some(x => x.ma_lop === ma && (!L || x.id !== L.id))) { toast(`Mã ${ma} đã có lớp khác dùng`, 'loi'); return false; }
         if (!f.cap) { toast('Thầy chọn trình độ giúp em', 'loi'); return false; }
+        { const sn = Number(f._ht) || 1, d = $$('.ds-chon-hv input:checked', n).length + (f.hv_moi || '').split('\n').filter(x => x.trim()).length;
+          if (d > 4) { toast('Lớp tối đa 4 học viên', 'loi'); return false; }
+          if ((sn > 1 || d > 1) && d !== sn && (!L || d !== daChon.length || sn !== Math.min(4, soNguoiLop(L))) && !(await hoi(`Thầy chọn <b>${sn > 1 ? `nhóm ${sn} học viên` : 'kèm 1-1'}</b> nhưng đang đánh dấu <b>${d} học viên</b>. Học phí đang tính theo ${sn} bạn. Vẫn lưu?`, 'Vẫn lưu'))) return false; }
         const row = { ten: f.ten, loai: f.loai, ma_lop: ma, cap: f.cap, trinh_do: capTheoMa(f.cap).vi, ban_tom_tat: f.cap && f.cap[0] === 'Q' ? f.ban_tom_tat : null, doi_lich: f.doi_lich, dd_cong: f.loai === 'nhom' ? !!f.dd_cong : null, bang_gia_id: f.bang_gia_id ? Number(f.bang_gia_id) : null, ngon_ngu: f.ngon_ngu, mau: f.mau, ghi_chu: f.ghi_chu };
         if (L) row.dang_hoat_dong = f.dang_hoat_dong; else row.dang_hoat_dong = true;
         const lop = await luu('lop', row, L && L.id);
@@ -670,7 +673,7 @@ function moFormLop(id) {
         for (const hid of muon.filter(x => !co.includes(x))) { await DBX.insert('lop_hoc_vien', { lop_id: lop.id, hoc_vien_id: hid }); S.lop_hoc_vien.push({ lop_id: lop.id, hoc_vien_id: hid }); }
         for (const hid of co.filter(x => !muon.includes(x))) { await DBX.removeWhere('lop_hoc_vien', { lop_id: lop.id, hoc_vien_id: hid }); S.lop_hoc_vien = S.lop_hoc_vien.filter(x => !(x.lop_id === lop.id && x.hoc_vien_id === hid)); }
         if (!L) {
-          const hp = f.k_hp != null ? f.k_hp : goiYHocPhi(f.bang_gia_id, f.k_tl || 90, f.k_so_buoi || 8, f.loai === 'nhom' ? Math.max(2, muon.length) : 1);
+          const hp = f.k_hp != null ? f.k_hp : goiYHocPhi(f.bang_gia_id, f.k_tl || 90, f.k_so_buoi || 8, Number(f._ht) || 1);
           const k = await luu('khoa_hoc', { lop_id: lop.id, ngay_bat_dau: f.k_ngay, so_buoi: f.k_so_buoi || 8, thoi_luong_phut: f.k_tl || 90, hoc_phi: hp || 0, don_gia_gio: (bgTheoId(Number(f.bang_gia_id)) || {}).don_gia_gio || null, giao_trinh: f.k_gt || row.trinh_do, lich_hoc: f.k_lich, muc_tieu: f.k_mt });
           if (f.k_da_dong && hp) await luu('thanh_toan', { khoa_id: k.id, lop_id: lop.id, ngay: homNay(), so_tien: hp, hinh_thuc: 'Chuyển khoản' });
           toast(`Đã tạo lớp ${lop.ma_lop || lop.ma} ✓`);
@@ -683,12 +686,18 @@ function moFormLop(id) {
     khiMo: (n) => {
       const loc = $('[data-loc-hv]', n); loc.addEventListener('input', () => $$('.ds-chon-hv label', n).forEach(l => l.style.display = l.dataset.ten.includes(loc.value.toLowerCase()) ? '' : 'none'));
       ganOTien(n);
+      const demHv = () => $$('.ds-chon-hv input:checked', n).length + $('[name=hv_moi]', n).value.split('\n').filter(x => x.trim()).length;
+      /* Hình thức (1–4 học viên) → loại lớp; đánh dấu nhiều học viên hơn thì tự nâng lên cho khớp */
+      const oHt = $('[name=_ht]', n), oLoai = $('[name=loai]', n);
+      const doiHt = () => { const v = Number(oHt.value) > 1 ? 'nhom' : '1-1'; if (oLoai.value !== v) { oLoai.value = v; oLoai.dispatchEvent(new Event('change')); } };
+      const khopHt = () => { const d = Math.min(4, demHv()); if (d > Number(oHt.value)) { oHt.value = d; doiHt(); toast(`Đã đổi sang nhóm ${d} học viên`); } };
+      oHt.addEventListener('change', () => { doiHt(); capGoiY(); });
       const capGoiY = () => {
         const el = $('#goi-y-hp', n); if (!el) return;
         const bgid = $('[name=bang_gia_id]', n).value, nhom = $('[name=loai]', n).value === 'nhom';
-        const sn = nhom ? Math.max(2, $$('.ds-chon-hv input:checked', n).length + ($('[name=hv_moi]', n).value.split('\n').filter(x => x.trim()).length)) : 1;
+        const sn = Number($('[name=_ht]', n).value) || 1, daCo = demHv();
         $$('[name=bang_gia_id] option', n).forEach(o => { const b = o.value && bgTheoId(Number(o.value)); if (b) o.textContent = giaChuBG(b, sn); });
-        { const p = $('#gia-nhom', n), b = bgTheoId(Number(bgid)); p.hidden = sn < 2; if (sn > 1) p.textContent = `Lớp ${sn} bạn: mỗi bạn giảm ${giamNhom(sn)}% so với kèm 1-1` + (b ? ` → ${tienGon(giaGioNguoi(b, sn))}/giờ/bạn, cả lớp ${tienGon(giaGioNguoi(b, sn) * sn)}/giờ` : '') + '. Đánh dấu đủ học viên thì giá tự đổi theo số bạn.'; }
+        { const p = $('#gia-nhom', n), b = bgTheoId(Number(bgid)); p.hidden = sn < 2; if (sn > 1) p.textContent = `Lớp ${sn} bạn: mỗi bạn giảm ${giamNhom(sn)}% so với kèm 1-1` + (b ? ` → ${tienGon(giaGioNguoi(b, sn))}/giờ/bạn, cả lớp ${tienGon(giaGioNguoi(b, sn) * sn)}/giờ` : '') + '.' + (daCo < sn ? ` Mới đánh dấu ${daCo}/${sn} học viên.` : ''); }
         if (L) {   // sửa lớp: gợi ý học phí cho khoá hiện tại
           const k = khoaHienTai(L.id); if (!k) { el.innerHTML = ''; return; }
           const g = goiYHocPhi(bgid, k.thoi_luong_phut || 90, k.so_buoi || 0, sn);
@@ -708,7 +717,7 @@ function moFormLop(id) {
       $('[name=cap]', n).addEventListener('change', anHien); $('[name=loai]', n).addEventListener('change', anHien); anHien();
       const hp = $('[name=k_hp]', n); hp && hp.addEventListener('input', () => hp.dataset.sua = 1);
       ['bang_gia_id', 'loai', 'k_tl', 'k_so_buoi', 'hv_moi'].forEach(x => { const e = $(`[name=${x}]`, n); e && e.addEventListener('input', capGoiY); e && e.addEventListener('change', capGoiY); });
-      $$('.ds-chon-hv input', n).forEach(e => e.addEventListener('change', capGoiY));
+      $$('.ds-chon-hv input', n).forEach(e => e.addEventListener('change', () => { khopHt(); capGoiY(); })); $('[name=hv_moi]', n).addEventListener('change', () => { khopHt(); capGoiY(); });
       capGoiY();
     },
   });
