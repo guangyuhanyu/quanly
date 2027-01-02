@@ -590,9 +590,11 @@ function vChiTietLop(id) {
 const LOP_TAB = {};
 
 /* ---------- Form lớp ---------- */
-function luaChonBangGia(chon) {
+/* giá hiện trong ô chọn: lớp nhóm thì hiện giá MỖI BẠN đã giảm theo số người */
+const giaChuBG = (b, sn) => `${b.ten}${b.mo_ta ? ' – ' + b.mo_ta : ''} · ${tienGon(giaGioNguoi(b, sn))}/giờ${sn > 1 ? '/bạn' : ''}`;
+function luaChonBangGia(chon, sn = 1) {
   const nhom = [...new Set(S.bang_gia.map(b => b.nhom))];
-  return `<option value="">— Không theo bảng giá —</option>` + nhom.map(n => `<optgroup label="${esc(n)}">${S.bang_gia.filter(b => b.nhom === n && b.dang_dung !== false).sort((a, b) => a.thu_tu - b.thu_tu).map(b => `<option value="${b.id}" ${b.id === chon ? 'selected' : ''}>${esc(b.ten)}${b.mo_ta ? ' – ' + esc(b.mo_ta) : ''} · ${tienGon(b.don_gia_gio)}/giờ</option>`).join('')}</optgroup>`).join('');
+  return `<option value="">— Không theo bảng giá —</option>` + nhom.map(n => `<optgroup label="${esc(n)}">${S.bang_gia.filter(b => b.nhom === n && b.dang_dung !== false).sort((a, b) => a.thu_tu - b.thu_tu).map(b => `<option value="${b.id}" ${b.id === chon ? 'selected' : ''}>${esc(giaChuBG(b, sn))}</option>`).join('')}</optgroup>`).join('');
 }
 const MAU_LOP = ['#7C2C20', '#56707A', '#A0703A', '#4F6B4A', '#7A4E6E', '#3F6E8C', '#9A5B3C', '#5B6B2E', '#8C3B4A', '#2F5D62', '#B08A3E', '#6A5A8C'];
 function moFormLop(id) {
@@ -615,7 +617,7 @@ function moFormLop(id) {
       <label class="ca-dong">Ghi chú<input name="ghi_chu" value="${esc(L ? L.ghi_chu || '' : '')}"></label>
       </div></fieldset>
       <fieldset class="ca-dong"><legend>Học phí & báo cáo</legend><div class="luoi-form ba">
-      <label class="hai-cot">Chương trình (bảng giá)<select name="bang_gia_id">${luaChonBangGia(L && L.bang_gia_id)}</select></label>${L ? `<p class="ca-dong mo nho" id="goi-y-hp" style="margin:0"></p>` : ''}
+      <label class="hai-cot">Chương trình (bảng giá)<select name="bang_gia_id">${luaChonBangGia(L && L.bang_gia_id, soNguoiLop(L))}</select></label><p class="ca-dong mo nho" id="gia-nhom" style="margin:0" hidden></p>${L ? `<p class="ca-dong mo nho" id="goi-y-hp" style="margin:0"></p>` : ''}
       <label>Báo cáo bằng<select name="ngon_ngu"><option value="vi">Tiếng Việt</option><option value="zh" ${L && L.ngon_ngu === 'zh' ? 'selected' : ''}>中文 (tiếng Trung)</option></select></label>
       </div></fieldset>
       <fieldset class="ca-dong"><legend>Bài giảng & trang "Lớp của tôi"</legend><div class="luoi-form ba">
@@ -668,7 +670,7 @@ function moFormLop(id) {
         for (const hid of muon.filter(x => !co.includes(x))) { await DBX.insert('lop_hoc_vien', { lop_id: lop.id, hoc_vien_id: hid }); S.lop_hoc_vien.push({ lop_id: lop.id, hoc_vien_id: hid }); }
         for (const hid of co.filter(x => !muon.includes(x))) { await DBX.removeWhere('lop_hoc_vien', { lop_id: lop.id, hoc_vien_id: hid }); S.lop_hoc_vien = S.lop_hoc_vien.filter(x => !(x.lop_id === lop.id && x.hoc_vien_id === hid)); }
         if (!L) {
-          const hp = f.k_hp != null ? f.k_hp : goiYHocPhi(f.bang_gia_id, f.k_tl || 90, f.k_so_buoi || 8);
+          const hp = f.k_hp != null ? f.k_hp : goiYHocPhi(f.bang_gia_id, f.k_tl || 90, f.k_so_buoi || 8, f.loai === 'nhom' ? Math.max(2, muon.length) : 1);
           const k = await luu('khoa_hoc', { lop_id: lop.id, ngay_bat_dau: f.k_ngay, so_buoi: f.k_so_buoi || 8, thoi_luong_phut: f.k_tl || 90, hoc_phi: hp || 0, don_gia_gio: (bgTheoId(Number(f.bang_gia_id)) || {}).don_gia_gio || null, giao_trinh: f.k_gt || row.trinh_do, lich_hoc: f.k_lich, muc_tieu: f.k_mt });
           if (f.k_da_dong && hp) await luu('thanh_toan', { khoa_id: k.id, lop_id: lop.id, ngay: homNay(), so_tien: hp, hinh_thuc: 'Chuyển khoản' });
           toast(`Đã tạo lớp ${lop.ma_lop || lop.ma} ✓`);
@@ -685,6 +687,8 @@ function moFormLop(id) {
         const el = $('#goi-y-hp', n); if (!el) return;
         const bgid = $('[name=bang_gia_id]', n).value, nhom = $('[name=loai]', n).value === 'nhom';
         const sn = nhom ? Math.max(2, $$('.ds-chon-hv input:checked', n).length + ($('[name=hv_moi]', n).value.split('\n').filter(x => x.trim()).length)) : 1;
+        $$('[name=bang_gia_id] option', n).forEach(o => { const b = o.value && bgTheoId(Number(o.value)); if (b) o.textContent = giaChuBG(b, sn); });
+        { const p = $('#gia-nhom', n), b = bgTheoId(Number(bgid)); p.hidden = sn < 2; if (sn > 1) p.textContent = `Lớp ${sn} bạn: mỗi bạn giảm ${giamNhom(sn)}% so với kèm 1-1` + (b ? ` → ${tienGon(giaGioNguoi(b, sn))}/giờ/bạn, cả lớp ${tienGon(giaGioNguoi(b, sn) * sn)}/giờ` : '') + '. Đánh dấu đủ học viên thì giá tự đổi theo số bạn.'; }
         if (L) {   // sửa lớp: gợi ý học phí cho khoá hiện tại
           const k = khoaHienTai(L.id); if (!k) { el.innerHTML = ''; return; }
           const g = goiYHocPhi(bgid, k.thoi_luong_phut || 90, k.so_buoi || 0, sn);
@@ -1051,12 +1055,12 @@ function vCaiDat() {
   return `
   <header class="dau-trang gon"><div><p class="mat-tren">Cấu hình</p><h1>Cài đặt</h1></div></header>
   <div class="luoi-2">
-    <section class="the-giay"><div class="dau-muc"><h2>Bảng giá học phí</h2><div class="nhom-nut"><button class="nut nho" data-act="bg-png">⤓ Xuất ảnh bảng học phí</button><button class="nut nho" data-act="bg-them">＋ Dòng</button></div></div>
-      <p class="mo nho">Đơn giá tính theo giờ. Khi mở khoá, web gợi ý học phí = đơn giá × số giờ/buổi × số buổi (Thầy vẫn sửa được).</p>
-      <table class="bang gon bang-gia"><thead><tr><th>Nhóm</th><th>Tên</th><th>Ghi chú</th><th>Tên tiếng Trung</th><th class="phai">Đơn giá / giờ</th><th></th></tr></thead>
+    <section class="the-giay" style="grid-column:1/-1;min-width:0;overflow-x:auto"><style>.bang-gia [data-f=nhom],.bang-gia [data-f=ten],.bang-gia [data-f=mo_ta]{min-width:96px}.bang-gia [data-f=ten]{min-width:120px}.bang-gia [data-f=ten_zh]{min-width:190px}.bang-gia [data-f=don_gia_gio]{min-width:84px}</style><div class="dau-muc"><h2>Bảng giá học phí</h2><div class="nhom-nut"><button class="nut nho" data-act="bg-png">⤓ Xuất ảnh bảng học phí</button><button class="nut nho" data-act="bg-them">＋ Dòng</button></div></div>
+      <p class="mo nho">Đơn giá tính theo giờ. Khi mở khoá, web gợi ý học phí = đơn giá × số giờ/buổi × số buổi (Thầy vẫn sửa được). Cột 2–4 bạn là giá <b>mỗi bạn</b> mỗi giờ, web tự tính từ giá 1-1.</p>
+      <table class="bang gon bang-gia"><thead><tr><th>Nhóm</th><th>Tên</th><th>Ghi chú</th><th>Tên tiếng Trung</th><th class="phai">Kèm 1-1 / giờ</th>${[2, 3, 4].map(n => `<th class="phai nowrap" title="Giá mỗi bạn mỗi giờ">${n} bạn <small class="mo">−${giamNhom(n)}%</small></th>`).join('')}<th></th></tr></thead>
       <tbody>${S.bang_gia.slice().sort((a, b) => a.thu_tu - b.thu_tu).map(b => `<tr data-bg="${b.id}">
         <td><input value="${esc(b.nhom)}" data-f="nhom"></td><td><input value="${esc(b.ten)}" data-f="ten"></td><td><input value="${esc(b.mo_ta || '')}" data-f="mo_ta"></td>
-        <td><input value="${esc(b.ten_zh || '')}" data-f="ten_zh" class="zh"></td><td><input data-so value="${b.don_gia_gio}" data-f="don_gia_gio" class="phai"></td>
+        <td><input value="${esc(b.ten_zh || '')}" data-f="ten_zh" class="zh"></td><td><input data-so value="${b.don_gia_gio}" data-f="don_gia_gio" class="phai"></td>${[2, 3, 4].map(n => `<td class="phai nowrap mo" data-gn="${n}">${tienGon(giaGioNguoi(b, n))}</td>`).join('')}
         <td><button class="nut-x" data-act="bg-xoa" data-id="${b.id}" title="Xoá">×</button></td></tr>`).join('')}</tbody></table>
     </section>
     <section class="the-giay"><div class="dau-muc"><h2>Nhắc việc</h2></div>

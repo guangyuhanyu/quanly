@@ -131,7 +131,7 @@ function ve() {
   $$('.bang-gia input', main).forEach(inp => inp.onchange = async () => {
     const id = Number(inp.closest('tr').dataset.bg); const f = inp.dataset.f;
     let v = inp.value.trim(); if (f === 'don_gia_gio') v = soO(v);
-    await luu('bang_gia', { [f]: v || null }, id); toast('Đã lưu bảng giá');
+    await luu('bang_gia', { [f]: v || null }, id); toast('Đã lưu bảng giá'); if (f === 'don_gia_gio') { const b = bgTheoId(id), tr = inp.closest('tr'); if (b && tr) tr.querySelectorAll('[data-gn]').forEach(x => x.textContent = tienGon(giaGioNguoi(b, Number(x.dataset.gn)))); }
   });
   ganOTien(main);
   $$('[data-cai]', main).forEach(inp => inp.onchange = async () => { await luuCaiDat(inp.dataset.cai, Number(inp.value)); lamMoi(); toast('Đã lưu'); });
